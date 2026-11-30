@@ -71,6 +71,10 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 () -> test(view.combo).selectItem("test-foo"));
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.combo).selectItem((String[]) null));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).selectItemContaining("fo"));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).selectItemsContaining("fo"));
     }
 
     @Test
@@ -89,10 +93,19 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
 
     @Test
     void setFilter_getSuggestions_filterIsApplied() {
+        List<Boolean> userOriginated = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> userOriginated.add(ev.isUserOriginated()));
+
         test(view.combo).setFilter("fo");
         final List<String> suggestions = test(view.combo).getSuggestions();
         Assertions.assertEquals(1, suggestions.size());
         Assertions.assertEquals("test-foo", suggestions.get(0));
+        Assertions.assertEquals("fo", view.combo.getFilter(),
+                "Filter should reach the component property as typing does");
+        Assertions.assertEquals(List.of(true), userOriginated,
+                "Filter property change should reach the application as a"
+                        + " user action");
     }
 
     @Test
@@ -141,6 +154,207 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 view.combo.getSelectedItems());
         Assertions.assertTrue(view.combo.isSelected(view.items.get(1)));
         Assertions.assertFalse(view.combo.isSelected(view.items.get(0)));
+    }
+
+    @Test
+    void selectItemContaining_addsMatchToSelectionAsUser() {
+        view.combo.setValue(Set.of(view.items.get(0)));
+        test(view.combo).setFilter("fo");
+        List<Boolean> fromClient = new ArrayList<>();
+        List<String> filterAtCommit = new ArrayList<>();
+        view.combo.addValueChangeListener(ev -> {
+            fromClient.add(ev.isFromClient());
+            filterAtCommit.add(view.combo.getFilter());
+        });
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected());
+        Assertions.assertEquals(List.of(true), fromClient);
+        Assertions.assertEquals(List.of("BA"), filterAtCommit,
+                "Value should be committed before the filter is cleared");
+        Assertions.assertEquals(2, test(view.combo).getSuggestions().size(),
+                "Filter should be cleared after selecting");
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected(),
+                "An already selected match should stay selected");
+    }
+
+    @Test
+    void selectItemContaining_fullLabelOfSeveralMatches_throws() {
+        MultiSelectComboBox<String> cities = new MultiSelectComboBox<>();
+        cities.setItems("Berlin", "Bern", "Bernau");
+        view.add(cities);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(cities).selectItemContaining("Bern"),
+                "A text that is one item's full label but also matches others"
+                        + " should be ambiguous");
+        Assertions.assertEquals(Set.of(), test(cities).getSelected());
+    }
+
+    @Test
+    void selectItemContaining_noOrAmbiguousMatch_throws() {
+        view.combo.setValue(Set.of(view.items.get(1)));
+        test(view.combo).setFilter("fo");
+
+        IllegalArgumentException multiple = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> test(view.combo).selectItemContaining("test"));
+        Assertions.assertTrue(
+                multiple.getMessage().contains("[test-foo, test-bar]"),
+                multiple.getMessage());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemContaining("baz"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemContaining(null));
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                test(view.combo).getSelected());
+        Assertions.assertEquals(List.of("test-foo"),
+                test(view.combo).getSuggestions(),
+                "Previous filter should be restored after a failed selection");
+    }
+
+    @Test
+    void selectItemsContaining_addsAllMatchesToSelectionAsUser() {
+        MultiSelectComboBox<String> cities = new MultiSelectComboBox<>();
+        cities.setItems("Berlin", "Bern", "Helsinki", "Oslo");
+        cities.setValue(Set.of("Bern", "Oslo"));
+        view.add(cities);
+        test(cities).setFilter("osl");
+        List<Boolean> fromClient = new ArrayList<>();
+        List<String> filterAtCommit = new ArrayList<>();
+        cities.addValueChangeListener(ev -> {
+            fromClient.add(ev.isFromClient());
+            filterAtCommit.add(cities.getFilter());
+        });
+
+        test(cities).selectItemsContaining("BER", "bern", "hel");
+
+        Assertions.assertEquals(Set.of("Berlin", "Bern", "Helsinki", "Oslo"),
+                test(cities).getSelected(),
+                "Every match should be added once, and a selected match stays selected");
+        Assertions.assertEquals(Set.of("Berlin", "Bern", "Helsinki", "Oslo"),
+                cities.getSelectedItems(),
+                "Selection model should follow the merged value");
+        Assertions.assertEquals(List.of(true), fromClient);
+        Assertions.assertEquals(List.of("hel"), filterAtCommit,
+                "Value should be committed before the filter is cleared");
+        Assertions.assertEquals(4, test(cities).getSuggestions().size(),
+                "Filter should be cleared after selecting");
+    }
+
+    @Test
+    void selectContaining_keepFilter_filterStaysAtLastText() {
+        MultiSelectComboBox<String> cities = new MultiSelectComboBox<>();
+        cities.setItems("Berlin", "Bern", "Helsinki", "Oslo");
+        cities.setKeepFilter(true);
+        view.add(cities);
+
+        test(cities).selectItemContaining("hel");
+
+        Assertions.assertEquals(List.of("Helsinki"),
+                test(cities).getSuggestions());
+        Assertions.assertEquals("hel", cities.getFilter());
+
+        test(cities).selectItemsContaining("osl", "ber");
+
+        Assertions.assertEquals(Set.of("Berlin", "Bern", "Helsinki", "Oslo"),
+                test(cities).getSelected());
+        Assertions.assertEquals(List.of("Berlin", "Bern"),
+                test(cities).getSuggestions());
+        Assertions.assertEquals("ber", cities.getFilter());
+    }
+
+    @Test
+    void selectItemsContaining_anyTextWithoutMatch_throws() {
+        view.combo.setValue(Set.of(view.items.get(1)));
+        test(view.combo).setFilter("ar");
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemsContaining("fo", "baz"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemsContaining());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemsContaining("fo", null));
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                test(view.combo).getSelected());
+        Assertions.assertEquals(List.of("test-bar"),
+                test(view.combo).getSuggestions(),
+                "Previous filter should be restored after a failed selection");
+    }
+
+    @Test
+    void selectContaining_listenerDisablesComboBox_serverKeepsFilter() {
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                view.combo.getValue());
+        Assertions.assertEquals("BA", view.combo.getFilter(),
+                "The server ignores a filter update for a disabled component");
+        view.combo.setEnabled(true);
+        Assertions.assertEquals(List.of("test-bar"),
+                test(view.combo).getSuggestions());
+
+        test(view.combo).selectItemsContaining("fo");
+
+        Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
+        Assertions.assertEquals("fo", view.combo.getFilter(),
+                "The server ignores a filter update for a disabled component");
+        Assertions.assertEquals(List.of(true, true), filterFromUser,
+                "Only the typed filters should reach the application");
+    }
+
+    @Test
+    void selectContaining_listenerMakesComboBoxReadOnly_filterCleared() {
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setReadOnly(true));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter(),
+                "A read-only component still accepts the filter update");
+
+        view.combo.setReadOnly(false);
+        test(view.combo).selectItemsContaining("fo");
+
+        Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter());
+        Assertions.assertEquals(List.of(true, true, true, true),
+                filterFromUser);
+    }
+
+    @Test
+    void selectItemContaining_followsComponentItemFilter() {
+        view.combo.setItems((item, filter) -> item.getName().startsWith(filter),
+                view.items);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemContaining("test-f"),
+                "Label text the item filter rejects should not match");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemsContaining("test-f"),
+                "Label text the item filter rejects should not match");
+
+        test(view.combo).selectItemsContaining("fo");
+
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected());
     }
 
     // As with ComboBox, emptying without a clear button is selectItem(null).
