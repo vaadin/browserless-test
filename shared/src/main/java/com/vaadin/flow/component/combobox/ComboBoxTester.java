@@ -188,7 +188,7 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
     }
 
     // A value change listener may have made the component unusable, for
-    // example by disabling it or navigating away. The browser clears the
+    // example by disabling or detaching it. The browser clears the
     // filter on commit regardless, but a disabled component refuses a client
     // property update, so the property is then written from the server.
     private void clearFilterAfterCommit() {

@@ -154,6 +154,16 @@ public class ComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
+    void selectItemContaining_listenerDetachesComboBox_selectionKept() {
+        view.combo.addValueChangeListener(ev -> view.remove(view.combo));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertSame(view.items.get(1), view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter());
+    }
+
+    @Test
     void selectItemContaining_noOrAmbiguousMatch_throws() {
         test(view.combo).setFilter("fo");
 

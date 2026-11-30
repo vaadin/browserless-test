@@ -300,7 +300,8 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 view.combo.getValue());
         Assertions.assertEquals("", view.combo.getFilter());
         view.combo.setEnabled(true);
-        Assertions.assertEquals(2, test(view.combo).getSuggestions().size(),
+        Assertions.assertEquals(List.of("test-foo", "test-bar"),
+                test(view.combo).getSuggestions(),
                 "Filter should be cleared even when the component became"
                         + " unusable");
 
@@ -309,7 +310,8 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
         Assertions.assertEquals("", view.combo.getFilter());
         view.combo.setEnabled(true);
-        Assertions.assertEquals(2, test(view.combo).getSuggestions().size());
+        Assertions.assertEquals(List.of("test-foo", "test-bar"),
+                test(view.combo).getSuggestions());
     }
 
     @Test
