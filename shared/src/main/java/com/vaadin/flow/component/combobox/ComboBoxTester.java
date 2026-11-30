@@ -187,17 +187,12 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
         clearFilterAfterCommit();
     }
 
-    // A value change listener may have made the component unusable, for
-    // example by disabling or detaching it. The browser clears the
-    // filter on commit regardless, but a disabled component refuses a client
-    // property update, so the property is then written from the server.
+    // Bypasses setFilter's usability check: a value change listener may
+    // have disabled or detached the component, yet the browser still clears
+    // the filter of the value it committed.
     private void clearFilterAfterCommit() {
         filterDataProvider("");
-        if (isUsable()) {
-            setPropertyAsUser("filter", "");
-        } else {
-            getComponent().getElement().setProperty("filter", "");
-        }
+        setPropertyAsUser("filter", "");
     }
 
     private Y getSingleSuggestionMatching(String text) {

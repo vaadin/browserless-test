@@ -141,11 +141,16 @@ public class ComboBoxTesterTest extends BrowserlessTest
     @Test
     void selectItemContaining_listenerDisablesComboBox_selectionKeptFilterCleared() {
         view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
         Assertions.assertEquals("", view.combo.getFilter());
+        Assertions.assertEquals(List.of(true, true), filterFromUser,
+                "Typing and clearing the filter should both be user actions");
         view.combo.setEnabled(true);
         Assertions.assertEquals(List.of("test-foo", "test-bar"),
                 test(view.combo).getSuggestions(),
@@ -156,11 +161,16 @@ public class ComboBoxTesterTest extends BrowserlessTest
     @Test
     void selectItemContaining_listenerDetachesComboBox_selectionKept() {
         view.combo.addValueChangeListener(ev -> view.remove(view.combo));
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
         Assertions.assertEquals("", view.combo.getFilter());
+        Assertions.assertEquals(List.of(true, true), filterFromUser,
+                "Typing and clearing the filter should both be user actions");
     }
 
     @Test
