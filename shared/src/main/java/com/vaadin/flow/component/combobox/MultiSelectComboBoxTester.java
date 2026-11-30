@@ -68,8 +68,12 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      */
     public void setFilter(String filter) {
         ensureComponentIsUsable();
-        try {
+        filterDataProvider(filter);
+        setPropertyAsUser("filter", filter);
+    }
 
+    private void filterDataProvider(String filter) {
+        try {
             final Field dataControllerField = getField(ComboBoxBase.class,
                     "dataController");
             ComboBoxDataController<T> dataController = (ComboBoxDataController) dataControllerField
@@ -78,7 +82,6 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
                     "filterSlot");
             ((SerializableConsumer<String>) filterSlot.get(dataController))
                     .accept(filter);
-            setPropertyAsUser("filter", filter);
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }
@@ -129,8 +132,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * As in the browser, the item is added to the current selection. Unlike the
      * browser, where picking an already selected item deselects it, an already
      * selected item stays selected. Afterwards the filter is cleared, or kept
-     * at the text when {@code keepFilter} is enabled, as in the browser; it is
-     * also kept when a value change listener made the component unusable. If
+     * at the text when {@code keepFilter} is enabled, as in the browser. If
      * matching fails, the selection is left unchanged and the filter set before
      * the call is restored.
      *
@@ -185,8 +187,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * Unlike the browser, where picking an already selected item deselects it,
      * already selected matches stay selected, so an item matched by more than
      * one text is selected once. Afterwards the filter is cleared, or kept at
-     * the last text when {@code keepFilter} is enabled, as in the browser; it
-     * is also kept when a value change listener made the component unusable. If
+     * the last text when {@code keepFilter} is enabled, as in the browser. If
      * matching fails, the selection is left unchanged and the filter set before
      * the call is restored.
      *
@@ -237,11 +238,18 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
     }
 
     // A value change listener may have made the component unusable, for
-    // example by disabling it or navigating away. The selection is already
-    // committed then, so leave the filter instead of failing the pick.
+    // example by disabling it or navigating away. The browser clears the
+    // filter on commit regardless, but a disabled component refuses a client
+    // property update, so the property is then written from the server.
     private void clearFilterAfterCommit() {
-        if (!getComponent().isKeepFilter() && isUsable()) {
-            setFilter("");
+        if (getComponent().isKeepFilter()) {
+            return;
+        }
+        filterDataProvider("");
+        if (isUsable()) {
+            setPropertyAsUser("filter", "");
+        } else {
+            getComponent().getElement().setProperty("filter", "");
         }
     }
 

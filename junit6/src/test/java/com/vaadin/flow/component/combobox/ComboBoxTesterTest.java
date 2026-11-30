@@ -139,12 +139,18 @@ public class ComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectItemContaining_listenerDisablesComboBox_selectionIsKept() {
+    void selectItemContaining_listenerDisablesComboBox_selectionKeptFilterCleared() {
         view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter());
+        view.combo.setEnabled(true);
+        Assertions.assertEquals(List.of("test-foo", "test-bar"),
+                test(view.combo).getSuggestions(),
+                "Filter should be cleared even when the component became"
+                        + " unusable");
     }
 
     @Test

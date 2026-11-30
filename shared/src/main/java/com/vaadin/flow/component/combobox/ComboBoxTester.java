@@ -65,8 +65,12 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      */
     public void setFilter(String filter) {
         ensureComponentIsUsable();
-        try {
+        filterDataProvider(filter);
+        setPropertyAsUser("filter", filter);
+    }
 
+    private void filterDataProvider(String filter) {
+        try {
             final Field dataControllerField = getField(ComboBoxBase.class,
                     "dataController");
             ComboBoxDataController<T> dataController = (ComboBoxDataController) dataControllerField
@@ -75,7 +79,6 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
                     "filterSlot");
             ((SerializableConsumer<String>) filterSlot.get(dataController))
                     .accept(filter);
-            setPropertyAsUser("filter", filter);
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }
@@ -146,9 +149,8 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      * full label of one of the matching items; use {@code selectItem} to pick
      * an item by its exact label. This rule does not depend on the component's
      * {@code PartialMatchMode}. The filter is cleared afterwards, as the
-     * browser does once a value is committed, unless a value change listener
-     * made the component unusable. If matching fails, the selection is left
-     * unchanged and the filter set before the call is restored.
+     * browser does once a value is committed. If matching fails, the selection
+     * is left unchanged and the filter set before the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
@@ -186,11 +188,15 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
     }
 
     // A value change listener may have made the component unusable, for
-    // example by disabling it or navigating away. The selection is already
-    // committed then, so leave the filter instead of failing the pick.
+    // example by disabling it or navigating away. The browser clears the
+    // filter on commit regardless, but a disabled component refuses a client
+    // property update, so the property is then written from the server.
     private void clearFilterAfterCommit() {
+        filterDataProvider("");
         if (isUsable()) {
-            setFilter("");
+            setPropertyAsUser("filter", "");
+        } else {
+            getComponent().getElement().setProperty("filter", "");
         }
     }
 
