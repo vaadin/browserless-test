@@ -171,14 +171,16 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectItemContaining_prefersExactLabelMatch() {
+    void selectItemContaining_fullLabelOfSeveralMatches_throws() {
         MultiSelectComboBox<String> cities = new MultiSelectComboBox<>();
         cities.setItems("Berlin", "Bern", "Bernau");
         view.add(cities);
 
-        test(cities).selectItemContaining("BERN");
-
-        Assertions.assertEquals(Set.of("Bern"), test(cities).getSelected());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(cities).selectItemContaining("Bern"),
+                "A text that is one item's full label but also matches others"
+                        + " should be ambiguous");
+        Assertions.assertEquals(Set.of(), test(cities).getSelected());
     }
 
     @Test

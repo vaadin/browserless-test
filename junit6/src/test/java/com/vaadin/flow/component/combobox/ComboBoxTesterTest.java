@@ -148,17 +148,17 @@ public class ComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectItemContaining_prefersExactLabelMatch() {
-        // Labels ("test-bern") differ from toString(), so the exact match has
-        // to be checked against the item label generator.
+    void selectItemContaining_fullLabelOfSeveralMatches_throws() {
         List<ComboBoxView.Name> cities = List.of(
                 new ComboBoxView.Name("berlin"), new ComboBoxView.Name("bern"),
                 new ComboBoxView.Name("bernau"));
         view.combo.setItems(cities);
 
-        test(view.combo).selectItemContaining("TEST-BERN");
-
-        Assertions.assertSame(cities.get(1), test(view.combo).getSelected());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItemContaining("test-bern"),
+                "A text that is one item's full label but also matches others"
+                        + " should be ambiguous");
+        Assertions.assertNull(test(view.combo).getSelected());
     }
 
     @Test

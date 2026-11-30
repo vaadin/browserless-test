@@ -119,12 +119,12 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * The text is applied as a filter, so matching follows the component's own
      * filtering: by default a case-insensitive "label contains" match, or the
      * {@code ItemFilter} / data provider filter the application configured.
-     * Exactly one item has to match; when several do, the one whose label
-     * equals the text (ignoring case) is picked, so a test fails rather than
-     * picking an item it did not name. This rule does not depend on the
-     * component's {@code PartialMatchMode}. Use
-     * {@link #selectItemsContaining(String...)} to pick every item a text
-     * matches.
+     * Exactly one item has to match, so a test fails rather than picking an
+     * item it did not clearly name. This also applies when the text equals the
+     * full label of one of the matching items; use {@code selectItem} to pick
+     * an item by its exact label. This rule does not depend on the component's
+     * {@code PartialMatchMode}. Use {@link #selectItemsContaining(String...)}
+     * to pick every item a text matches.
      * <p>
      * As in the browser, the item is added to the current selection. Unlike the
      * browser, where picking an already selected item deselects it, an already
@@ -136,14 +136,16 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
      * comboBoxTester.selectItemContaining("hel"); // adds "Helsinki"
-     * comboBoxTester.selectItemContaining("bern"); // adds "Bern"
+     * comboBoxTester.selectItemContaining("bernau"); // adds "Bernau"
+     * comboBoxTester.selectItemContaining("bern"); // throws, "Bern" and
+     *                                              // "Bernau" match
      * </pre>
      *
      * @param text
      *            the text the user types to find the item, not {@code null}
      * @throws IllegalArgumentException
      *             if the text is {@code null}, matches no item, or matches more
-     *             than one item without a single exact label match
+     *             than one item
      * @throws IllegalStateException
      *             if the component is not usable
      * @see #selectItem(String...)
@@ -243,12 +245,6 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
         }
         final ItemLabelGenerator<Y> itemLabelGenerator = getComponent()
                 .getItemLabelGenerator();
-        final List<Y> exactMatches = matches.stream().filter(
-                item -> text.equalsIgnoreCase(itemLabelGenerator.apply(item)))
-                .toList();
-        if (exactMatches.size() == 1) {
-            return exactMatches.get(0);
-        }
         throw new IllegalArgumentException(matches.isEmpty()
                 ? "No item found containing '" + text + "'"
                 : "Multiple items found containing '" + text + "': "
