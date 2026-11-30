@@ -129,7 +129,8 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * As in the browser, the item is added to the current selection. Unlike the
      * browser, where picking an already selected item deselects it, an already
      * selected item stays selected. Afterwards the filter is cleared, or kept
-     * at the text when {@code keepFilter} is enabled, as in the browser. If
+     * at the text when {@code keepFilter} is enabled, as in the browser; it is
+     * also kept when a value change listener made the component unusable. If
      * matching fails, the selection is left unchanged and the filter set before
      * the call is restored.
      *
@@ -167,9 +168,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
         final Set<Y> selection = new LinkedHashSet<>(getComponent().getValue());
         selection.add(item);
         setValueAsUser(selection);
-        if (!getComponent().isKeepFilter()) {
-            setFilter("");
-        }
+        clearFilterAfterCommit();
     }
 
     /**
@@ -186,7 +185,8 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * Unlike the browser, where picking an already selected item deselects it,
      * already selected matches stay selected, so an item matched by more than
      * one text is selected once. Afterwards the filter is cleared, or kept at
-     * the last text when {@code keepFilter} is enabled, as in the browser. If
+     * the last text when {@code keepFilter} is enabled, as in the browser; it
+     * is also kept when a value change listener made the component unusable. If
      * matching fails, the selection is left unchanged and the filter set before
      * the call is restored.
      *
@@ -233,7 +233,14 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
             throw e;
         }
         setValueAsUser(selection);
-        if (!getComponent().isKeepFilter()) {
+        clearFilterAfterCommit();
+    }
+
+    // A value change listener may have made the component unusable, for
+    // example by disabling it or navigating away. The selection is already
+    // committed then, so leave the filter instead of failing the pick.
+    private void clearFilterAfterCommit() {
+        if (!getComponent().isKeepFilter() && isUsable()) {
             setFilter("");
         }
     }

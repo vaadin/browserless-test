@@ -146,8 +146,9 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      * full label of one of the matching items; use {@code selectItem} to pick
      * an item by its exact label. This rule does not depend on the component's
      * {@code PartialMatchMode}. The filter is cleared afterwards, as the
-     * browser does once a value is committed. If matching fails, the selection
-     * is left unchanged and the filter set before the call is restored.
+     * browser does once a value is committed, unless a value change listener
+     * made the component unusable. If matching fails, the selection is left
+     * unchanged and the filter set before the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
@@ -181,7 +182,16 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
             throw e;
         }
         setValueAsUser(item);
-        setFilter("");
+        clearFilterAfterCommit();
+    }
+
+    // A value change listener may have made the component unusable, for
+    // example by disabling it or navigating away. The selection is already
+    // committed then, so leave the filter instead of failing the pick.
+    private void clearFilterAfterCommit() {
+        if (isUsable()) {
+            setFilter("");
+        }
     }
 
     private Y getSingleSuggestionMatching(String text) {

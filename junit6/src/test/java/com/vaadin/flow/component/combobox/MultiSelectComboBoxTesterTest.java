@@ -274,10 +274,10 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
     @Test
     void selectItemsContaining_anyTextWithoutMatch_throws() {
         view.combo.setValue(Set.of(view.items.get(1)));
-        test(view.combo).setFilter("fo");
+        test(view.combo).setFilter("ar");
 
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> test(view.combo).selectItemsContaining("ar", "baz"));
+                () -> test(view.combo).selectItemsContaining("fo", "baz"));
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> test(view.combo).selectItemsContaining());
         Assertions.assertThrows(IllegalArgumentException.class,
@@ -285,9 +285,24 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
 
         Assertions.assertEquals(Set.of(view.items.get(1)),
                 test(view.combo).getSelected());
-        Assertions.assertEquals(List.of("test-foo"),
+        Assertions.assertEquals(List.of("test-bar"),
                 test(view.combo).getSuggestions(),
                 "Previous filter should be restored after a failed selection");
+    }
+
+    @Test
+    void selectContaining_listenerDisablesComboBox_selectionIsKept() {
+        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                view.combo.getValue());
+
+        view.combo.setEnabled(true);
+        test(view.combo).selectItemsContaining("fo");
+
+        Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
     }
 
     @Test
