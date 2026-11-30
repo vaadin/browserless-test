@@ -180,8 +180,8 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
             setFilter(previousFilter);
             throw e;
         }
-        setFilter("");
         setValueAsUser(item);
+        setFilter("");
     }
 
     private Y getSingleSuggestionMatching(String text) {

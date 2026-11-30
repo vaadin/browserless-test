@@ -161,14 +161,19 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         view.combo.setValue(Set.of(view.items.get(0)));
         test(view.combo).setFilter("fo");
         List<Boolean> fromClient = new ArrayList<>();
-        view.combo.addValueChangeListener(
-                ev -> fromClient.add(ev.isFromClient()));
+        List<String> filterAtCommit = new ArrayList<>();
+        view.combo.addValueChangeListener(ev -> {
+            fromClient.add(ev.isFromClient());
+            filterAtCommit.add(view.combo.getFilter());
+        });
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertEquals(Set.copyOf(view.items),
                 test(view.combo).getSelected());
         Assertions.assertEquals(List.of(true), fromClient);
+        Assertions.assertEquals(List.of("BA"), filterAtCommit,
+                "Value should be committed before the filter is cleared");
         Assertions.assertEquals(2, test(view.combo).getSuggestions().size(),
                 "Filter should be cleared after selecting");
 
@@ -223,7 +228,11 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         view.add(cities);
         test(cities).setFilter("osl");
         List<Boolean> fromClient = new ArrayList<>();
-        cities.addValueChangeListener(ev -> fromClient.add(ev.isFromClient()));
+        List<String> filterAtCommit = new ArrayList<>();
+        cities.addValueChangeListener(ev -> {
+            fromClient.add(ev.isFromClient());
+            filterAtCommit.add(cities.getFilter());
+        });
 
         test(cities).selectItemsContaining("BER", "bern", "hel");
 
@@ -234,6 +243,8 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 cities.getSelectedItems(),
                 "Selection model should follow the merged value");
         Assertions.assertEquals(List.of(true), fromClient);
+        Assertions.assertEquals(List.of("hel"), filterAtCommit,
+                "Value should be committed before the filter is cleared");
         Assertions.assertEquals(4, test(cities).getSuggestions().size(),
                 "Filter should be cleared after selecting");
     }

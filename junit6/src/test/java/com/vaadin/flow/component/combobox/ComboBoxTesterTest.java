@@ -120,14 +120,19 @@ public class ComboBoxTesterTest extends BrowserlessTest
     void selectItemContaining_selectsSingleMatchAsUser() {
         test(view.combo).setFilter("fo");
         List<Boolean> fromClient = new ArrayList<>();
-        view.combo.addValueChangeListener(
-                ev -> fromClient.add(ev.isFromClient()));
+        List<String> filterAtCommit = new ArrayList<>();
+        view.combo.addValueChangeListener(ev -> {
+            fromClient.add(ev.isFromClient());
+            filterAtCommit.add(view.combo.getFilter());
+        });
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1),
                 test(view.combo).getSelected());
         Assertions.assertEquals(List.of(true), fromClient);
+        Assertions.assertEquals(List.of("BA"), filterAtCommit,
+                "Value should be committed before the filter is cleared");
         Assertions.assertEquals(List.of("test-foo", "test-bar"),
                 test(view.combo).getSuggestions(),
                 "Filter should be cleared after selecting");

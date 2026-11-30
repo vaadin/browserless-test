@@ -164,12 +164,12 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
             setFilter(previousFilter);
             throw e;
         }
-        if (!getComponent().isKeepFilter()) {
-            setFilter("");
-        }
         final Set<Y> selection = new LinkedHashSet<>(getComponent().getValue());
         selection.add(item);
         setValueAsUser(selection);
+        if (!getComponent().isKeepFilter()) {
+            setFilter("");
+        }
     }
 
     /**
@@ -232,10 +232,10 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
             setFilter(previousFilter);
             throw e;
         }
+        setValueAsUser(selection);
         if (!getComponent().isKeepFilter()) {
             setFilter("");
         }
-        setValueAsUser(selection);
     }
 
     private Y getSingleSuggestionMatching(String text) {
