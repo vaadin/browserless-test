@@ -20,11 +20,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ClearButtonContract;
@@ -32,6 +36,7 @@ import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.combobox.MultiSelectComboBoxView.Name;
 import com.vaadin.flow.data.provider.CallbackDataProvider;
+import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -307,31 +312,60 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         Assertions.assertFalse(view.combo.isSelected(view.items.get(0)));
     }
 
-    @Test
-    void selectItems_alreadySelectedItemFetchedAgain_notDuplicated() {
+    // Each action selects foo and bar
+    static Stream<Arguments> selectFooAndBar() {
+        return Stream.of(
+                Arguments.of("selectItems",
+                        (SelectAction) tester -> tester.selectItems("test-foo",
+                                "test-bar")),
+                // "fo" and "oo" match foo in separate fetches
+                Arguments.of("selectItemsContaining",
+                        (SelectAction) tester -> tester
+                                .selectItemsContaining("fo", "oo", "bar")),
+                Arguments.of("selectItemContaining", (SelectAction) tester -> {
+                    tester.selectItemContaining("foo");
+                    tester.selectItemContaining("bar");
+                }));
+    }
+
+    interface SelectAction extends
+            Consumer<MultiSelectComboBoxTester<MultiSelectComboBox<Name>, Name>> {
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("selectFooAndBar")
+    void select_alreadySelectedItemFetchedAgain_notDuplicated(String method,
+            SelectAction select) {
         // Each fetch returns new instances and Name has no equals, so only the
         // data provider id tells that an item is already selected
         view.combo.setItems(new CallbackDataProvider<Name, String>(
-                query -> Stream.of("foo", "bar").map(Name::new)
-                        .skip(query.getOffset()).limit(query.getLimit()),
-                query -> 2, Name::getName));
-        assertReselectingKeepsValue();
+                MultiSelectComboBoxTesterTest::fetchNewInstances,
+                query -> (int) fetchNewInstances(query).count(),
+                Name::getName));
+        assertReselectingKeepsValue(select);
     }
 
-    @Test
-    void selectItems_alreadySelectedItemFetchedAgain_identifiedByDataView() {
-        view.combo.setItems(query -> Stream.of("foo", "bar").map(Name::new)
-                .skip(query.getOffset()).limit(query.getLimit()));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("selectFooAndBar")
+    void select_alreadySelectedItemFetchedAgain_identifiedByDataView(
+            String method, SelectAction select) {
+        view.combo.setItems(MultiSelectComboBoxTesterTest::fetchNewInstances);
         view.combo.getLazyDataView().setIdentifierProvider(Name::getName);
-        assertReselectingKeepsValue();
+        assertReselectingKeepsValue(select);
     }
 
-    private void assertReselectingKeepsValue() {
+    private static Stream<Name> fetchNewInstances(Query<Name, String> query) {
+        String filter = query.getFilter().orElse("");
+        return Stream.of("foo", "bar").filter(name -> name.contains(filter))
+                .map(Name::new).skip(query.getOffset()).limit(query.getLimit());
+    }
+
+    private void assertReselectingKeepsValue(SelectAction select) {
         test(view.combo).selectItems("test-foo");
         AtomicInteger valueChanges = new AtomicInteger();
         view.combo.addValueChangeListener(e -> valueChanges.incrementAndGet());
 
-        test(view.combo).selectItems("test-foo", "test-bar");
+        select.accept(test(view.combo));
 
         Assertions.assertEquals(List.of("foo", "bar"),
                 view.combo.getValue().stream().map(Name::getName).toList());
@@ -339,8 +373,8 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 view.combo.getValue());
 
         // Repeated, so that the second call writes the same item keys again
-        test(view.combo).selectItems("test-foo", "test-bar");
-        test(view.combo).selectItems("test-foo", "test-bar");
+        select.accept(test(view.combo));
+        select.accept(test(view.combo));
 
         Assertions.assertEquals(List.of("foo", "bar"),
                 view.combo.getValue().stream().map(Name::getName).toList());
