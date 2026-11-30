@@ -52,7 +52,9 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
     }
 
     /**
-     * Simulate writing a filter to the combobox.
+     * Simulate writing a filter to the combobox. As typing does in the browser,
+     * the filter is applied to the data provider and to the component's
+     * {@code filter} property.
      * <p>
      * Use {@link #getSuggestions()} to get the string values show in the
      * dropdown or {@link #getSuggestionItems()} to get the actual items in the
@@ -63,8 +65,11 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      */
     public void setFilter(String filter) {
         ensureComponentIsUsable();
-        try {
+        applyFilter(filter);
+    }
 
+    private void applyFilter(String filter) {
+        try {
             final Field dataControllerField = getField(ComboBoxBase.class,
                     "dataController");
             ComboBoxDataController<T> dataController = (ComboBoxDataController) dataControllerField
@@ -76,6 +81,7 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }
+        setPropertyAsUser("filter", filter);
     }
 
     /**
@@ -129,6 +135,88 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
                     "No item found for '" + selection + "'");
         }
         setValueAsUser(filtered.get(0));
+    }
+
+    /**
+     * Selects the item matching a partial text, as if the user typed the text
+     * into the combobox and picked the only remaining suggestion.
+     * <p>
+     * The text is applied as a filter, so matching follows the component's own
+     * filtering: by default a case-insensitive "label contains" match, or the
+     * {@code ItemFilter} / data provider filter the application configured.
+     * Exactly one item has to match, so a test fails rather than picking an
+     * item it did not clearly name. This also applies when the text equals the
+     * full label of one of the matching items; use {@code selectItem} to pick
+     * an item by its exact label. This rule does not depend on the component's
+     * {@code PartialMatchMode}. The filter is cleared afterwards, as the
+     * browser does once a value is committed. If a value change listener
+     * disables, hides or detaches the component, or makes it inert, the filter
+     * stays at the text, as the server then ignores the browser's update. If
+     * matching fails, the selection is left unchanged and the filter set before
+     * the call is restored.
+     *
+     * <pre>
+     * // items "Berlin", "Bern", "Bernau", "Helsinki"
+     * comboBoxTester.selectItemContaining("hel"); // selects "Helsinki"
+     * comboBoxTester.selectItemContaining("bernau"); // selects "Bernau"
+     * comboBoxTester.selectItemContaining("bern"); // throws, "Bern" and
+     *                                              // "Bernau" match
+     * </pre>
+     *
+     * @param text
+     *            the text the user types to find the item, not {@code null}
+     * @throws IllegalArgumentException
+     *             if the text is {@code null}, matches no item, or matches more
+     *             than one item
+     * @throws IllegalStateException
+     *             if the component is not usable
+     * @see #selectItem(String)
+     */
+    public void selectItemContaining(String text) {
+        ensureComponentIsUsable();
+        if (text == null) {
+            throw new IllegalArgumentException("text must not be null");
+        }
+        final String previousFilter = getFilter();
+        final Y item;
+        try {
+            setFilter(text);
+            item = getSingleSuggestionMatching(text);
+        } catch (RuntimeException e) {
+            setFilter(previousFilter);
+            throw e;
+        }
+        setValueAsUser(item);
+        clearFilterAfterCommit();
+    }
+
+    // A value change listener may have disabled, hidden or detached the
+    // component, or made it inert by opening a modal. The browser still
+    // clears its input, but the server then ignores the filter update, so the
+    // server-side filter stays as typed. A read-only component still accepts
+    // it, hence the check without the read-only state.
+    private void clearFilterAfterCommit() {
+        if (isUsable(getComponent())) {
+            applyFilter("");
+        }
+    }
+
+    private Y getSingleSuggestionMatching(String text) {
+        final List<Y> matches = getSuggestionItems();
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        throw new IllegalArgumentException(matches.isEmpty()
+                ? "No item found containing '" + text + "'"
+                : "Multiple items found containing '" + text + "': "
+                        + matches.stream()
+                                .map(getComponent().getItemLabelGenerator())
+                                .toList());
+    }
+
+    private String getFilter() {
+        final String filter = getComponent().getFilter();
+        return filter == null ? "" : filter;
     }
 
     /**
