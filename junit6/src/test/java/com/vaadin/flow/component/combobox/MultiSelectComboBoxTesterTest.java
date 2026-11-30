@@ -291,32 +291,27 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectContaining_listenerDisablesComboBox_selectionKeptFilterCleared() {
-        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
+    void selectContaining_listenerDisablesComboBox_serverKeepsFilter() {
         List<Boolean> filterFromUser = new ArrayList<>();
         view.combo.getElement().addPropertyChangeListener("filter",
                 ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertEquals(Set.of(view.items.get(1)),
                 view.combo.getValue());
-        Assertions.assertEquals("", view.combo.getFilter());
-        view.combo.setEnabled(true);
-        Assertions.assertEquals(List.of("test-foo", "test-bar"),
-                test(view.combo).getSuggestions(),
-                "Filter should be cleared even when the component became"
-                        + " unusable");
+        Assertions.assertEquals("BA", view.combo.getFilter(),
+                "The server ignores a filter update for a disabled component");
 
+        view.combo.setEnabled(true);
         test(view.combo).selectItemsContaining("fo");
 
         Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
-        Assertions.assertEquals("", view.combo.getFilter());
-        Assertions.assertEquals(List.of(true, true, true, true), filterFromUser,
-                "Typing and clearing the filter should both be user actions");
-        view.combo.setEnabled(true);
-        Assertions.assertEquals(List.of("test-foo", "test-bar"),
-                test(view.combo).getSuggestions());
+        Assertions.assertEquals("fo", view.combo.getFilter(),
+                "The server ignores a filter update for a disabled component");
+        Assertions.assertEquals(List.of(true, true), filterFromUser,
+                "Only the typed filters should reach the application");
     }
 
     @Test

@@ -139,38 +139,44 @@ public class ComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectItemContaining_listenerDisablesComboBox_selectionKeptFilterCleared() {
-        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
+    void selectItemContaining_listenerDisablesComboBox_serverKeepsFilter() {
         List<Boolean> filterFromUser = new ArrayList<>();
         view.combo.getElement().addPropertyChangeListener("filter",
                 ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setEnabled(false));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
-        Assertions.assertEquals("", view.combo.getFilter());
-        Assertions.assertEquals(List.of(true, true), filterFromUser,
-                "Typing and clearing the filter should both be user actions");
-        view.combo.setEnabled(true);
-        Assertions.assertEquals(List.of("test-foo", "test-bar"),
-                test(view.combo).getSuggestions(),
-                "Filter should be cleared even when the component became"
-                        + " unusable");
+        Assertions.assertEquals("BA", view.combo.getFilter(),
+                "The server ignores a filter update for a disabled component");
+        Assertions.assertEquals(List.of(true), filterFromUser);
     }
 
     @Test
-    void selectItemContaining_listenerDetachesComboBox_selectionKept() {
+    void selectItemContaining_listenerDetachesComboBox_serverKeepsFilter() {
         view.combo.addValueChangeListener(ev -> view.remove(view.combo));
-        List<Boolean> filterFromUser = new ArrayList<>();
-        view.combo.getElement().addPropertyChangeListener("filter",
-                ev -> filterFromUser.add(ev.isUserOriginated()));
 
         test(view.combo).selectItemContaining("BA");
 
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
-        Assertions.assertEquals("", view.combo.getFilter());
-        Assertions.assertEquals(List.of(true, true), filterFromUser,
-                "Typing and clearing the filter should both be user actions");
+        Assertions.assertEquals("BA", view.combo.getFilter(),
+                "The server ignores a filter update for a detached component");
+    }
+
+    @Test
+    void selectItemContaining_listenerMakesComboBoxReadOnly_filterCleared() {
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setReadOnly(true));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertSame(view.items.get(1), view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter(),
+                "A read-only component still accepts the filter update");
+        Assertions.assertEquals(List.of(true, true), filterFromUser);
     }
 
     @Test

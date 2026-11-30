@@ -65,11 +65,10 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      */
     public void setFilter(String filter) {
         ensureComponentIsUsable();
-        filterDataProvider(filter);
-        setPropertyAsUser("filter", filter);
+        applyFilter(filter);
     }
 
-    private void filterDataProvider(String filter) {
+    private void applyFilter(String filter) {
         try {
             final Field dataControllerField = getField(ComboBoxBase.class,
                     "dataController");
@@ -82,6 +81,7 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }
+        setPropertyAsUser("filter", filter);
     }
 
     /**
@@ -149,8 +149,11 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      * full label of one of the matching items; use {@code selectItem} to pick
      * an item by its exact label. This rule does not depend on the component's
      * {@code PartialMatchMode}. The filter is cleared afterwards, as the
-     * browser does once a value is committed. If matching fails, the selection
-     * is left unchanged and the filter set before the call is restored.
+     * browser does once a value is committed. If a value change listener
+     * disables, hides or detaches the component, the filter stays at the text,
+     * as the server then ignores the browser's update. If matching fails, the
+     * selection is left unchanged and the filter set before the call is
+     * restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
@@ -187,12 +190,15 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
         clearFilterAfterCommit();
     }
 
-    // Bypasses setFilter's usability check: a value change listener may
-    // have disabled or detached the component, yet the browser still clears
-    // the filter of the value it committed.
+    // A value change listener may have disabled, hidden or detached the
+    // component. The browser still clears its input, but the server then
+    // ignores the filter update, so the server-side filter stays as typed.
+    // A read-only component still accepts it, hence the check without the
+    // read-only state.
     private void clearFilterAfterCommit() {
-        filterDataProvider("");
-        setPropertyAsUser("filter", "");
+        if (isUsable(getComponent())) {
+            applyFilter("");
+        }
     }
 
     private Y getSingleSuggestionMatching(String text) {
