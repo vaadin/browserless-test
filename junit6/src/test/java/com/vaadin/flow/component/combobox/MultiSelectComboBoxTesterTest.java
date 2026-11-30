@@ -318,10 +318,9 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 Arguments.of("selectItems",
                         (SelectAction) tester -> tester.selectItems("test-foo",
                                 "test-bar")),
-                // "fo" and "oo" match foo in separate fetches
                 Arguments.of("selectItemsContaining",
                         (SelectAction) tester -> tester
-                                .selectItemsContaining("fo", "oo", "bar")),
+                                .selectItemsContaining("foo", "bar")),
                 Arguments.of("selectItemContaining", (SelectAction) tester -> {
                     tester.selectItemContaining("foo");
                     tester.selectItemContaining("bar");

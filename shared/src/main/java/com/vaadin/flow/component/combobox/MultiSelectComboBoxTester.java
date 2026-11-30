@@ -21,7 +21,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -32,11 +31,8 @@ import java.util.stream.Stream;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.BasicUtils;
-import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.data.provider.DataCommunicator;
-import com.vaadin.flow.data.provider.DataProvider;
-import com.vaadin.flow.data.provider.IdentifierProvider;
 import com.vaadin.flow.function.SerializableConsumer;
 
 /**
@@ -247,32 +243,17 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
         setValueAsUser(getComponent().getEmptyValue());
     }
 
-    // Suggestions are fetched anew, so an already selected item, or an item
-    // matched by more than one fetch, can come back as a different instance.
-    // The component identifies items by their id, not by equals.
+    // Suggestions are fetched anew, so an already selected item can come back
+    // as a different instance; the component identifies items by their id,
+    // not by equals.
     private Set<Y> withAdded(Collection<Y> items) {
         final Set<Y> value = new LinkedHashSet<>(getSelected());
-        final Set<Object> addedIds = new HashSet<>();
         for (Y item : items) {
-            if (!getComponent().isSelected(item)
-                    && addedIds.add(getItemId(item))) {
+            if (!getComponent().isSelected(item)) {
                 value.add(item);
             }
         }
         return value;
-    }
-
-    // Resolves the id the same way the component's data views do.
-    @SuppressWarnings("unchecked")
-    private Object getItemId(Y item) {
-        final IdentifierProvider<Y> identifierProvider = ComponentUtil
-                .getData(getComponent(), IdentifierProvider.class);
-        if (identifierProvider != null) {
-            return identifierProvider.apply(item);
-        }
-        final DataProvider<Y, ?> dataProvider = getComponent()
-                .getDataProvider();
-        return dataProvider == null ? item : dataProvider.getId(item);
     }
 
     private Set<Y> getItemsForLabels(Collection<Y> candidates,
