@@ -20,6 +20,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
@@ -216,9 +218,13 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
                 "Focus requested by the backdrop listener should move before the action returns");
     }
 
-    @Test
-    void dismissDetail_fieldInDetailFocused_onlyBackdropClickBlurs() {
+    @ParameterizedTest(name = "readOnly={0}")
+    @ValueSource(booleans = { false, true })
+    void dismissDetail_fieldInDetailFocused_onlyBackdropClickBlurs(
+            boolean readOnly) {
         TextField name = new TextField();
+        // A read-only field can still take focus, so it is blurred too
+        name.setReadOnly(readOnly);
         List<String> events = new ArrayList<>();
         name.addBlurListener(e -> events.add("blur"));
         view.layout.addDetailEscapePressListener(e -> events.add("escape"));

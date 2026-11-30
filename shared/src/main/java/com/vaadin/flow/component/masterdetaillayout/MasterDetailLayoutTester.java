@@ -160,8 +160,10 @@ public class MasterDetailLayoutTester<T extends MasterDetailLayout>
                         component);
                 if (tester.isFocused()) {
                     // A component disabled or hidden after it got focus does
-                    // not receive the blur event in a browser either
-                    if (tester.isUsable()) {
+                    // not receive the blur event in a browser either. Unlike
+                    // isUsable(), this check accepts read-only fields, which
+                    // keep focus and are blurred like any other field
+                    if (isUsable(component)) {
                         tester.blur();
                     }
                     return;
