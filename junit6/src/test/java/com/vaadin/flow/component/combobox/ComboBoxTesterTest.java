@@ -151,6 +151,9 @@ public class ComboBoxTesterTest extends BrowserlessTest
         Assertions.assertEquals("BA", view.combo.getFilter(),
                 "The server ignores a filter update for a disabled component");
         Assertions.assertEquals(List.of(true), filterFromUser);
+        view.combo.setEnabled(true);
+        Assertions.assertEquals(List.of("test-bar"),
+                test(view.combo).getSuggestions());
     }
 
     @Test
@@ -162,6 +165,9 @@ public class ComboBoxTesterTest extends BrowserlessTest
         Assertions.assertSame(view.items.get(1), view.combo.getValue());
         Assertions.assertEquals("BA", view.combo.getFilter(),
                 "The server ignores a filter update for a detached component");
+        view.add(view.combo);
+        Assertions.assertEquals(List.of("test-bar"),
+                test(view.combo).getSuggestions());
     }
 
     @Test

@@ -134,9 +134,9 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * selected item stays selected. Afterwards the filter is cleared, or kept
      * at the text when {@code keepFilter} is enabled, as in the browser. It
      * also stays when a value change listener disables, hides or detaches the
-     * component, as the server then ignores the browser's update. If matching
-     * fails, the selection is left unchanged and the filter set before the call
-     * is restored.
+     * component, or makes it inert, as the server then ignores the browser's
+     * update. If matching fails, the selection is left unchanged and the filter
+     * set before the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
@@ -191,9 +191,9 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * one text is selected once. Afterwards the filter is cleared, or kept at
      * the last text when {@code keepFilter} is enabled, as in the browser. It
      * also stays when a value change listener disables, hides or detaches the
-     * component, as the server then ignores the browser's update. If matching
-     * fails, the selection is left unchanged and the filter set before the call
-     * is restored.
+     * component, or makes it inert, as the server then ignores the browser's
+     * update. If matching fails, the selection is left unchanged and the filter
+     * set before the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Helsinki"
@@ -242,10 +242,10 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
     }
 
     // A value change listener may have disabled, hidden or detached the
-    // component. The browser still clears its input, but the server then
-    // ignores the filter update, so the server-side filter stays as typed.
-    // A read-only component still accepts it, hence the check without the
-    // read-only state.
+    // component, or made it inert by opening a modal. The browser still
+    // clears its input, but the server then ignores the filter update, so the
+    // server-side filter stays as typed. A read-only component still accepts
+    // it, hence the check without the read-only state.
     private void clearFilterAfterCommit() {
         if (getComponent().isKeepFilter()) {
             return;

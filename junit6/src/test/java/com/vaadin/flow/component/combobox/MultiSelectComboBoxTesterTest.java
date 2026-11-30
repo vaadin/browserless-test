@@ -303,8 +303,10 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 view.combo.getValue());
         Assertions.assertEquals("BA", view.combo.getFilter(),
                 "The server ignores a filter update for a disabled component");
-
         view.combo.setEnabled(true);
+        Assertions.assertEquals(List.of("test-bar"),
+                test(view.combo).getSuggestions());
+
         test(view.combo).selectItemsContaining("fo");
 
         Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
@@ -312,6 +314,29 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 "The server ignores a filter update for a disabled component");
         Assertions.assertEquals(List.of(true, true), filterFromUser,
                 "Only the typed filters should reach the application");
+    }
+
+    @Test
+    void selectContaining_listenerMakesComboBoxReadOnly_filterCleared() {
+        List<Boolean> filterFromUser = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> filterFromUser.add(ev.isUserOriginated()));
+        view.combo.addValueChangeListener(ev -> view.combo.setReadOnly(true));
+
+        test(view.combo).selectItemContaining("BA");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter(),
+                "A read-only component still accepts the filter update");
+
+        view.combo.setReadOnly(false);
+        test(view.combo).selectItemsContaining("fo");
+
+        Assertions.assertEquals(Set.copyOf(view.items), view.combo.getValue());
+        Assertions.assertEquals("", view.combo.getFilter());
+        Assertions.assertEquals(List.of(true, true, true, true),
+                filterFromUser);
     }
 
     @Test

@@ -150,10 +150,10 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      * an item by its exact label. This rule does not depend on the component's
      * {@code PartialMatchMode}. The filter is cleared afterwards, as the
      * browser does once a value is committed. If a value change listener
-     * disables, hides or detaches the component, the filter stays at the text,
-     * as the server then ignores the browser's update. If matching fails, the
-     * selection is left unchanged and the filter set before the call is
-     * restored.
+     * disables, hides or detaches the component, or makes it inert, the filter
+     * stays at the text, as the server then ignores the browser's update. If
+     * matching fails, the selection is left unchanged and the filter set before
+     * the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Bernau", "Helsinki"
@@ -191,10 +191,10 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
     }
 
     // A value change listener may have disabled, hidden or detached the
-    // component. The browser still clears its input, but the server then
-    // ignores the filter update, so the server-side filter stays as typed.
-    // A read-only component still accepts it, hence the check without the
-    // read-only state.
+    // component, or made it inert by opening a modal. The browser still
+    // clears its input, but the server then ignores the filter update, so the
+    // server-side filter stays as typed. A read-only component still accepts
+    // it, hence the check without the read-only state.
     private void clearFilterAfterCommit() {
         if (isUsable(getComponent())) {
             applyFilter("");
