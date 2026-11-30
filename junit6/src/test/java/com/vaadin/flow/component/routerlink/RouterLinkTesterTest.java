@@ -141,7 +141,7 @@ class RouterLinkTesterTest extends BrowserlessTest {
 
         // verify its href
         Assertions.assertEquals(RouterLinkQueryParameterTargetView.ROUTE
-                + "?parameter2=parameter2-value1&parameter2=parameter2-value2&parameter1=parameter1-value",
+                + "?parameter1=parameter1-value&parameter2=parameter2-value1&parameter2=parameter2-value2",
                 $queryParameterRouterLink.getHref());
 
         assertNavigationSucceeded($queryParameterRouterLink,
