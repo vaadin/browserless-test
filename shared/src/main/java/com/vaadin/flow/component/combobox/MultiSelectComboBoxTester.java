@@ -188,12 +188,15 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * As in the browser, the matched items are added to the current selection.
      * Unlike the browser, where picking an already selected item deselects it,
      * already selected matches stay selected, so an item matched by more than
-     * one text is selected once. Afterwards the filter is cleared, or kept at
-     * the last text when {@code keepFilter} is enabled, as in the browser. It
-     * also stays when a value change listener disables, hides or detaches the
-     * component, or makes it inert, as the server then ignores the browser's
-     * update. If matching fails, the selection is left unchanged and the filter
-     * set before the call is restored.
+     * one text is selected once. All matches are committed in one value change.
+     * In the browser, ticking several matches of one text needs
+     * {@code keepFilter}, because the filter is otherwise cleared after each
+     * pick, and every pick is its own value change. Afterwards the filter is
+     * cleared, or kept at the last text when {@code keepFilter} is enabled, as
+     * in the browser. It also stays when a value change listener disables,
+     * hides or detaches the component, or makes it inert, as the server then
+     * ignores the browser's update. If matching fails, the selection is left
+     * unchanged and the filter set before the call is restored.
      *
      * <pre>
      * // items "Berlin", "Bern", "Helsinki"
