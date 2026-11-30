@@ -93,10 +93,19 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
 
     @Test
     void setFilter_getSuggestions_filterIsApplied() {
+        List<Boolean> userOriginated = new ArrayList<>();
+        view.combo.getElement().addPropertyChangeListener("filter",
+                ev -> userOriginated.add(ev.isUserOriginated()));
+
         test(view.combo).setFilter("fo");
         final List<String> suggestions = test(view.combo).getSuggestions();
         Assertions.assertEquals(1, suggestions.size());
         Assertions.assertEquals("test-foo", suggestions.get(0));
+        Assertions.assertEquals("fo", view.combo.getFilter(),
+                "Filter should reach the component property as typing does");
+        Assertions.assertEquals(List.of(true), userOriginated,
+                "Filter property change should reach the application as a"
+                        + " user action");
     }
 
     @Test
