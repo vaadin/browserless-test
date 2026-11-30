@@ -804,8 +804,11 @@ class LocatorApiTest {
         }
     }
 
+    // The locator processor copies @Deprecated from tester methods, so that
+    // calls made through a locator get the same compiler warnings as calls
+    // made on the tester. This is the only check of that generator behaviour.
     @Test
-    void deprecatedTesterMethod_isDeprecatedOnGeneratedLocator()
+    void generatedLocator_copiesDeprecatedFromTesterMethod()
             throws NoSuchMethodException {
         Deprecated deprecated = MultiSelectComboBoxLocator.class
                 .getMethod("selectItem", String[].class)
