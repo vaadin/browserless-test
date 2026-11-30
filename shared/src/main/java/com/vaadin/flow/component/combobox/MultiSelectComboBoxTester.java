@@ -243,12 +243,12 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
         if (matches.size() == 1) {
             return matches.get(0);
         }
-        final ItemLabelGenerator<Y> itemLabelGenerator = getComponent()
-                .getItemLabelGenerator();
         throw new IllegalArgumentException(matches.isEmpty()
                 ? "No item found containing '" + text + "'"
                 : "Multiple items found containing '" + text + "': "
-                        + matches.stream().map(itemLabelGenerator).toList());
+                        + matches.stream()
+                                .map(getComponent().getItemLabelGenerator())
+                                .toList());
     }
 
     private String getFilter() {
