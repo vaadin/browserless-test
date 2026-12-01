@@ -15,16 +15,25 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.net.URL;
+import java.net.URLClassLoader;
+
+import com.example.base.HelloWorldView;
 import org.junit.jupiter.api.Test;
+
+import com.vaadin.flow.component.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@link Utils#isBlank(CharSequence)} and {@link Utils#trim(String)} follow
  * Kotlin's whitespace rules, which, unlike {@link String#isBlank()} and
  * {@link String#strip()}, also treat a non-breaking space as whitespace.
+ * {@link Utils#loadClass(String, Class)} falls back to the class loader of
+ * {@link Utils} when the context class loader cannot load the class.
  */
 class UtilsTest {
 
@@ -44,5 +53,52 @@ class UtilsTest {
     void trim_nonBreakingSpace_isRemoved() {
         assertEquals("a b", Utils.trim(NBSP + " a b\t" + NBSP));
         assertEquals("", Utils.trim(NBSP));
+    }
+
+    @Test
+    void loadClass_noContextClassLoader_fallsBackToOwnClassLoader() {
+        assertEquals(HelloWorldView.class,
+                loadClassWithContextClassLoader(null));
+    }
+
+    @Test
+    void loadClass_contextClassLoaderCannotSeeClass_fallsBackToOwnClassLoader()
+            throws Exception {
+        try (URLClassLoader empty = new URLClassLoader(new URL[0], null)) {
+            assertEquals(HelloWorldView.class,
+                    loadClassWithContextClassLoader(empty));
+        }
+    }
+
+    @Test
+    void loadClass_unknownClass_throws() {
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> Utils.loadClass("com.example.DoesNotExist",
+                        Component.class));
+        assertEquals("Could not load class com.example.DoesNotExist",
+                e.getMessage());
+    }
+
+    @Test
+    void loadClass_classNotOfGivenType_throws() {
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> Utils.loadClass(String.class.getName(), Component.class));
+        assertEquals("Class java.lang.String is not assignable to "
+                + Component.class.getName(), e.getMessage());
+    }
+
+    private static Class<? extends Component> loadClassWithContextClassLoader(
+            ClassLoader contextClassLoader) {
+        Thread thread = Thread.currentThread();
+        ClassLoader original = thread.getContextClassLoader();
+        thread.setContextClassLoader(contextClassLoader);
+        try {
+            return Utils.loadClass(HelloWorldView.class.getName(),
+                    Component.class);
+        } finally {
+            thread.setContextClassLoader(original);
+        }
     }
 }
