@@ -28,6 +28,8 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ElementUtilsTest {
 
@@ -54,6 +56,59 @@ class ElementUtilsTest {
         Element raw = new Element("div");
         raw.setProperty("innerHTML", "foo");
         assertEquals("foo", ElementUtils.getTextIncludingInnerHtml(raw));
+    }
+
+    @Test
+    void getVisibleText_hiddenDescendants_leavesOutTheirText() {
+        Span invisible = new Span(new Span("(away)"));
+        invisible.setVisible(false);
+        Span hiddenAttribute = new Span("[attr]");
+        hiddenAttribute.getElement().setAttribute("hidden", true);
+        Span displayNone = new Span("[none]");
+        displayNone.getElement().setAttribute("style",
+                "display: none !important");
+        Span displayRestored = new Span("+");
+        displayRestored.getElement().setAttribute("style",
+                "display: none; display: inline");
+        Div div = new Div(new Span("Ada"), invisible, hiddenAttribute,
+                displayNone, displayRestored);
+
+        assertEquals("Ada+", ElementUtils.getVisibleText(div.getElement()));
+    }
+
+    @Test
+    void getVisibleText_innerHtml_leavesOutHiddenElements() {
+        Element element = new Element("div");
+        element.setProperty("innerHTML", "<b>Ada</b><b hidden>[attr]</b>"
+                + "<i style='color: red; DISPLAY: None'><b>[none]</b></i>"
+                + "<i style='display: none; display: block'>+</i>"
+                + "<i style='display: block; display: none'>[last]</i>");
+
+        assertEquals("Ada+", ElementUtils.getVisibleText(element));
+    }
+
+    @Test
+    void getVisibleText_hiddenElementItself_returnsItsText() {
+        Span span = new Span("Ada");
+        span.setVisible(false);
+
+        assertEquals("Ada", ElementUtils.getVisibleText(span.getElement()));
+    }
+
+    @Test
+    void isDisplayed_hiddenElements_false() {
+        Span invisible = new Span();
+        invisible.setVisible(false);
+        Span hiddenAttribute = new Span();
+        hiddenAttribute.getElement().setAttribute("hidden", true);
+        Span displayNone = new Span();
+        displayNone.getStyle().set("display", "none");
+
+        assertTrue(ElementUtils.isDisplayed(new Span().getElement()));
+        assertTrue(ElementUtils.isDisplayed(new Text("Ada").getElement()));
+        assertFalse(ElementUtils.isDisplayed(invisible.getElement()));
+        assertFalse(ElementUtils.isDisplayed(hiddenAttribute.getElement()));
+        assertFalse(ElementUtils.isDisplayed(displayNone.getElement()));
     }
 
     @Test

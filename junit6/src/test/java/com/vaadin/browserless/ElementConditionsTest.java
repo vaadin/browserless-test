@@ -285,28 +285,26 @@ class ElementConditionsTest {
     }
 
     @Test
-    void containsText_nonTextNodeWithHiddenDescendants_skipsHiddenText() {
-        NonTextComponent invisible = new NonTextComponent(
-                new NonTextComponent("(away)"));
+    void containsText_hiddenDescendant_skipsHiddenText() {
+        NonTextComponent invisible = new NonTextComponent("(away)");
         invisible.setVisible(false);
-        NonTextComponent hiddenAttribute = new NonTextComponent("[attr]");
-        hiddenAttribute.getElement().setAttribute("hidden", true);
-        NonTextComponent displayNone = new NonTextComponent("[none]");
-        displayNone.getElement().getStyle().set("display", "none");
-        NonTextComponent innerHtml = new NonTextComponent();
-        innerHtml.getElement().setProperty("innerHTML",
-                "<b>!</b><b hidden>[html-attr]</b>"
-                        + "<b style='color: red; display: NONE'>[html-none]</b>");
-        NonTextComponent component = new NonTextComponent(
-                new NonTextComponent("Ada"), invisible, hiddenAttribute,
-                displayNone, innerHtml, new NonTextComponent("?"));
+        NonTextComponent nonText = new NonTextComponent(
+                new NonTextComponent("Ada"), invisible);
+        Assertions.assertTrue(containsText("Ada").test(nonText));
+        Assertions.assertFalse(containsText("(away)").test(nonText));
 
-        Assertions.assertTrue(containsText("Ada!?").test(component));
-        for (String hidden : new String[] { "(away)", "[attr]", "[none]",
-                "[html-attr]", "[html-none]" }) {
-            Assertions.assertFalse(containsText(hidden).test(component),
-                    hidden);
-        }
+        NonTextComponent invisibleInArticle = new NonTextComponent("(away)");
+        invisibleInArticle.setVisible(false);
+        Article article = new Article(new NonTextComponent("Ada"),
+                invisibleInArticle);
+        Assertions.assertTrue(containsText("Ada").test(article));
+        Assertions.assertFalse(containsText("(away)").test(article));
+
+        Html html = new Html(
+                "<p>Ada <b hidden>(away)</b><i style='display:none'>[none]</i></p>");
+        Assertions.assertTrue(containsText("Ada").test(html));
+        Assertions.assertFalse(containsText("(away)").test(html));
+        Assertions.assertFalse(containsText("[none]").test(html));
     }
 
     @Tag("span")

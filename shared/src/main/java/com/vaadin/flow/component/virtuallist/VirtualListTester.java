@@ -28,6 +28,7 @@ import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 
 /**
@@ -116,7 +117,10 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
             if (component == null) {
                 return null;
             }
-            return ElementUtils.getVisibleText(component.getElement());
+            Element item = component.getElement();
+            return ElementUtils.isDisplayed(item)
+                    ? ElementUtils.getVisibleText(item)
+                    : "";
         }
 
         // use LitRenderer label if renderer is ValueProvider (i.e., has a

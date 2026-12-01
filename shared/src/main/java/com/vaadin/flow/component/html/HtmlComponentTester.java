@@ -61,7 +61,7 @@ public class HtmlComponentTester<T extends HtmlComponent>
      * as a browser does not display it. Hiding done by a style sheet is not
      * visible on the server and is not taken into account.
      *
-     * @return recursive text of component
+     * @return the text the component shows
      * @throws IllegalStateException
      *             if component not visible
      */

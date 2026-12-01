@@ -67,7 +67,8 @@ public final class ElementUtils {
      * into account.
      * <p>
      * Whether the element itself is displayed is not checked: the result is the
-     * text the element shows when it is displayed.
+     * text the element shows when it is displayed. Use
+     * {@link #isDisplayed(Element)} for that.
      *
      * @param element
      *            the element, not null.
@@ -83,7 +84,7 @@ public final class ElementUtils {
 
     private static void appendVisibleText(Element element,
             StringBuilder builder) {
-        if (element.isTextNode() || !isHidden(element)) {
+        if (isDisplayed(element)) {
             appendVisibleContentText(element, builder);
         }
     }
@@ -118,9 +119,42 @@ public final class ElementUtils {
         }
     }
 
-    private static boolean isHidden(Element element) {
-        return !element.isVisible() || element.hasAttribute("hidden")
-                || isDisplayNone(element.getStyle().get("display"));
+    /**
+     * Checks whether a browser displays the given element, as far as the server
+     * can tell: an element is not displayed when it is invisible
+     * ({@link Element#isVisible()} is {@code false}), when it has the
+     * {@code hidden} attribute, or when its inline style sets
+     * {@code display: none}. A text node is always displayed.
+     * <p>
+     * Only the element itself is checked, not its ancestors. Hiding done by a
+     * style sheet or a theme is not visible on the server and is not taken into
+     * account.
+     *
+     * @param element
+     *            the element, not null.
+     * @return {@code true} if the element is displayed, {@code false} if it is
+     *         hidden
+     */
+    public static boolean isDisplayed(Element element) {
+        return element.isTextNode()
+                || (element.isVisible() && !element.hasAttribute("hidden")
+                        && !isDisplayNone(element.getStyle().get("display")));
+    }
+
+    /**
+     * Removes from the given jsoup element every descendant that a browser
+     * would not display, together with its content: elements that have the
+     * {@code hidden} attribute or an inline {@code display: none} style, as
+     * {@link #getVisibleText(Element)} leaves out for an {@code innerHTML}
+     * property.
+     *
+     * @param root
+     *            the element to remove hidden descendants from, not null.
+     */
+    public static void removeHiddenElements(org.jsoup.nodes.Element root) {
+        root.getAllElements().stream().filter(element -> element != root)
+                .filter(ElementUtils::isHidden).toList()
+                .forEach(org.jsoup.nodes.Node::remove);
     }
 
     private static boolean isHidden(org.jsoup.nodes.Element element) {

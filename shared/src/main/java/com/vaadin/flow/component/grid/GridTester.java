@@ -40,6 +40,7 @@ import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.data.provider.SortOrder;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.internal.JacksonUtils;
 
@@ -329,8 +330,10 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
         ensureVisible();
         final Grid.Column<Y> targetColumn = getColumns().get(column);
         if (targetColumn.getRenderer() instanceof ComponentRenderer) {
-            return ElementUtils
-                    .getVisibleText(getCellComponent(row, column).getElement());
+            Element cell = getCellComponent(row, column).getElement();
+            return ElementUtils.isDisplayed(cell)
+                    ? ElementUtils.getVisibleText(cell)
+                    : "";
         } else if (targetColumn.getRenderer() instanceof ColumnPathRenderer) {
             // This renderer just writes the object text using a path
             return getValueProviderString(row, targetColumn);

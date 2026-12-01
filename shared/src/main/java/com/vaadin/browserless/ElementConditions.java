@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 
 import com.vaadin.browserless.internal.ComponentUtils;
 import com.vaadin.browserless.internal.ElementUtils;
@@ -68,8 +69,10 @@ public final class ElementConditions {
      * this case text from nested elements is concatenated without space
      * separators. The comparison is case-sensitive.
      *
-     * For {@link Html} components the {@literal innerHTML} tags are stripped
-     * and whitespace is normalized and trimmed.
+     * For {@link Html} components the {@literal innerHTML} tags are stripped,
+     * elements hidden with the {@code hidden} attribute or an inline
+     * {@code display: none} are left out, and whitespace is normalized and
+     * trimmed.
      *
      * For example, given HTML
      *
@@ -110,8 +113,10 @@ public final class ElementConditions {
      * this case text from nested elements is concatenated without space
      * separators.
      *
-     * For {@link Html} components the {@literal innerHTML} tags are stripped
-     * and whitespace is normalized and trimmed.
+     * For {@link Html} components the {@literal innerHTML} tags are stripped,
+     * elements hidden with the {@code hidden} attribute or an inline
+     * {@code display: none} are left out, and whitespace is normalized and
+     * trimmed.
      *
      * For example, given HTML
      *
@@ -496,7 +501,9 @@ public final class ElementConditions {
                 // Strip tags and normalize text
                 componentText = ((Html) component).getInnerHtml();
                 if (componentText != null) {
-                    componentText = Jsoup.parse(componentText).text();
+                    Document document = Jsoup.parse(componentText);
+                    ElementUtils.removeHiddenElements(document.body());
+                    componentText = document.text();
                 }
             } else if (component.getElement().isTextNode()) {
                 componentText = component.getElement().getText();

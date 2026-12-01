@@ -65,6 +65,17 @@ class GetTextCellRendererTest extends BrowserlessTest {
     }
 
     @Test
+    void getCellText_invisibleCellComponent_getsEmptyString() {
+        view.grid.addComponentColumn(p -> {
+            Span span = new Span(p.getFirstName());
+            span.setVisible(false);
+            return span;
+        });
+
+        Assertions.assertEquals("", grid_.getCellText(0, 3));
+    }
+
+    @Test
     void getCellText_renderNull_getsEmptyString() {
         // a renderer that returns no component renders an empty cell: the
         // grid puts an empty text node in its place
