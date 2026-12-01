@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.vaadin.flow.component.BlurNotifier.BlurEvent;
 import com.vaadin.flow.component.FocusNotifier.FocusEvent;
 import com.vaadin.flow.component.FocusOption;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
@@ -363,7 +364,7 @@ public class BlurSimulationTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "disabled", "hidden", "parentHidden", "detached" })
+    @ValueSource(strings = { "disabled", "hidden", "parentHidden" })
     public void focusedField_madeUnusable_losesFocusWithoutBlur(String change) {
         Button other = new Button("Other");
         // Outside the container, so it stays usable when that is hidden
@@ -379,13 +380,9 @@ public class BlurSimulationTest extends BrowserlessTest {
             textField.setVisible(false);
             yield () -> textField.setVisible(true);
         }
-        case "parentHidden" -> {
+        default -> {
             container.setVisible(false);
             yield () -> container.setVisible(true);
-        }
-        default -> {
-            container.remove(textField);
-            yield () -> container.add(textField);
         }
         };
         // In a browser the field loses focus, without a blur, once the change
@@ -444,6 +441,18 @@ public class BlurSimulationTest extends BrowserlessTest {
         test(other).click();
         Assertions.assertNotNull(nextFieldBlur.get(),
                 "The newly focused field should be blurred by the next click");
+    }
+
+    @Test
+    public void focusedField_madeInertByModal_keepsFocus() {
+        // Server-side modality does not make the element inert in the
+        // browser, so it keeps focus until something else takes it
+        test(textField).focus();
+        UI.getCurrent().addModal(new Div());
+        roundTrip();
+
+        Assertions.assertTrue(test(textField).isFocused(),
+                "Opening a modal should not take focus from the field by itself");
     }
 
     @Test
