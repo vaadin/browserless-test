@@ -65,7 +65,8 @@ public class HtmlComponentTester<T extends HtmlComponent>
      * inline {@code display: none} shows an empty string. Hiding done by a
      * style sheet is not visible on the server and is not taken into account,
      * and neither is content a component hides through its own state, such as a
-     * closed {@code Details}.
+     * closed {@code Details}. A hidden ancestor, such as an invisible parent
+     * layout, is not taken into account either.
      *
      * @return the text the component shows
      * @throws IllegalStateException
