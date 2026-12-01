@@ -230,25 +230,24 @@ public final class Routes implements Serializable {
         for (int i = 0; i < packageNames.length; i++) {
             packages[i] = packageNames[i] == null ? "" : packageNames[i];
         }
-        ClassGraph classGraph = new ClassGraph().enableClassInfo()
+        ClassGraph classGraph = new ClassGraph().enableClasspath()
+                .enableNonSystemModules().enableClassInfo()
                 .enableAnnotationInfo().ignoreClassVisibility()
                 .acceptPackages(packages);
         try (ScanResult scanResult = classGraph.scan()) {
             for (ClassInfo info : scanResult
                     .getClassesWithAnnotation(Route.class.getName())) {
-                routes.add(scanResult.loadClass(info.getName(), Component.class,
-                        false));
+                routes.add(loadClass(info.getName(), Component.class));
             }
-            for (ClassInfo info : scanResult.getClassesImplementing(
+            for (ClassInfo info : scanResult.getAllClassesImplementing(
                     HasErrorParameter.class.getName())) {
-                errorRoutes.add((Class) scanResult.loadClass(info.getName(),
-                        HasErrorParameter.class, false));
+                errorRoutes.add((Class) loadClass(info.getName(),
+                        HasErrorParameter.class));
             }
             for (ClassInfo info : scanResult
                     .getClassesWithAnnotation(Layout.class.getName())) {
                 if (info.implementsInterface(RouterLayout.class.getName())) {
-                    layouts.add(scanResult.loadClass(info.getName(),
-                            RouterLayout.class, false));
+                    layouts.add(loadClass(info.getName(), RouterLayout.class));
                 }
             }
         }
@@ -257,6 +256,48 @@ public final class Routes implements Serializable {
 
         log.debug("Auto-discovered views: {}", this);
         return this;
+    }
+
+    /**
+     * Loads a discovered class without initializing it, through the thread
+     * context class loader and then the class loader of this class, and checks
+     * that it is assignable to the given type.
+     *
+     * @param className
+     *            the fully qualified name of the discovered class, not null.
+     * @param superType
+     *            the type the class must be assignable to, not null.
+     * @return the loaded class, not null.
+     * @throws IllegalArgumentException
+     *             if the class cannot be loaded or is not assignable to the
+     *             given type.
+     */
+    private static <T> Class<? extends T> loadClass(String className,
+            Class<T> superType) {
+        Class<?> clazz = null;
+        ClassLoader contextClassLoader = Thread.currentThread()
+                .getContextClassLoader();
+        if (contextClassLoader != null) {
+            try {
+                clazz = Class.forName(className, false, contextClassLoader);
+            } catch (ClassNotFoundException | LinkageError e) {
+                // fall back to the class loader of this class
+            }
+        }
+        if (clazz == null) {
+            try {
+                clazz = Class.forName(className, false,
+                        Routes.class.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError e) {
+                throw new IllegalArgumentException(
+                        "Could not load class " + className, e);
+            }
+        }
+        if (!superType.isAssignableFrom(clazz)) {
+            throw new IllegalArgumentException("Class " + className
+                    + " is not assignable to " + superType.getName());
+        }
+        return clazz.asSubclass(superType);
     }
 
     /**
