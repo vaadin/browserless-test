@@ -67,7 +67,9 @@ public final class ElementConditions {
      * nested elements is concatenated without space separators. Hiding done by
      * a style sheet is not visible on the server and is not taken into account,
      * and neither is content a component hides through its own state, such as a
-     * closed {@code Details}. The comparison is case-sensitive.
+     * closed {@code Details}. A hidden ancestor element, such as one with the
+     * {@code hidden} attribute or an inline {@code display: none}, is not taken
+     * into account either. The comparison is case-sensitive.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline
@@ -114,7 +116,9 @@ public final class ElementConditions {
      * nested elements is concatenated without space separators. Hiding done by
      * a style sheet is not visible on the server and is not taken into account,
      * and neither is content a component hides through its own state, such as a
-     * closed {@code Details}.
+     * closed {@code Details}. A hidden ancestor element, such as one with the
+     * {@code hidden} attribute or an inline {@code display: none}, is not taken
+     * into account either.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline
