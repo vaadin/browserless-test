@@ -63,6 +63,10 @@ final class FocusTracker implements Serializable {
 
     private @Nullable Registration focusedDetachRegistration;
 
+    // The component that last lost focus because it could no longer hold it,
+    // until focus is given to a component again
+    private @Nullable Component droppedFocus;
+
     private FocusTracker() {
     }
 
@@ -103,7 +107,7 @@ final class FocusTracker implements Serializable {
      */
     private @Nullable Component currentFocus() {
         if (focused != null && !canHoldFocus(focused)) {
-            setFocused(null);
+            dropFocus();
         }
         return focused;
     }
@@ -246,9 +250,10 @@ final class FocusTracker implements Serializable {
         // A listener may have moved focus elsewhere while the events were
         // being delivered; in that case the newer focus wins. A listener that
         // only made the expected component lose focus, for example by
-        // removing it in its blur listener, does not undo the focus move.
+        // removing it in its blur listener, even if it adds it back, does not
+        // undo the focus move.
         boolean lostByExpected = focused == null && expected != null
-                && !canHoldFocus(expected);
+                && droppedFocus == expected;
         if (focused == expected || lostByExpected) {
             setFocused(next);
         }
@@ -260,12 +265,19 @@ final class FocusTracker implements Serializable {
             focusedDetachRegistration = null;
         }
         focused = next;
+        droppedFocus = null;
         if (next != null) {
             // Removing the focused element from the page takes focus away for
             // good, even if the element is added back before focus is checked
             focusedDetachRegistration = next
-                    .addDetachListener(event -> setFocused(null));
+                    .addDetachListener(event -> dropFocus());
         }
+    }
+
+    private void dropFocus() {
+        Component dropped = focused;
+        setFocused(null);
+        droppedFocus = dropped;
     }
 
     private static UI uiOf(Component component) {
