@@ -199,6 +199,9 @@ class RoutesTest {
                     Set.of(fixture.loadClass(
                             CONTEXT_LOADER_PACKAGE + ".FixtureView")),
                     Set.copyOf(routes.getRoutes()));
+            // FixtureLayout implements RouterLayout only through a
+            // superclass outside the scanned package, like a layout that
+            // extends AppLayout
             assertEquals(
                     Set.of(fixture.loadClass(
                             CONTEXT_LOADER_PACKAGE + ".FixtureLayout")),
@@ -234,10 +237,8 @@ class RoutesTest {
                 }
                 """, "FixtureLayout", """
                 @com.vaadin.flow.router.Layout
-                @com.vaadin.flow.component.Tag("div")
                 public class FixtureLayout
-                        extends com.vaadin.flow.component.Component
-                        implements com.vaadin.flow.router.RouterLayout {
+                        extends com.example.base.ParentView {
                 }
                 """, "FixtureNotFound", """
                 public class FixtureNotFound

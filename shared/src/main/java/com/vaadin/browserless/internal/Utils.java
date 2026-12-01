@@ -427,6 +427,8 @@ public final class Utils {
      * {@link #findClass(String)}, the context class loader is asked first, so
      * that an application class is loaded by the application's class loader.
      *
+     * @param <T>
+     *            the type the class must be assignable to
      * @param className
      *            the fully qualified name of the class, not null.
      * @param superType
