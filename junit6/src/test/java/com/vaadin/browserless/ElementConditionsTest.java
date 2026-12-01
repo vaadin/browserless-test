@@ -305,6 +305,11 @@ class ElementConditionsTest {
         Assertions.assertTrue(containsText("Ada").test(html));
         Assertions.assertFalse(containsText("(away)").test(html));
         Assertions.assertFalse(containsText("[none]").test(html));
+
+        Html details = new Html(
+                "<div><details><summary>Ada</summary>[closed]</details></div>");
+        Assertions.assertTrue(containsText("Ada").test(details));
+        Assertions.assertFalse(containsText("[closed]").test(details));
     }
 
     @Tag("span")

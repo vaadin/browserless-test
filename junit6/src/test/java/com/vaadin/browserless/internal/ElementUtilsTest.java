@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.NativeDetails;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.dom.DomEvent;
@@ -85,6 +86,30 @@ class ElementUtilsTest {
                 + "<i style='display: block; display: none'>[last]</i>");
 
         assertEquals("Ada+", ElementUtils.getVisibleText(element));
+    }
+
+    @Test
+    void getVisibleText_closedDetails_showsOnlyFirstSummary() {
+        Span hiddenInSummary = new Span("[attr]");
+        hiddenInSummary.getElement().setAttribute("hidden", true);
+        NativeDetails details = new NativeDetails(
+                new Span(new Span("Summary"), hiddenInSummary),
+                new Span(" content"));
+        assertEquals("Summary",
+                ElementUtils.getVisibleText(details.getElement()));
+
+        details.getSummary().setVisible(false);
+        assertEquals("", ElementUtils.getVisibleText(details.getElement()));
+
+        details.setOpen(true);
+        assertEquals(" content",
+                ElementUtils.getVisibleText(details.getElement()));
+
+        Element element = new Element("div");
+        element.setProperty("innerHTML",
+                "<details>Ada<summary>A</summary><summary>[second]</summary>[closed]</details>"
+                        + "<details open><summary>B</summary>+</details>");
+        assertEquals("AB+", ElementUtils.getVisibleText(element));
     }
 
     @Test

@@ -16,10 +16,8 @@
 package com.vaadin.flow.component.html;
 
 import com.vaadin.browserless.Tests;
-import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
-import com.vaadin.flow.dom.Element;
 
 /**
  * Tester for NativeDetails components.
@@ -71,32 +69,6 @@ public class NativeDetailsTester extends HtmlComponentTester<NativeDetails> {
             throw new IllegalStateException("Details are not displayed.");
         }
         return getComponent().getContent();
-    }
-
-    /**
-     * Get the text the details shows: the summary and, when the details is
-     * open, the content, concatenated without separators. A closed details
-     * shows only its summary.
-     * <p>
-     * The text of invisible components and of elements hidden with the
-     * {@code hidden} attribute or an inline {@code display: none} is left out,
-     * as a browser does not display it. Hiding done by a style sheet is not
-     * visible on the server and is not taken into account.
-     *
-     * @return the text the details shows
-     * @throws IllegalStateException
-     *             if component not visible
-     */
-    @Override
-    public String getText() {
-        String text = super.getText();
-        if (text.isEmpty() || getComponent().isOpen()) {
-            return text;
-        }
-        Element summary = getComponent().getSummary().getElement();
-        return ElementUtils.isDisplayed(summary)
-                ? ElementUtils.getVisibleText(summary)
-                : "";
     }
 
     /**

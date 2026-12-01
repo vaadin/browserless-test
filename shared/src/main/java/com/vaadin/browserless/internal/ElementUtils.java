@@ -16,6 +16,7 @@
 package com.vaadin.browserless.internal;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.jsoup.nodes.DataNode;
@@ -61,10 +62,11 @@ public final class ElementUtils {
      * A descendant is not displayed, together with everything inside it, when
      * it is invisible ({@link Element#isVisible()} is {@code false}, so Flow
      * does not send it to the browser), when it has the {@code hidden}
-     * attribute, or when its inline style sets {@code display: none}. The same
-     * rules apply to the elements of an {@code innerHTML} property. Hiding done
-     * by a style sheet or a theme is not visible on the server and is not taken
-     * into account.
+     * attribute, or when its inline style sets {@code display: none}. A closed
+     * {@code <details>} element shows only its first {@code <summary>} child.
+     * The same rules apply to the elements of an {@code innerHTML} property.
+     * Hiding done by a style sheet or a theme is not visible on the server and
+     * is not taken into account.
      * <p>
      * Whether the element itself is displayed is not checked: the result is the
      * text the element shows when it is displayed. Use
@@ -95,14 +97,19 @@ public final class ElementUtils {
             builder.append(element.getText());
             return;
         }
+        boolean closedDetails = isClosedDetails(element);
         String innerHtml = element.getProperty("innerHTML");
         if (innerHtml != null) {
             // Parsed in the context of the tag, as the browser does
-            new org.jsoup.nodes.Element(element.getTag()).html(innerHtml)
-                    .childNodes()
+            org.jsoup.nodes.Element parsed = new org.jsoup.nodes.Element(
+                    element.getTag()).html(innerHtml);
+            (closedDetails ? findFirstSummary(parsed).stream()
+                    : parsed.childNodes().stream())
                     .forEach(node -> appendVisibleText(node, builder));
         }
-        element.getChildren()
+        (closedDetails
+                ? element.getChildren().filter(ElementUtils::isSummary).limit(1)
+                : element.getChildren())
                 .forEach(child -> appendVisibleText(child, builder));
     }
 
@@ -112,11 +119,42 @@ public final class ElementUtils {
         } else if (node instanceof DataNode data) {
             // Element#getTextRecursively() includes <script> and <style> too
             builder.append(data.getWholeData());
-        } else if (!(node instanceof org.jsoup.nodes.Element element)
-                || !isHidden(element)) {
+        } else if (node instanceof org.jsoup.nodes.Element element) {
+            if (!isHidden(element)) {
+                (isClosedDetails(element) ? findFirstSummary(element).stream()
+                        : element.childNodes().stream())
+                        .forEach(child -> appendVisibleText(child, builder));
+            }
+        } else {
             node.childNodes()
                     .forEach(child -> appendVisibleText(child, builder));
         }
+    }
+
+    private static boolean isClosedDetails(Element element) {
+        // NativeDetails keeps its open state in the property
+        return "details".equalsIgnoreCase(element.getTag())
+                && !element.getProperty("open", false)
+                && !element.hasAttribute("open");
+    }
+
+    private static boolean isClosedDetails(org.jsoup.nodes.Element element) {
+        return element.nameIs("details") && !element.hasAttr("open");
+    }
+
+    private static boolean isSummary(Element element) {
+        return !element.isTextNode()
+                && "summary".equalsIgnoreCase(element.getTag());
+    }
+
+    /**
+     * A closed {@code <details>} shows only its first {@code <summary>} child.
+     */
+    private static Optional<Node> findFirstSummary(
+            org.jsoup.nodes.Element details) {
+        return details.children().stream()
+                .filter(child -> child.nameIs("summary")).findFirst()
+                .map(Node.class::cast);
     }
 
     /**
@@ -144,8 +182,9 @@ public final class ElementUtils {
     /**
      * Removes from the given jsoup element every descendant that a browser
      * would not display, together with its content: elements that have the
-     * {@code hidden} attribute or an inline {@code display: none} style, as
-     * {@link #getVisibleText(Element)} leaves out for an {@code innerHTML}
+     * {@code hidden} attribute or an inline {@code display: none} style, and
+     * everything but the first {@code <summary>} of a closed {@code <details>},
+     * as {@link #getVisibleText(Element)} leaves out for an {@code innerHTML}
      * property.
      *
      * @param root
@@ -153,8 +192,14 @@ public final class ElementUtils {
      */
     public static void removeHiddenElements(org.jsoup.nodes.Element root) {
         root.getAllElements().stream().filter(element -> element != root)
-                .filter(ElementUtils::isHidden).toList()
-                .forEach(org.jsoup.nodes.Node::remove);
+                .filter(ElementUtils::isHidden).toList().forEach(Node::remove);
+        for (org.jsoup.nodes.Element details : root.getAllElements().stream()
+                .filter(ElementUtils::isClosedDetails).toList()) {
+            Optional<Node> summary = findFirstSummary(details);
+            details.childNodes().stream()
+                    .filter(child -> summary.filter(s -> s == child).isEmpty())
+                    .toList().forEach(Node::remove);
+        }
     }
 
     private static boolean isHidden(org.jsoup.nodes.Element element) {

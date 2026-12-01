@@ -59,10 +59,11 @@ public class HtmlComponentTester<T extends HtmlComponent>
      * <p>
      * The text of invisible components and of elements hidden with the
      * {@code hidden} attribute or an inline {@code display: none} is left out,
-     * as a browser does not display it. A component that is itself hidden with
-     * the {@code hidden} attribute or an inline {@code display: none} shows an
-     * empty string. Hiding done by a style sheet is not visible on the server
-     * and is not taken into account.
+     * as a browser does not display it, and so is everything but the summary of
+     * a closed {@code <details>}, such as a closed {@link NativeDetails}. A
+     * component that is itself hidden with the {@code hidden} attribute or an
+     * inline {@code display: none} shows an empty string. Hiding done by a
+     * style sheet is not visible on the server and is not taken into account.
      *
      * @return the text the component shows
      * @throws IllegalStateException
