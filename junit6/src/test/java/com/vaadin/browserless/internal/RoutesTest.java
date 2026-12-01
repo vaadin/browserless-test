@@ -15,7 +15,16 @@
  */
 package com.vaadin.browserless.internal;
 
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
+
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 import com.example.base.ErrorView;
@@ -28,6 +37,7 @@ import com.example.base.signals.SignalsView;
 import com.testapp.MyRouteNotFoundError;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.vaadin.browserless.mocks.MockVaadinHelper;
 import com.vaadin.browserless.viewscan.byannotatedclass.ViewPackagesTestView;
@@ -43,6 +53,7 @@ import com.vaadin.flow.server.startup.ApplicationRouteRegistry;
 
 import static com.vaadin.browserless.TestAssertions.expectThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +65,11 @@ class RoutesTest {
     private static final String[] PACKAGES_TO_SCAN = { "com.example.base",
             "com.vaadin.browserless.viewscan",
             "com.vaadin.browserless.viewscan4" };
+
+    private static final String CONTEXT_LOADER_PACKAGE = "com.vaadin.browserless.dontscan.contextloader";
+
+    @TempDir
+    Path classes;
 
     @AfterEach
     void tearDown() {
@@ -162,5 +178,88 @@ class RoutesTest {
         assertEquals(TestViews.ALL_VIEWS, Set.copyOf(merged.getRoutes()));
         assertEquals(TestViews.ALL_ERROR_ROUTES,
                 Set.copyOf(merged.getErrorRoutes()));
+    }
+
+    @Test
+    void autoDiscoverViews_classesOnlyInContextClassLoader_areLoadedThroughItWithoutInitializing()
+            throws Exception {
+        try (URLClassLoader fixture = compileContextLoaderFixture()) {
+            Thread thread = Thread.currentThread();
+            ClassLoader original = thread.getContextClassLoader();
+            thread.setContextClassLoader(fixture);
+            Routes routes;
+            try {
+                // The view's static initializer throws, so this would fail
+                // if a discovered class were initialized
+                routes = new Routes().autoDiscoverViews(CONTEXT_LOADER_PACKAGE);
+            } finally {
+                thread.setContextClassLoader(original);
+            }
+
+            assertEquals(
+                    Set.of(fixture.loadClass(
+                            CONTEXT_LOADER_PACKAGE + ".FixtureView")),
+                    Set.copyOf(routes.getRoutes()));
+            assertEquals(
+                    Set.of(fixture.loadClass(
+                            CONTEXT_LOADER_PACKAGE + ".FixtureLayout")),
+                    Set.copyOf(routes.getLayouts()));
+            // FixtureNotFound implements HasErrorParameter only through its
+            // superclass, and replaces MockRouteNotFoundError
+            assertTrue(routes.getErrorRoutes().contains(fixture
+                    .loadClass(CONTEXT_LOADER_PACKAGE + ".FixtureNotFound")));
+            assertFalse(routes.getErrorRoutes()
+                    .contains(MockRouteNotFoundError.class));
+        }
+    }
+
+    /**
+     * Compiles a route view, a layout and an error view into a package that
+     * only the returned class loader can see.
+     */
+    private URLClassLoader compileContextLoaderFixture() throws IOException {
+        Path sources = Files.createDirectories(classes.resolve("src"));
+        Path out = Files.createDirectories(classes.resolve("out"));
+        Map<String, String> fixtureSources = Map.of("FixtureView", """
+                @com.vaadin.flow.router.Route("context-loader-fixture")
+                @com.vaadin.flow.component.Tag("div")
+                public class FixtureView
+                        extends com.vaadin.flow.component.Component {
+                    static {
+                        if (Boolean.TRUE) {
+                            throw new IllegalStateException(
+                                    "FixtureView must not be initialized");
+                        }
+                    }
+                }
+                """, "FixtureLayout", """
+                @com.vaadin.flow.router.Layout
+                @com.vaadin.flow.component.Tag("div")
+                public class FixtureLayout
+                        extends com.vaadin.flow.component.Component
+                        implements com.vaadin.flow.router.RouterLayout {
+                }
+                """, "FixtureNotFound", """
+                public class FixtureNotFound
+                        extends com.vaadin.flow.router.RouteNotFoundError {
+                }
+                """);
+        String[] args = new String[fixtureSources.size() + 4];
+        args[0] = "-d";
+        args[1] = out.toString();
+        args[2] = "-cp";
+        args[3] = System.getProperty("java.class.path");
+        int i = 4;
+        for (Map.Entry<String, String> source : fixtureSources.entrySet()) {
+            Path file = sources.resolve(source.getKey() + ".java");
+            Files.writeString(file, "package " + CONTEXT_LOADER_PACKAGE + ";\n"
+                    + source.getValue());
+            args[i++] = file.toString();
+        }
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        assertEquals(0, compiler.run(null, null, null, args),
+                "Compiling the fixture failed");
+        return new URLClassLoader(new URL[] { out.toUri().toURL() },
+                getClass().getClassLoader());
     }
 }
