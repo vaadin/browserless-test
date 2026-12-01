@@ -40,4 +40,13 @@ class HtmlComponentTesterTest extends BrowserlessTest {
         details.getElement().setAttribute("hidden", true);
         Assertions.assertEquals("", test(details).getText());
     }
+
+    @Test
+    void getText_closedNativeDetails_summaryTextOnly() {
+        NativeDetails details = new NativeDetails("Summary",
+                new Span(" content"));
+        UI.getCurrent().add(details);
+
+        Assertions.assertEquals("Summary", test(details).getText());
+    }
 }
