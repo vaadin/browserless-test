@@ -18,6 +18,7 @@ package com.vaadin.flow.component.html;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.HtmlComponent;
+import com.vaadin.flow.dom.Element;
 
 /**
  * Tester for HtmlComponent components.
@@ -58,8 +59,10 @@ public class HtmlComponentTester<T extends HtmlComponent>
      * <p>
      * The text of invisible components and of elements hidden with the
      * {@code hidden} attribute or an inline {@code display: none} is left out,
-     * as a browser does not display it. Hiding done by a style sheet is not
-     * visible on the server and is not taken into account.
+     * as a browser does not display it. A component that is itself hidden with
+     * the {@code hidden} attribute or an inline {@code display: none} shows an
+     * empty string. Hiding done by a style sheet is not visible on the server
+     * and is not taken into account.
      *
      * @return the text the component shows
      * @throws IllegalStateException
@@ -67,7 +70,10 @@ public class HtmlComponentTester<T extends HtmlComponent>
      */
     public String getText() {
         ensureVisible();
-        return ElementUtils.getVisibleText(getComponent().getElement());
+        Element element = getComponent().getElement();
+        return ElementUtils.isDisplayed(element)
+                ? ElementUtils.getVisibleText(element)
+                : "";
     }
 
 }

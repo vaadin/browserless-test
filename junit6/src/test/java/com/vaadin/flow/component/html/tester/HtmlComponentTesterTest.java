@@ -27,7 +27,7 @@ import com.vaadin.flow.component.html.Span;
 class HtmlComponentTesterTest extends BrowserlessTest {
 
     @Test
-    void getText_hiddenDescendant_hiddenTextLeftOut() {
+    void getText_hiddenDescendantOrComponent_hiddenTextLeftOut() {
         Span hidden = new Span(" (hidden)");
         hidden.setVisible(false);
         NativeDetails details = new NativeDetails("Summary",
@@ -36,5 +36,8 @@ class HtmlComponentTesterTest extends BrowserlessTest {
         UI.getCurrent().add(details);
 
         Assertions.assertEquals("Summary content", test(details).getText());
+
+        details.getElement().setAttribute("hidden", true);
+        Assertions.assertEquals("", test(details).getText());
     }
 }
