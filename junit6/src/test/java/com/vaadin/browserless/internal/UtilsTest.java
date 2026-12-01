@@ -29,6 +29,7 @@ import com.vaadin.flow.component.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -135,7 +136,11 @@ class UtilsTest {
                         "com.example.DoesNotExist"));
         assertEquals("Could not load class com.example.DoesNotExist",
                 e.getMessage());
+        assertInstanceOf(ClassNotFoundException.class, e.getCause());
         assertEquals(List.of(linkageError), List.of(e.getSuppressed()));
+        // a class the fallback can load is still loaded
+        assertEquals(HelloWorldView.class, loadClassWithContextClassLoader(
+                failing, HelloWorldView.class.getName()));
     }
 
     private static Class<?> loadClassWithContextClassLoader(
