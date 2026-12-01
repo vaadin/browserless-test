@@ -324,7 +324,7 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *            row of cell
      * @param column
      *            column of cell
-     * @return cell content that is sent to the client
+     * @return the text the cell shows to the user
      * @throws IllegalStateException
      *             if component is not visible, or if the grid renders no
      *             component for a ComponentRenderer cell

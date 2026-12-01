@@ -108,7 +108,7 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      *
      * @param index
      *            the zero-based index of the item
-     * @return item content that is sent to the client
+     * @return the text the item shows to the user
      */
     public String getItemText(int index) {
         ensureVisible();
