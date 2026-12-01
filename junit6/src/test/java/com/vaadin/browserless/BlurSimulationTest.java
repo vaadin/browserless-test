@@ -389,9 +389,8 @@ public class BlurSimulationTest extends BrowserlessTest {
         }
         };
         // In a browser the field loses focus, without a blur, once the change
-        // reaches the client; checking focus stands in for that round trip
-        Assertions.assertFalse(test(textField).isFocused(),
-                "A field that can no longer hold focus should lose it");
+        // reaches the client
+        roundTrip();
         // Once lost, focus does not come back with the field
         restore.run();
         Assertions.assertFalse(test(textField).isFocused(),
@@ -418,6 +417,25 @@ public class BlurSimulationTest extends BrowserlessTest {
         test(other).click();
         Assertions.assertNull(receivedBlur.get(),
                 "A field that lost focus this way should never get a blur event");
+    }
+
+    @Test
+    public void setValue_blurListenerRemovesPreviousField_focusMovesToNewField() {
+        TextField nextField = new TextField();
+        AtomicReference<BlurEvent<TextField>> nextFieldBlur = new AtomicReference<>();
+        nextField.addBlurListener(nextFieldBlur::set);
+        Button other = new Button("Other");
+        container.add(nextField, other);
+        textField.addBlurListener(e -> container.remove(textField));
+
+        test(textField).setValue("100");
+        test(nextField).setValue("200");
+
+        Assertions.assertTrue(test(nextField).isFocused(),
+                "Removing the blurred field should not undo the focus move");
+        test(other).click();
+        Assertions.assertNotNull(nextFieldBlur.get(),
+                "The newly focused field should be blurred by the next click");
     }
 
     @ParameterizedTest

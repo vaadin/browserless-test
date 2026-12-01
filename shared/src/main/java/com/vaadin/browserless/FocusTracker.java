@@ -81,6 +81,22 @@ final class FocusTracker implements Serializable {
     }
 
     /**
+     * Drops focus from a component in the given UI that can no longer hold it,
+     * as a browser does once it gets a response that disables, hides or removes
+     * the focused element. Called whenever the simulated client gets a
+     * response, before the JavaScript in it runs.
+     *
+     * @param ui
+     *            the UI the response is for, not null
+     */
+    static void applyResponse(UI ui) {
+        FocusTracker tracker = ComponentUtil.getData(ui, FocusTracker.class);
+        if (tracker != null) {
+            tracker.currentFocus();
+        }
+    }
+
+    /**
      * Gets the focused component, first dropping focus from a component that
      * can no longer hold it. Browsers do this without a blur event when the
      * focused element is disabled, hidden or removed.
@@ -228,8 +244,12 @@ final class FocusTracker implements Serializable {
 
     private void updateFocused(Component expected, Component next) {
         // A listener may have moved focus elsewhere while the events were
-        // being delivered; in that case the newer focus wins
-        if (focused == expected) {
+        // being delivered; in that case the newer focus wins. A listener that
+        // only made the expected component lose focus, for example by
+        // removing it in its blur listener, does not undo the focus move.
+        boolean lostByExpected = focused == null && expected != null
+                && !canHoldFocus(expected);
+        if (focused == expected || lostByExpected) {
             setFocused(next);
         }
     }
