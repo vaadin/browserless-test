@@ -439,13 +439,18 @@ public final class Utils {
     public static <T> Class<? extends T> loadClass(String className,
             Class<T> superType) {
         Class<?> clazz = null;
+        // Kept so that a class the context class loader found but could not
+        // link is not reported only as missing
+        LinkageError contextLoaderLinkageError = null;
         ClassLoader contextClassLoader = Thread.currentThread()
                 .getContextClassLoader();
         if (contextClassLoader != null) {
             try {
                 clazz = Class.forName(className, false, contextClassLoader);
-            } catch (ClassNotFoundException | LinkageError e) {
+            } catch (ClassNotFoundException e) {
                 // fall back to the class loader of this class
+            } catch (LinkageError e) {
+                contextLoaderLinkageError = e;
             }
         }
         if (clazz == null) {
@@ -453,8 +458,12 @@ public final class Utils {
                 clazz = Class.forName(className, false,
                         Utils.class.getClassLoader());
             } catch (ClassNotFoundException | LinkageError e) {
-                throw new IllegalArgumentException(
+                IllegalArgumentException failure = new IllegalArgumentException(
                         "Could not load class " + className, e);
+                if (contextLoaderLinkageError != null) {
+                    failure.addSuppressed(contextLoaderLinkageError);
+                }
+                throw failure;
             }
         }
         if (!superType.isAssignableFrom(clazz)) {

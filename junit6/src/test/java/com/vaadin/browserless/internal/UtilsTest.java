@@ -19,6 +19,7 @@ import java.io.File;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
+import java.util.List;
 
 import com.example.base.HelloWorldView;
 import com.example.initfailure.InitFailureTester;
@@ -116,6 +117,25 @@ class UtilsTest {
                 () -> Utils.loadClass(String.class.getName(), Component.class));
         assertEquals("Class java.lang.String is not assignable to "
                 + Component.class.getName(), e.getMessage());
+    }
+
+    @Test
+    void loadClass_contextClassLoaderFailsToLink_keepsTheLinkageError() {
+        NoClassDefFoundError linkageError = new NoClassDefFoundError(
+                "com/example/Missing");
+        ClassLoader failing = new ClassLoader(null) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) {
+                throw linkageError;
+            }
+        };
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> loadClassWithContextClassLoader(failing,
+                        "com.example.DoesNotExist"));
+        assertEquals("Could not load class com.example.DoesNotExist",
+                e.getMessage());
+        assertEquals(List.of(linkageError), List.of(e.getSuppressed()));
     }
 
     private static Class<?> loadClassWithContextClassLoader(
