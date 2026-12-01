@@ -22,6 +22,7 @@ import tools.jackson.databind.node.ArrayNode;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.LitRendererTestUtil;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
@@ -93,8 +94,11 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * For the default renderer ColumnPathRenderer the result is the sent text
      * for defined object path.
      * <p>
-     * For a ComponentRenderer the result is the rendered component as
-     * prettyString.
+     * For a ComponentRenderer the result is the text of the rendered component.
+     * The text of invisible components and of elements hidden with the
+     * {@code hidden} attribute or an inline {@code display: none} is left out,
+     * as a browser does not display it. Hiding done by a style sheet is not
+     * visible on the server and is not taken into account.
      * <p>
      * More to be added as we find other renderers that need handling.
      *
@@ -112,7 +116,7 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
             if (component == null) {
                 return null;
             }
-            return component.getElement().getTextRecursively();
+            return ElementUtils.getVisibleText(component.getElement());
         }
 
         // use LitRenderer label if renderer is ValueProvider (i.e., has a

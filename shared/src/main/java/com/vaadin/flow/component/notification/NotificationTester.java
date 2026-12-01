@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ElementUtils;
 
 /**
  * Tester for Notification components.
@@ -47,7 +48,10 @@ public class NotificationTester<T extends Notification>
      * This is the text set with {@link Notification#setText(String)}, or, when
      * the notification shows components instead, the text content of those
      * components. Text from nested elements is concatenated without space
-     * separators, so it can differ from the rendered layout.
+     * separators, so it can differ from the rendered layout. The text of
+     * invisible components and of elements hidden with the {@code hidden}
+     * attribute or an inline {@code display: none} is left out; hiding done by
+     * a style sheet is not visible on the server and is not taken into account.
      *
      * If the notification is not displayed an IllegalStateException will be
      * thrown as the end user would not be able to see the contents.
@@ -61,7 +65,7 @@ public class NotificationTester<T extends Notification>
         ensureComponentIsUsable();
         String text = getComponent().getText();
         if (text.isEmpty()) {
-            return getComponent().getElement().getTextRecursively();
+            return ElementUtils.getVisibleText(getComponent().getElement());
         }
         return text;
     }

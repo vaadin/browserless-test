@@ -29,6 +29,7 @@ import com.vaadin.browserless.MetaKeys;
 import com.vaadin.browserless.MouseButton;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.component.GridUtils;
+import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.browserless.internal.GridContextMenuSupport;
 import com.vaadin.browserless.internal.RenderedComponentSupport;
 import com.vaadin.flow.component.Component;
@@ -307,7 +308,11 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * a row the client has not asked for yet is scrolled into view first, and a
      * cell the grid renders no component for fails the same way. A renderer
      * that returns no component renders an empty cell, so the text is empty
-     * rather than {@literal null}.
+     * rather than {@literal null}. Only the text a browser displays is
+     * included: the text of invisible components and of elements hidden with
+     * the {@code hidden} attribute or an inline {@code display: none} is left
+     * out. Hiding done by a style sheet is not visible on the server and is not
+     * taken into account.
      * <p>
      * More to be added as we find other renderers that need handling.
      *
@@ -324,8 +329,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
         ensureVisible();
         final Grid.Column<Y> targetColumn = getColumns().get(column);
         if (targetColumn.getRenderer() instanceof ComponentRenderer) {
-            return getCellComponent(row, column).getElement()
-                    .getTextRecursively();
+            return ElementUtils
+                    .getVisibleText(getCellComponent(row, column).getElement());
         } else if (targetColumn.getRenderer() instanceof ColumnPathRenderer) {
             // This renderer just writes the object text using a path
             return getValueProviderString(row, targetColumn);

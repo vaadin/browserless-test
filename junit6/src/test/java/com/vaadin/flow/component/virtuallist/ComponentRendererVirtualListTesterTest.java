@@ -26,6 +26,7 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -63,6 +64,19 @@ class ComponentRendererVirtualListTesterTest extends BrowserlessTest {
         var lastUser = UserData.last();
         Assertions.assertEquals(expectedRendererText(lastUser),
                 $virtualList.getItemText(UserData.USER_COUNT - 1));
+    }
+
+    @Test
+    void getItemText_hiddenComponent_hiddenTextLeftOut() {
+        view.componentRendererVirtualList
+                .setRenderer(new ComponentRenderer<>(user -> {
+                    Span lastName = new Span(user.getLastName());
+                    lastName.setVisible(false);
+                    return new Div(new Span(user.getFirstName()), lastName);
+                }));
+
+        Assertions.assertEquals(UserData.first().getFirstName(),
+                $virtualList.getItemText(0));
     }
 
     @Test

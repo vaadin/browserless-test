@@ -443,8 +443,10 @@ test(checkbox).click();
   cell again and leaves the copy behind, so a later `find()` reports every one
   of them. It is for the cells the grid does not render, and for tests written
   against the old behaviour of `getCellComponent`.
-- `getCellText(int row, int column)` — the text the cell sends to the client,
-  for both value and component renderers.
+- `getCellText(int row, int column)` — the text the cell shows, for both value
+  and component renderers. A component cell leaves out the text of invisible
+  components and of elements hidden with the `hidden` attribute or an inline
+  `display: none`; hiding done by a style sheet can't be seen on the server.
 - `getLitRendererPropertyValue(...)` / `invokeLitRendererFunction(...)` — for
   `LitRenderer` columns, which have no server-side component at all.
 

@@ -23,6 +23,7 @@ import java.util.function.Predicate;
 import org.jsoup.Jsoup;
 
 import com.vaadin.browserless.internal.ComponentUtils;
+import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.HasAriaLabel;
@@ -60,9 +61,12 @@ public final class ElementConditions {
      * Input text is compared with value obtained either by
      * {@link HasText#getText()}, {@link Element#getText()} if element is a text
      * node, or the normalized version of {@link Html#getInnerHtml()}. In all
-     * other cases {@link Element#getTextRecursively()} is used, but in this
-     * case text from nested elements is concatenated without space separators.
-     * The comparison is case-sensitive.
+     * other cases the text of the element and its descendants is used, like
+     * {@link Element#getTextRecursively()} but without the text of descendants
+     * a browser does not display (invisible components, and elements hidden
+     * with the {@code hidden} attribute or an inline {@code display: none}). In
+     * this case text from nested elements is concatenated without space
+     * separators. The comparison is case-sensitive.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped
      * and whitespace is normalized and trimmed.
@@ -98,9 +102,13 @@ public final class ElementConditions {
      *
      * Input text is compared with value obtained either by
      * {@link HasText#getText()}, {@link Element#getText()} if element is a text
-     * node, or {@link Html#getInnerHtml()}. In all other cases
-     * {@link Element#getTextRecursively()} is used, but in this case text from
-     * nested elements is concatenated without space separators.
+     * node, or {@link Html#getInnerHtml()}. In all other cases the text of the
+     * element and its descendants is used, like
+     * {@link Element#getTextRecursively()} but without the text of descendants
+     * a browser does not display (invisible components, and elements hidden
+     * with the {@code hidden} attribute or an inline {@code display: none}). In
+     * this case text from nested elements is concatenated without space
+     * separators.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped
      * and whitespace is normalized and trimmed.
@@ -482,7 +490,8 @@ public final class ElementConditions {
             if (component instanceof HasText) {
                 componentText = ((HasText) component).getText();
             } else if (component instanceof HtmlComponent) {
-                componentText = component.getElement().getTextRecursively();
+                componentText = ElementUtils
+                        .getVisibleText(component.getElement());
             } else if (component instanceof Html) {
                 // Strip tags and normalize text
                 componentText = ((Html) component).getInnerHtml();
@@ -492,7 +501,8 @@ public final class ElementConditions {
             } else if (component.getElement().isTextNode()) {
                 componentText = component.getElement().getText();
             } else {
-                componentText = component.getElement().getTextRecursively();
+                componentText = ElementUtils
+                        .getVisibleText(component.getElement());
             }
             if (componentText == null) {
                 return false;

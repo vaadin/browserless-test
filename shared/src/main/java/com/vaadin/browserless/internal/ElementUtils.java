@@ -15,8 +15,10 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.util.Locale;
 import java.util.stream.Collectors;
 
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Node;
 import org.jsoup.nodes.TextNode;
@@ -48,6 +50,98 @@ public final class ElementUtils {
         // remove when this is fixed: https://github.com/vaadin/flow/issues/3668
         Node node = ElementUtil.toJsoup(new Document(""), element);
         return getTextRecursively(node);
+    }
+
+    /**
+     * Returns the text a browser shows for the content of the given element:
+     * the text of the element and all of its descendants, like
+     * {@link Element#getTextRecursively()}, but without the text of a
+     * descendant that the browser does not display.
+     * <p>
+     * A descendant is not displayed, together with everything inside it, when
+     * it is invisible ({@link Element#isVisible()} is {@code false}, so Flow
+     * does not send it to the browser), when it has the {@code hidden}
+     * attribute, or when its inline style sets {@code display: none}. The same
+     * rules apply to the elements of an {@code innerHTML} property. Hiding done
+     * by a style sheet or a theme is not visible on the server and is not taken
+     * into account.
+     * <p>
+     * Whether the element itself is displayed is not checked: the result is the
+     * text the element shows when it is displayed.
+     *
+     * @param element
+     *            the element, not null.
+     * @return the displayed text of the element and its descendants, text from
+     *         nested elements concatenated without separators; never
+     *         {@code null}
+     */
+    public static String getVisibleText(Element element) {
+        StringBuilder builder = new StringBuilder();
+        appendVisibleContentText(element, builder);
+        return builder.toString();
+    }
+
+    private static void appendVisibleText(Element element,
+            StringBuilder builder) {
+        if (element.isTextNode() || !isHidden(element)) {
+            appendVisibleContentText(element, builder);
+        }
+    }
+
+    private static void appendVisibleContentText(Element element,
+            StringBuilder builder) {
+        if (element.isTextNode()) {
+            builder.append(element.getText());
+            return;
+        }
+        String innerHtml = element.getProperty("innerHTML");
+        if (innerHtml != null) {
+            // Parsed in the context of the tag, as the browser does
+            new org.jsoup.nodes.Element(element.getTag()).html(innerHtml)
+                    .childNodes()
+                    .forEach(node -> appendVisibleText(node, builder));
+        }
+        element.getChildren()
+                .forEach(child -> appendVisibleText(child, builder));
+    }
+
+    private static void appendVisibleText(Node node, StringBuilder builder) {
+        if (node instanceof TextNode text) {
+            builder.append(text.getWholeText());
+        } else if (node instanceof DataNode data) {
+            // Element#getTextRecursively() includes <script> and <style> too
+            builder.append(data.getWholeData());
+        } else if (!(node instanceof org.jsoup.nodes.Element element)
+                || !isHidden(element)) {
+            node.childNodes()
+                    .forEach(child -> appendVisibleText(child, builder));
+        }
+    }
+
+    private static boolean isHidden(Element element) {
+        return !element.isVisible() || element.hasAttribute("hidden")
+                || isDisplayNone(element.getStyle().get("display"));
+    }
+
+    private static boolean isHidden(org.jsoup.nodes.Element element) {
+        if (element.hasAttr("hidden")) {
+            return true;
+        }
+        String display = null;
+        for (String declaration : element.attr("style").split(";")) {
+            int colon = declaration.indexOf(':');
+            if (colon > 0 && "display"
+                    .equalsIgnoreCase(declaration.substring(0, colon).trim())) {
+                // The last declaration wins, as in the browser
+                display = declaration.substring(colon + 1);
+            }
+        }
+        return isDisplayNone(display);
+    }
+
+    private static boolean isDisplayNone(String display) {
+        return display != null && display.toLowerCase(Locale.ROOT)
+                .replace("!important", "").trim().equals("none");
     }
 
     /**
