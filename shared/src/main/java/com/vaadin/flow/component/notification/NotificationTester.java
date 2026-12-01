@@ -52,9 +52,9 @@ public class NotificationTester<T extends Notification>
      * invisible components, of elements hidden with the {@code hidden}
      * attribute or an inline {@code display: none}, and of the content of a
      * closed {@code <details>} apart from its summary is left out; hiding done
-     * by a style sheet, or content a component hides through its own state such
-     * as a closed {@code Details}, is not visible on the server and is not
-     * taken into account.
+     * by a style sheet is not visible on the server and is not taken into
+     * account, and neither is content a component hides through its own state,
+     * such as a closed {@code Details}.
      *
      * If the notification is not displayed an IllegalStateException will be
      * thrown as the end user would not be able to see the contents.
