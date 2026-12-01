@@ -159,10 +159,10 @@ public class MasterDetailLayoutTester<T extends MasterDetailLayout>
                 ComponentTester<Component> tester = new ComponentTester<>(
                         component);
                 if (tester.isFocused()) {
-                    // blur() refuses a component behind a modal, which can
-                    // still hold focus. Unlike tester.isUsable(), this check
-                    // accepts a read-only field, which is blurred like any
-                    // other field
+                    // blur() refuses a disabled, hidden or inert component,
+                    // which can still be tracked as focused. Unlike
+                    // tester.isUsable(), this check accepts a read-only
+                    // field, which is blurred like any other field
                     if (isUsable(component)) {
                         tester.blur();
                     }

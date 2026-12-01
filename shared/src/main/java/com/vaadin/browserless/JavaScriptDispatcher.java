@@ -301,9 +301,6 @@ public final class JavaScriptDispatcher implements Serializable {
             List<PendingJavaScriptInvocation> invocations = ui.getInternals()
                     .dumpPendingJavaScriptInvocations();
             lastTaken = ui.getInternals().getLastUpdateSentTimestamp();
-            // The browser applies the DOM changes of a response before its
-            // JavaScript, so a focus() call sees the element's new state
-            FocusTracker.applyResponse(ui);
             for (PendingJavaScriptInvocation invocation : invocations) {
                 for (Handler handler : List.copyOf(handlers)) {
                     handler.handle(invocation);

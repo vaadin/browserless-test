@@ -21,7 +21,6 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.node.ObjectNode;
 
-import com.vaadin.browserless.internal.BasicUtils;
 import com.vaadin.browserless.internal.PrettyPrintTree;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
@@ -32,7 +31,6 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
 import com.vaadin.flow.js.JsCall;
-import com.vaadin.flow.shared.Registration;
 
 /**
  * Keeps track of the component that has keyboard focus during a browserless
@@ -52,28 +50,16 @@ import com.vaadin.flow.shared.Registration;
  * to the call like a browser would when {@link JavaScriptDispatcher} sends it,
  * firing the corresponding focus/blur DOM events back. This happens at the end
  * of each simulated user interaction and on server round-trips.
- * <p>
- * A focused component that gets disabled, hidden or detached loses focus
- * without a {@code blur} event, as an element does in a browser. From then on
- * nothing is focused.
  */
 final class FocusTracker implements Serializable {
 
     private Component focused;
-
-    private @Nullable Registration focusedDetachRegistration;
-
-    // The component that last lost focus because it could no longer hold it,
-    // until focus is given to a component again
-    private @Nullable Component droppedFocus;
 
     private FocusTracker() {
     }
 
     /**
      * Gets the component currently considered focused in the given UI, if any.
-     * A component that was disabled, hidden or detached after it got focus is
-     * no longer focused.
      *
      * @param ui
      *            the UI to check, not null
@@ -81,43 +67,7 @@ final class FocusTracker implements Serializable {
      */
     static Optional<Component> getFocusedComponent(UI ui) {
         JavaScriptDispatcher.dispatch(ui);
-        return Optional.ofNullable(getOrCreate(ui).currentFocus());
-    }
-
-    /**
-     * Drops focus from a component in the given UI that can no longer hold it,
-     * as a browser does once it gets a response that disables, hides or removes
-     * the focused element. Called whenever the simulated client gets a
-     * response, before the JavaScript in it runs.
-     *
-     * @param ui
-     *            the UI the response is for, not null
-     */
-    static void applyResponse(UI ui) {
-        FocusTracker tracker = ComponentUtil.getData(ui, FocusTracker.class);
-        if (tracker != null) {
-            tracker.currentFocus();
-        }
-    }
-
-    /**
-     * Gets the focused component, first dropping focus from a component that
-     * can no longer hold it. Browsers do this without a blur event when the
-     * focused element is disabled, hidden or removed.
-     */
-    private @Nullable Component currentFocus() {
-        if (focused != null && !canHoldFocus(focused)) {
-            dropFocus();
-        }
-        return focused;
-    }
-
-    private static boolean canHoldFocus(Component component) {
-        // Unlike ComponentTester.isUsable(Component), inert does not count:
-        // a modal opening does not take focus away by itself, it moves focus
-        // into the modal, which blurs the previously focused element
-        return component.isAttached() && component.getElement().isEnabled()
-                && BasicUtils.isEffectivelyVisible(component);
+        return Optional.ofNullable(getOrCreate(ui).focused);
     }
 
     /**
@@ -145,14 +95,14 @@ final class FocusTracker implements Serializable {
     }
 
     private void doMoveFocusTo(Component component, boolean serverInitiated) {
-        if (currentFocus() == component) {
+        if (focused == component) {
             return;
         }
         Component previous = focused;
         // Browsers only give keyboard focus to focusable elements; for
         // anything else focus falls back to the document body
         Component next = component instanceof Focusable ? component : null;
-        if (previous != null) {
+        if (previous != null && previous.isAttached()) {
             // The blur on the previously focused element is a plain browser
             // reaction even when the focus change was server-initiated
             fireDomEvent(previous, "blur", JacksonUtils.createObjectNode());
@@ -188,7 +138,7 @@ final class FocusTracker implements Serializable {
         UI ui = uiOf(component);
         JavaScriptDispatcher.dispatch(ui);
         FocusTracker tracker = getOrCreate(ui);
-        if (tracker.currentFocus() == component) {
+        if (tracker.focused == component) {
             fireDomEvent(component, "blur");
             tracker.updateFocused(component, null);
         }
@@ -224,18 +174,14 @@ final class FocusTracker implements Serializable {
 
         @Override
         public void focus(@Nullable ObjectNode options) {
-            // A browser ignores focus() on a disabled, hidden or detached
-            // element, leaving the current focus where it is
-            if (canHoldFocus(target)) {
-                doMoveFocusTo(target, true);
-            }
+            doMoveFocusTo(target, true);
         }
 
         @Override
         public void blur() {
             // blurring an element that does not have focus is a no-op in a
             // browser
-            if (currentFocus() == target) {
+            if (focused == target && target.isAttached()) {
                 // Focusable.blur() sets this marker on the element so that the
                 // BlurEvent reports isFromClient() == false
                 ObjectNode eventData = JacksonUtils.createObjectNode();
@@ -248,36 +194,10 @@ final class FocusTracker implements Serializable {
 
     private void updateFocused(Component expected, Component next) {
         // A listener may have moved focus elsewhere while the events were
-        // being delivered; in that case the newer focus wins. A listener that
-        // only made the expected component lose focus, for example by
-        // removing it in its blur listener, even if it adds it back, does not
-        // undo the focus move.
-        boolean lostByExpected = focused == null && expected != null
-                && droppedFocus == expected;
-        if (focused == expected || lostByExpected) {
-            setFocused(next);
+        // being delivered; in that case the newer focus wins
+        if (focused == expected) {
+            focused = next;
         }
-    }
-
-    private void setFocused(@Nullable Component next) {
-        if (focusedDetachRegistration != null) {
-            focusedDetachRegistration.remove();
-            focusedDetachRegistration = null;
-        }
-        focused = next;
-        droppedFocus = null;
-        if (next != null) {
-            // Removing the focused element from the page takes focus away for
-            // good, even if the element is added back before focus is checked
-            focusedDetachRegistration = next
-                    .addDetachListener(event -> dropFocus());
-        }
-    }
-
-    private void dropFocus() {
-        Component dropped = focused;
-        setFocused(null);
-        droppedFocus = dropped;
     }
 
     private static UI uiOf(Component component) {
