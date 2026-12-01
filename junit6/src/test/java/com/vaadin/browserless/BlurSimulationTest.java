@@ -416,6 +416,26 @@ public class BlurSimulationTest extends BrowserlessTest {
                 "A field that lost focus this way should never get a blur event");
     }
 
+    @Test
+    public void previouslyFocusedField_detached_doesNotTakeFocusFromNewField() {
+        TextField nextField = new TextField();
+        AtomicReference<BlurEvent<TextField>> nextFieldBlur = new AtomicReference<>();
+        nextField.addBlurListener(nextFieldBlur::set);
+        Button other = new Button("Other");
+        getCurrentView().getElement().appendChild(nextField.getElement(),
+                other.getElement());
+        test(textField).focus();
+        test(nextField).focus();
+
+        container.remove(textField);
+
+        Assertions.assertTrue(test(nextField).isFocused(),
+                "Removing a field that no longer has focus should not move focus");
+        test(other).click();
+        Assertions.assertNotNull(nextFieldBlur.get(),
+                "The focused field should still be blurred by the next click");
+    }
+
     @ParameterizedTest(name = "addedBack={0}")
     @ValueSource(booleans = { false, true })
     public void setValue_blurListenerRemovesPreviousField_focusMovesToNewField(
