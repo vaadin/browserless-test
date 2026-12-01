@@ -63,9 +63,11 @@ public final class ElementConditions {
      * {@link Element#getTextRecursively()} but without the text of descendants
      * a browser does not display (invisible components, elements hidden with
      * the {@code hidden} attribute or an inline {@code display: none}, and the
-     * content of a closed {@code <details>} apart from its summary). In this
-     * case text from nested elements is concatenated without space separators.
-     * The comparison is case-sensitive.
+     * content of a closed {@code <details>} apart from its summary). Hiding
+     * done by a style sheet, or content a component hides through its own state
+     * such as a closed {@code Details}, is not visible on the server and is not
+     * taken into account. In this case text from nested elements is
+     * concatenated without space separators. The comparison is case-sensitive.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline
@@ -108,8 +110,11 @@ public final class ElementConditions {
      * {@link Element#getTextRecursively()} but without the text of descendants
      * a browser does not display (invisible components, elements hidden with
      * the {@code hidden} attribute or an inline {@code display: none}, and the
-     * content of a closed {@code <details>} apart from its summary). In this
-     * case text from nested elements is concatenated without space separators.
+     * content of a closed {@code <details>} apart from its summary). Hiding
+     * done by a style sheet, or content a component hides through its own state
+     * such as a closed {@code Details}, is not visible on the server and is not
+     * taken into account. In this case text from nested elements is
+     * concatenated without space separators.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline

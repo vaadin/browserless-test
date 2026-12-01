@@ -63,7 +63,9 @@ public class HtmlComponentTester<T extends HtmlComponent>
      * a closed {@code <details>}, such as a closed {@link NativeDetails}. A
      * component that is itself hidden with the {@code hidden} attribute or an
      * inline {@code display: none} shows an empty string. Hiding done by a
-     * style sheet is not visible on the server and is not taken into account.
+     * style sheet, or content a component hides through its own state such as a
+     * closed {@code Details}, is not visible on the server and is not taken
+     * into account.
      *
      * @return the text the component shows
      * @throws IllegalStateException

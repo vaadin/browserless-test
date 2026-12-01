@@ -100,8 +100,9 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * {@code hidden} attribute or an inline {@code display: none}, and of the
      * content of a closed {@code <details>} apart from its summary is left out,
      * as a browser does not display it. An item whose component is itself
-     * hidden gives an empty string. Hiding done by a style sheet is not visible
-     * on the server and is not taken into account.
+     * hidden gives an empty string. Hiding done by a style sheet, or content a
+     * component hides through its own state such as a closed {@code Details},
+     * is not visible on the server and is not taken into account.
      * <p>
      * More to be added as we find other renderers that need handling.
      *
