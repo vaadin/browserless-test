@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.BlurNotifier.BlurEvent;
 import com.vaadin.flow.component.FocusNotifier.FocusEvent;
@@ -358,6 +360,108 @@ public class BlurSimulationTest extends BrowserlessTest {
                 "A detached field cannot be focused");
         Assertions.assertThrows(IllegalStateException.class, tester::focus,
                 "A detached field should not accept focus");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "disabled", "hidden", "parentHidden", "detached" })
+    public void focusedField_madeUnusable_losesFocusWithoutBlur(String change) {
+        Button other = new Button("Other");
+        // Outside the container, so it stays usable when that is hidden
+        getCurrentView().getElement().appendChild(other.getElement());
+        test(textField).focus();
+
+        Runnable restore = switch (change) {
+        case "disabled" -> {
+            textField.setEnabled(false);
+            yield () -> textField.setEnabled(true);
+        }
+        case "hidden" -> {
+            textField.setVisible(false);
+            yield () -> textField.setVisible(true);
+        }
+        case "parentHidden" -> {
+            container.setVisible(false);
+            yield () -> container.setVisible(true);
+        }
+        default -> {
+            container.remove(textField);
+            yield () -> container.add(textField);
+        }
+        };
+        // In a browser the field loses focus, without a blur, once the change
+        // reaches the client
+        roundTrip();
+        // Once lost, focus does not come back with the field
+        restore.run();
+        Assertions.assertFalse(test(textField).isFocused(),
+                "The field should not get focus back when it becomes usable again");
+        test(other).click();
+
+        Assertions.assertNull(receivedBlur.get(),
+                "A field that lost focus this way should never get a blur event");
+    }
+
+    @Test
+    public void focusedField_detachedAndReattached_losesFocusWithoutBlur() {
+        Button other = new Button("Other");
+        container.add(other);
+        test(textField).focus();
+
+        // Removing the element from the page takes focus away even when it
+        // is added back before the client is updated
+        container.remove(textField);
+        container.add(textField);
+
+        Assertions.assertFalse(test(textField).isFocused(),
+                "A field removed from the page should lose focus for good");
+        test(other).click();
+        Assertions.assertNull(receivedBlur.get(),
+                "A field that lost focus this way should never get a blur event");
+    }
+
+    @ParameterizedTest(name = "addedBack={0}")
+    @ValueSource(booleans = { false, true })
+    public void setValue_blurListenerRemovesPreviousField_focusMovesToNewField(
+            boolean addedBack) {
+        TextField nextField = new TextField();
+        AtomicReference<BlurEvent<TextField>> nextFieldBlur = new AtomicReference<>();
+        nextField.addBlurListener(nextFieldBlur::set);
+        Button other = new Button("Other");
+        container.add(nextField, other);
+        textField.addBlurListener(e -> {
+            container.remove(textField);
+            if (addedBack) {
+                // e.g. moved into another container
+                container.add(textField);
+            }
+        });
+
+        test(textField).setValue("100");
+        test(nextField).setValue("200");
+
+        Assertions.assertTrue(test(nextField).isFocused(),
+                "Removing the blurred field should not undo the focus move");
+        test(other).click();
+        Assertions.assertNotNull(nextFieldBlur.get(),
+                "The newly focused field should be blurred by the next click");
+    }
+
+    @Test
+    public void serverSideFocus_disabledField_isIgnored() {
+        // Only the disabled case reaches the simulation: Flow holds back the
+        // JavaScript of a hidden or detached component
+        TextField disabledField = new TextField();
+        disabledField.setEnabled(false);
+        container.add(disabledField);
+        test(textField).focus();
+
+        disabledField.focus();
+        roundTrip();
+
+        Assertions.assertTrue(test(textField).isFocused(),
+                "A browser ignores focus() on a disabled element, so focus should stay");
+        Assertions.assertNull(receivedBlur.get(),
+                "The focused field should not be blurred");
     }
 
 }
