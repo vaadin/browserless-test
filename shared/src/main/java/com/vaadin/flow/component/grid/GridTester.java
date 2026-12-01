@@ -310,10 +310,12 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * cell the grid renders no component for fails the same way. A renderer
      * that returns no component renders an empty cell, so the text is empty
      * rather than {@literal null}. Only the text a browser displays is
-     * included: the text of invisible components and of elements hidden with
-     * the {@code hidden} attribute or an inline {@code display: none} is left
-     * out. Hiding done by a style sheet is not visible on the server and is not
-     * taken into account.
+     * included: the text of invisible components, of elements hidden with the
+     * {@code hidden} attribute or an inline {@code display: none}, and of the
+     * content of a closed {@code <details>} apart from its summary is left out,
+     * and a cell whose component is itself hidden gives an empty string. Hiding
+     * done by a style sheet is not visible on the server and is not taken into
+     * account.
      * <p>
      * More to be added as we find other renderers that need handling.
      *

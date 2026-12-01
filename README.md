@@ -447,7 +447,8 @@ test(checkbox).click();
   and component renderers. A component cell leaves out the text of invisible
   components, of elements hidden with the `hidden` attribute or an inline
   `display: none`, and the content of a closed `<details>`; hiding done by a
-  style sheet can't be seen on the server.
+  style sheet, or by a component's own state such as a closed `Details`, is
+  not taken into account.
 - `getLitRendererPropertyValue(...)` / `invokeLitRendererFunction(...)` — for
   `LitRenderer` columns, which have no server-side component at all.
 

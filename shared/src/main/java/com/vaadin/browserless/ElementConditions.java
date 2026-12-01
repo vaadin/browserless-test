@@ -20,9 +20,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-
 import com.vaadin.browserless.internal.ComponentUtils;
 import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.Component;
@@ -64,15 +61,16 @@ public final class ElementConditions {
      * node, or the normalized version of {@link Html#getInnerHtml()}. In all
      * other cases the text of the element and its descendants is used, like
      * {@link Element#getTextRecursively()} but without the text of descendants
-     * a browser does not display (invisible components, and elements hidden
-     * with the {@code hidden} attribute or an inline {@code display: none}). In
-     * this case text from nested elements is concatenated without space
-     * separators. The comparison is case-sensitive.
+     * a browser does not display (invisible components, elements hidden with
+     * the {@code hidden} attribute or an inline {@code display: none}, and the
+     * content of a closed {@code <details>} apart from its summary). In this
+     * case text from nested elements is concatenated without space separators.
+     * The comparison is case-sensitive.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline
-     * {@code display: none} are left out, and whitespace is normalized and
-     * trimmed.
+     * {@code display: none} and the content of a closed {@code <details>} apart
+     * from its summary are left out, and whitespace is normalized and trimmed.
      *
      * For example, given HTML
      *
@@ -108,15 +106,15 @@ public final class ElementConditions {
      * node, or {@link Html#getInnerHtml()}. In all other cases the text of the
      * element and its descendants is used, like
      * {@link Element#getTextRecursively()} but without the text of descendants
-     * a browser does not display (invisible components, and elements hidden
-     * with the {@code hidden} attribute or an inline {@code display: none}). In
-     * this case text from nested elements is concatenated without space
-     * separators.
+     * a browser does not display (invisible components, elements hidden with
+     * the {@code hidden} attribute or an inline {@code display: none}, and the
+     * content of a closed {@code <details>} apart from its summary). In this
+     * case text from nested elements is concatenated without space separators.
      *
      * For {@link Html} components the {@literal innerHTML} tags are stripped,
      * elements hidden with the {@code hidden} attribute or an inline
-     * {@code display: none} are left out, and whitespace is normalized and
-     * trimmed.
+     * {@code display: none} and the content of a closed {@code <details>} apart
+     * from its summary are left out, and whitespace is normalized and trimmed.
      *
      * For example, given HTML
      *
@@ -499,12 +497,9 @@ public final class ElementConditions {
                         .getVisibleText(component.getElement());
             } else if (component instanceof Html) {
                 // Strip tags and normalize text
-                componentText = ((Html) component).getInnerHtml();
-                if (componentText != null) {
-                    Document document = Jsoup.parse(componentText);
-                    ElementUtils.removeHiddenElements(document.body());
-                    componentText = document.text();
-                }
+                componentText = ElementUtils
+                        .parseVisibleInnerHtml(component.getElement())
+                        .map(org.jsoup.nodes.Element::text).orElse(null);
             } else if (component.getElement().isTextNode()) {
                 componentText = component.getElement().getText();
             } else {

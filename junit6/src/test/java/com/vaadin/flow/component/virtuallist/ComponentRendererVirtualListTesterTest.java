@@ -80,6 +80,18 @@ class ComponentRendererVirtualListTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void getItemText_invisibleItemComponent_emptyString() {
+        view.componentRendererVirtualList
+                .setRenderer(new ComponentRenderer<>(user -> {
+                    Span span = new Span(user.getFirstName());
+                    span.setVisible(false);
+                    return span;
+                }));
+
+        Assertions.assertEquals("", $virtualList.getItemText(0));
+    }
+
+    @Test
     void getItemComponent_exists() {
         var $itemComponent = test((Div) $virtualList
                 .getItemComponent(UserData.getAnyValidIndex()));

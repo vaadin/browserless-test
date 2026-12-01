@@ -110,6 +110,17 @@ class ElementUtilsTest {
                 "<details>Ada<summary>A</summary><summary>[second]</summary>[closed]</details>"
                         + "<details open><summary>B</summary>+</details>");
         assertEquals("AB+", ElementUtils.getVisibleText(element));
+
+        Element closed = new Element("details");
+        closed.setProperty("innerHTML",
+                "<summary hidden>A</summary><summary>[second]</summary>[closed]");
+        assertEquals("", ElementUtils.getVisibleText(closed));
+
+        Element opened = new Element("details");
+        opened.setAttribute("open", true);
+        opened.appendChild(new Element("summary").setText("A"),
+                Element.createText("+"));
+        assertEquals("A+", ElementUtils.getVisibleText(opened));
     }
 
     @Test

@@ -307,7 +307,7 @@ class ElementConditionsTest {
         Assertions.assertFalse(containsText("[none]").test(html));
 
         Html details = new Html(
-                "<div><details><summary>Ada</summary>[closed]</details></div>");
+                "<details><summary>Ada</summary>[closed]</details>");
         Assertions.assertTrue(containsText("Ada").test(details));
         Assertions.assertFalse(containsText("[closed]").test(details));
     }
