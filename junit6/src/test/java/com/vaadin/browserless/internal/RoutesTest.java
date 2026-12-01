@@ -53,7 +53,6 @@ import com.vaadin.flow.server.startup.ApplicationRouteRegistry;
 
 import static com.vaadin.browserless.TestAssertions.expectThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -206,10 +205,11 @@ class RoutesTest {
                     Set.copyOf(routes.getLayouts()));
             // FixtureNotFound implements HasErrorParameter only through its
             // superclass, and replaces MockRouteNotFoundError
-            assertTrue(routes.getErrorRoutes().contains(fixture
-                    .loadClass(CONTEXT_LOADER_PACKAGE + ".FixtureNotFound")));
-            assertFalse(routes.getErrorRoutes()
-                    .contains(MockRouteNotFoundError.class));
+            assertEquals(
+                    Set.of(fixture.loadClass(
+                            CONTEXT_LOADER_PACKAGE + ".FixtureNotFound"),
+                            MockInternalSeverError.class),
+                    Set.copyOf(routes.getErrorRoutes()));
         }
     }
 

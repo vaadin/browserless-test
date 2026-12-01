@@ -15,16 +15,21 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.io.File;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Path;
 
 import com.example.base.HelloWorldView;
+import com.example.initfailure.InitFailureTester;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.component.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,8 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link Utils#isBlank(CharSequence)} and {@link Utils#trim(String)} follow
  * Kotlin's whitespace rules, which, unlike {@link String#isBlank()} and
  * {@link String#strip()}, also treat a non-breaking space as whitespace.
- * {@link Utils#loadClass(String, Class)} falls back to the class loader of
- * {@link Utils} when the context class loader cannot load the class.
+ * {@link Utils#loadClass(String, Class)} asks the context class loader first
+ * and falls back to the class loader of {@link Utils}, without initializing the
+ * class.
  */
 class UtilsTest {
 
@@ -56,18 +62,41 @@ class UtilsTest {
     }
 
     @Test
-    void loadClass_noContextClassLoader_fallsBackToOwnClassLoader() {
-        assertEquals(HelloWorldView.class,
-                loadClassWithContextClassLoader(null));
+    void loadClass_contextClassLoaderSeesClass_usesIt() throws Exception {
+        // A loader that sees the whole test classpath without delegating to
+        // the class loader of Utils, so it defines its own copy
+        String[] classpath = System.getProperty("java.class.path")
+                .split(File.pathSeparator);
+        URL[] urls = new URL[classpath.length];
+        for (int i = 0; i < classpath.length; i++) {
+            urls[i] = Path.of(classpath[i]).toUri().toURL();
+        }
+        try (URLClassLoader isolated = new URLClassLoader(urls,
+                ClassLoader.getPlatformClassLoader())) {
+            Class<?> loaded = loadClassWithContextClassLoader(isolated,
+                    HelloWorldView.class.getName());
+            assertSame(isolated, loaded.getClassLoader());
+            assertNotSame(HelloWorldView.class, loaded);
+        }
     }
 
     @Test
-    void loadClass_contextClassLoaderCannotSeeClass_fallsBackToOwnClassLoader()
+    void loadClass_contextClassLoaderMissingOrCannotSeeClass_fallsBackToOwnClassLoader()
             throws Exception {
+        assertEquals(HelloWorldView.class, loadClassWithContextClassLoader(null,
+                HelloWorldView.class.getName()));
         try (URLClassLoader empty = new URLClassLoader(new URL[0], null)) {
-            assertEquals(HelloWorldView.class,
-                    loadClassWithContextClassLoader(empty));
+            assertEquals(HelloWorldView.class, loadClassWithContextClassLoader(
+                    empty, HelloWorldView.class.getName()));
         }
+    }
+
+    @Test
+    void loadClass_fallbackToOwnClassLoader_doesNotInitializeClass() {
+        // InitFailureTester's static initializer throws
+        assertEquals(InitFailureTester.class.getName(),
+                loadClassWithContextClassLoader(null,
+                        InitFailureTester.class.getName()).getName());
     }
 
     @Test
@@ -89,14 +118,13 @@ class UtilsTest {
                 + Component.class.getName(), e.getMessage());
     }
 
-    private static Class<? extends Component> loadClassWithContextClassLoader(
-            ClassLoader contextClassLoader) {
+    private static Class<?> loadClassWithContextClassLoader(
+            ClassLoader contextClassLoader, String className) {
         Thread thread = Thread.currentThread();
         ClassLoader original = thread.getContextClassLoader();
         thread.setContextClassLoader(contextClassLoader);
         try {
-            return Utils.loadClass(HelloWorldView.class.getName(),
-                    Component.class);
+            return Utils.loadClass(className, Object.class);
         } finally {
             thread.setContextClassLoader(original);
         }
