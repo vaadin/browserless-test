@@ -750,6 +750,11 @@ assertTrue(test(quickAdd).isFocused());
   is disabled or not attached to a UI, since neither can take or lose focus in
   a browser either. A read-only field can be focused. `isFocused()` never
   throws and reports `false` for a component that is not attached.
+- A focused component that is disabled, hidden or detached loses focus without
+  a blur event, as in a browser: detaching drops focus at once, disabling or
+  hiding at the next client boundary. It does not get focus back when it is
+  enabled, shown or attached again. A server-side `Focusable.focus()` on a
+  disabled component is ignored and leaves focus where it is.
 - Only focus and blur calls made through `Focusable` are simulated. JavaScript
   the application schedules itself, such as
   `getElement().executeJs("this.focus()")`, is not interpreted; it is only
