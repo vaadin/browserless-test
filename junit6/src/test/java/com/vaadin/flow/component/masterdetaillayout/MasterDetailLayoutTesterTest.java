@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.ComponentEvent;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -247,20 +248,31 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
                 "Nothing should be focused after clicking the backdrop");
     }
 
-    @Test
-    void clickBackdrop_focusedFieldDisabled_firesClientEvent() {
+    @ParameterizedTest(name = "behindModal={0}")
+    @ValueSource(booleans = { false, true })
+    void clickBackdrop_focusedFieldCannotBeBlurred_firesClientEvent(
+            boolean behindModal) {
         TextField name = new TextField();
         List<String> events = new ArrayList<>();
         name.addBlurListener(e -> events.add("blur"));
-        view.layout.addBackdropClickListener(e -> events.add("backdrop-click"));
         view.layout.setDetail(name);
         test(name).focus();
-        name.setEnabled(false);
+        MasterDetailLayout layout = view.layout;
+        if (behindModal) {
+            // The field stays focused but becomes inert, which its tester
+            // refuses to blur
+            layout = new MasterDetailLayout();
+            layout.setDetail(new Div());
+            UI.getCurrent().addModal(new Div(layout));
+        } else {
+            name.setEnabled(false);
+        }
+        layout.addBackdropClickListener(e -> events.add("backdrop-click"));
 
-        test(view.layout).clickBackdrop();
+        test(layout).clickBackdrop();
 
         assertEquals(List.of("backdrop-click"), events,
-                "A disabled field gets no blur, but the click is still handled");
+                "The field gets no blur, but the click is still handled");
     }
 
     @Test
