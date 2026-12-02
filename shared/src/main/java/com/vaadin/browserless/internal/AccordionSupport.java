@@ -136,7 +136,9 @@ public final class AccordionSupport {
 
     /**
      * Gets the panels of the accordion, in order, which is what the client-side
-     * accordion's opened index counts.
+     * accordion's opened index counts. The server-side
+     * {@link Accordion#getOpenedPanel()} counts all children instead, so the
+     * two only differ for an accordion with a child that is not a panel.
      */
     private static List<AccordionPanel> getPanels(Accordion accordion) {
         return accordion.getChildren().filter(AccordionPanel.class::isInstance)

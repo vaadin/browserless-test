@@ -115,14 +115,15 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Close the accordion panel with the given summary, as if the user clicked
-     * its summary.
+     * its summary. Use {@link #closeDetails(AccordionPanel)} or
+     * {@link #closeDetails(int)} when more than one panel has the same summary.
      *
      * An exception will be thrown if the panel is not the open one.
      *
      * @param summary
      *            summary of accordion panel
      * @throws IllegalArgumentException
-     *             if no dropdown panel found for summary
+     *             if no panel or more than one panel has the summary
      * @throws IllegalStateException
      *             if the component is not usable or if the panel is not open
      * @since 25.3
@@ -174,7 +175,9 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Toggle the accordion panel with the given summary, as if the user clicked
-     * its summary. An open panel is closed, a closed panel is opened.
+     * its summary. An open panel is closed, a closed panel is opened. Use
+     * {@link #toggleDetails(AccordionPanel)} or {@link #toggleDetails(int)}
+     * when more than one panel has the same summary.
      *
      * Note that an accordion has at most one open panel, so opening a panel
      * closes whichever panel was open before.
@@ -182,7 +185,7 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @param summary
      *            summary of accordion panel
      * @throws IllegalArgumentException
-     *             if no dropdown panel found for summary
+     *             if no panel or more than one panel has the summary
      * @throws IllegalStateException
      *             if the component is not usable
      * @since 25.3

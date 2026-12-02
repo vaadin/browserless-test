@@ -177,7 +177,7 @@ public final class ComponentUtils {
      * @see ComponentSupport#applyResponse(Component)
      */
     public static void applyResponse(UI ui) {
-        for (Component component : DepthFirstTreeIterator.walk(ui)) {
+        for (Component component : Locator._walkAll(ui)) {
             for (ComponentSupport support : SUPPORTS) {
                 support.applyResponse(component);
             }

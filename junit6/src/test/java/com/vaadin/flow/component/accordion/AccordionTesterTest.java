@@ -308,6 +308,12 @@ class AccordionTesterTest extends BrowserlessTest {
                 "An ambiguous summary should not silently pick a panel");
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> wrap.isOpen("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.getPanel("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.closeDetails("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.toggleDetails("Green"));
         Assertions.assertTrue(wrap.hasPanel("Green"));
 
         wrap.openDetails(secondGreen);
@@ -333,6 +339,42 @@ class AccordionTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void panelAddedAfterResponse_openedViaDetailsTester_accordionFollows() {
+        final AccordionPanel bluePanel = view.accordion.add("Blue", new Div());
+
+        test(bluePanel).openDetails();
+
+        Assertions.assertTrue(bluePanel.isOpened(),
+                "The new panel should stay open");
+        Assertions.assertEquals(OptionalInt.of(3),
+                view.accordion.getOpenedIndex(),
+                "Opening a new panel should update the accordion's index");
+        Assertions.assertFalse(view.redPanel.isOpened());
+    }
+
+    @Test
+    void disabledPanelOpenedOnServer_accordionKeepsItsIndex() {
+        view.disabledPanel.setOpened(true);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex(),
+                "The browser accordion ignores a disabled panel that opens");
+        Assertions.assertTrue(view.openedChangeEvents.isEmpty());
+    }
+
+    @Test
+    void panelMovedOutOfAccordion_openedOnServer_accordionUnaffected() {
+        view.accordion.remove(view.greenPanel);
+        view.add(view.greenPanel);
+
+        view.greenPanel.setOpened(true);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex());
+        Assertions.assertTrue(view.redPanel.isOpened());
+    }
+
+    @Test
     void unknownPanelOrIndex_throws() {
         final AccordionTester<Accordion> wrap = test(view.accordion);
         final AccordionPanel otherPanel = new AccordionPanel("Other",
@@ -346,6 +388,11 @@ class AccordionTesterTest extends BrowserlessTest {
                 () -> wrap.openDetails(3));
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> wrap.closeDetails(-1));
+
+        view.accordion.getElement().appendChild(new Div().getElement());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.openDetails(3),
+                "A child that is not a panel cannot be opened");
     }
 
     @Test
