@@ -172,6 +172,26 @@ public final class BasicUtils {
     }
 
     /**
+     * Explains why {@link #isEffectivelyVisible(Component)} returns
+     * {@code false} for the given component: it is either hidden itself, or one
+     * of its parents is hidden. Reports nothing for an effectively visible
+     * component.
+     *
+     * @param component
+     *            the component, not null.
+     * @param collector
+     *            receives the reasons
+     */
+    public static void collectNotVisibleReasons(Component component,
+            Consumer<String> collector) {
+        if (!_isVisible(component)) {
+            collector.accept("not visible");
+        } else if (!isEffectivelyVisible(component)) {
+            collector.accept("part of a not visible subtree");
+        }
+    }
+
+    /**
      * Computes whether this component and all of its parents are enabled.
      * <p>
      * Recursively checks that all ancestors are also enabled (the "implicitly

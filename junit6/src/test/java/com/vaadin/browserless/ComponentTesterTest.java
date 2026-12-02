@@ -141,6 +141,22 @@ public class ComponentTesterTest extends BrowserlessTest {
     }
 
     @Test
+    public void parentNotVisible_ensureVisibleThrows() {
+        Span span = new Span();
+        home.add(span);
+        ComponentTester<Span> span_ = test(span);
+        span_.ensureVisible();
+
+        home.setVisible(false);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                span_::ensureVisible);
+        assertTrue(ex.getMessage().endsWith(
+                " is not visible because it is part of a not visible subtree."),
+                ex.getMessage());
+    }
+
+    @Test
     public void nonAttachedComponent_isNotInteractable() {
         Span span = new Span();
 

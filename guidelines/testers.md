@@ -64,7 +64,9 @@ component in any state, while `GridTester.getSelected()` and
 `DetailsTester.isOpen()` check usability first, because reading that state only
 means something for a component the user can see. Follow the neighbouring
 methods in the same tester, and declare the `@throws IllegalStateException`
-when you do check.
+when you do check. A read that only needs the component to be on screen calls
+`ensureVisible()` instead; it applies the same visibility rule as
+`ensureComponentIsUsable()` — attached, and the whole parent chain visible.
 
 When a tester subclass has its own usability rules, override both
 `isUsable()`/`isComponentReadOnly()` and `notUsableReasons(Consumer<String>)`,

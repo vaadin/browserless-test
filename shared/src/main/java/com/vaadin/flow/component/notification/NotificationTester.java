@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.BasicUtils;
 
 /**
  * Tester for Notification components.
@@ -88,8 +89,8 @@ public class NotificationTester<T extends Notification>
     @Override
     public boolean isUsable() {
         T component = getComponent();
-        return component.isVisible() && component.isAttached()
-                && component.isOpened();
+        return BasicUtils.isEffectivelyVisible(component)
+                && component.isAttached() && component.isOpened();
     }
 
     @Override
@@ -98,9 +99,7 @@ public class NotificationTester<T extends Notification>
         if (!component.isAttached()) {
             collector.accept("not attached");
         }
-        if (!component.isVisible()) {
-            collector.accept("not visible");
-        }
+        BasicUtils.collectNotVisibleReasons(component, collector);
         if (!component.isOpened()) {
             collector.accept("not opened");
         }

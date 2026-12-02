@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.BasicUtils;
 
 /**
  * Tester for Text components.
@@ -84,8 +85,8 @@ public class TextTester<T extends Text> extends ComponentTester<T> {
     }
 
     private static boolean isParentEffectivelyVisible(Component component) {
-        return component.getParent().map(parent -> parent.isVisible()
-                && isParentEffectivelyVisible(parent)).orElse(true);
+        return component.getParent().map(BasicUtils::isEffectivelyVisible)
+                .orElse(true);
     }
 
 }
