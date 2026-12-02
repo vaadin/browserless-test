@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
@@ -82,6 +84,20 @@ class AnchorTesterTest extends BrowserlessTest {
                 IllegalStateException.class, () -> test(anchor).click());
 
         Assertions.assertEquals("Anchor is not for an application route",
+                exception.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
+            "mailto:info@vaadin.com" })
+    void anchorClick_absoluteUrl_throws(String url) {
+        Anchor anchor = new Anchor(url, "Home");
+        UI.getCurrent().add(anchor);
+
+        final IllegalStateException exception = assertThrows(
+                IllegalStateException.class, () -> test(anchor).click());
+
+        Assertions.assertEquals("Anchor leaves the application: " + url,
                 exception.getMessage());
     }
 

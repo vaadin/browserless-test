@@ -24,6 +24,7 @@ import java.net.URISyntaxException;
 import java.util.Optional;
 
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.QueryParameters;
@@ -91,13 +92,20 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *
      * @return navigated view
      * @throws IllegalStateException
-     *             if anchor href is not a String or not a route
+     *             if the anchor is not usable, if anchor href is not a String
+     *             or not a route, or if it is an absolute URL such as
+     *             {@code https://example.com/path} or {@code mailto:...} that
+     *             leaves the application
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
         final Field href = getField(Anchor.class, "href");
         try {
             if (href.get(getComponent()) instanceof String) {
+                if (Utils.isAbsoluteUrl(getHref())) {
+                    throw new IllegalStateException(
+                            "Anchor leaves the application: " + getHref());
+                }
                 if (RouteConfiguration.forSessionScope().getRoute(getPath())
                         .isPresent()) {
                     UI.getCurrent().navigate(getPath(), getQueryParameters());
@@ -124,7 +132,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * {@link #navigate()} instead as it returns the target view.
      *
      * @throws IllegalStateException
-     *             if anchor href is not a String or not a route
+     *             if the anchor is not usable, if anchor href is not a String
+     *             or not a route, or if it is an absolute URL such as
+     *             {@code https://example.com/path} or {@code mailto:...} that
+     *             leaves the application
      */
     @Override
     public void click() {

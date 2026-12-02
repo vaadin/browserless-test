@@ -56,6 +56,11 @@ public final class Utils {
 
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
 
+    // A URL with a scheme (https:, mailto:) or a protocol-relative one
+    // (//host/path). Neither resolves against the application's base URL.
+    private static final Pattern ABSOLUTE_URL = Pattern
+            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:|//");
+
     private static final Class<?> POLYMER_TEMPLATE_CLASS = findClass(
             "com.vaadin.flow.component.polymertemplate.PolymerTemplate");
 
@@ -175,6 +180,20 @@ public final class Utils {
             }
         }
         return false;
+    }
+
+    /**
+     * Checks whether given link is an absolute URL, i.e. one with a scheme such
+     * as {@code https:} or {@code mailto:}, or a protocol-relative one starting
+     * with {@code //}. The browser does not resolve such a link against the
+     * application's base URL, so following it leaves the application.
+     *
+     * @param url
+     *            the link to check, not null.
+     * @return true if the link is an absolute URL.
+     */
+    public static boolean isAbsoluteUrl(String url) {
+        return ABSOLUTE_URL.matcher(url).lookingAt();
     }
 
     /**

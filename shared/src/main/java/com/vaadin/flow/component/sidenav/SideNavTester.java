@@ -17,11 +17,11 @@ package com.vaadin.flow.component.sidenav;
 
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.UI;
 
 /**
@@ -40,11 +40,6 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
             "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
             false);
-
-    // An absolute URL, i.e. one with a scheme. SideNavItem strips the leading
-    // slashes of a path, so a protocol-relative URL cannot occur.
-    private static final Pattern EXTERNAL_URL = Pattern
-            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:");
 
     /**
      * Wrap given component for testing.
@@ -283,7 +278,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
         UI ui = UI.getCurrent();
         if (target != null && !target.isEmpty() && !"_self".equals(target)) {
             ui.getPage().open(path, target);
-        } else if (routerIgnore || EXTERNAL_URL.matcher(path).lookingAt()) {
+        } else if (routerIgnore || Utils.isAbsoluteUrl(path)) {
             ui.getPage().setLocation(path);
         } else {
             ui.navigate(path);
