@@ -67,8 +67,11 @@ use that one, not the public setter beside it:
 - `fireDomEvent(…)` for state the component receives through a DOM event
   listener.
 
-If none of these is reachable, add the hook upstream rather than calling the
-server-side setter — see [Reaching component state](#reaching-component-state).
+If none of these is reachable on a Vaadin component, add the hook upstream
+rather than calling the server-side setter — see
+[Reaching component state](#reaching-component-state). The one fallback is a
+field the framework cannot reach the client path of, such as an application's
+own `HasValue` implementation; that is what `canSetValueAsUser(field)` is for.
 A public setter is the *programmatic* path, and its events report
 `isFromClient() == false`, which is exactly what application code uses to tell
 the two apart.
@@ -91,16 +94,18 @@ handling in the [README](../README.md)), and fires nothing the browser would not
 
 `ensureComponentIsUsable()` checks the component a tester wraps. A gesture
 aimed at a *part* of it — an item, a row, a tab, a menu item, a column — also
-has to be one the user can reach: the part is visible, enabled, and allowed by
-the component's own rules (an item enabled provider, a selectable provider, a
-hidden column, a sortable flag). Check each of these before acting, and throw
-`IllegalStateException` with a message naming the part and the reason, the
-same way `notUsableReasons` does for the component. Indexes count only what
-the user sees, so a row or tab index skips hidden ones.
+has to be one the user can aim at in the browser. Mirror what the browser
+does:
 
-When the browser would silently ignore the gesture rather than refuse it — a
-click on a non-selectable row, for instance — ignore it the same way and say so
-in the Javadoc.
+- When the user has no way to aim at the part at all — it is hidden, disabled,
+  turned off by an item enabled provider, or a column that is not sortable —
+  throw `IllegalStateException` with a message naming the part and the reason,
+  the same way `notUsableReasons` does for the component.
+- When the user can aim at the part but the component ignores the gesture — a
+  click on a row that a selectable provider excludes, for instance — ignore it
+  the same way and say so in the Javadoc.
+
+Indexes count only what the user sees, so a tab index skips hidden tabs.
 
 ## Only user actions are public
 
@@ -110,6 +115,14 @@ component's state before the test starts — belongs in the test, calling the
 component's own API, not on the tester. A tester method that wraps a
 programmatic call reads as a user action in a test and hides that the event
 reported `isFromClient() == false`.
+
+Some existing testers predate these rules — tab switching, grid sorting and
+single selection still fire programmatic events, and a few testers expose an
+open method for overlays the user cannot open. They are tracked in
+[#424](https://github.com/vaadin/browserless-test/issues/424); do not copy
+them as the neighbouring pattern. Removing a public tester method changes the
+locator API too, so it follows the Public API rules in
+[CONVENTIONS.md](../CONVENTIONS.md) rather than being dropped as a cleanup.
 
 ## Usability
 
@@ -178,7 +191,10 @@ the one the old hand-rolled check never covered).
    subclass can extend it.
 3. Model **user actions**, not setters. `click()`, `selectItem(…)`,
    `expand(…)`, `clickClearButton()`. A read-only accessor keeps the
-   component's name: `getText()`, `isOpened()`.
+   component's name: `getText()`, `isOpened()`. Each action fires the
+   browser's events and checks that the part it targets is reachable — see
+   [Every interaction, not only field values](#every-interaction-not-only-field-values)
+   and [Parts of a component](#parts-of-a-component).
 4. Add a typed `test(<Component>)` overload to `TesterWrappers` — or to
    `CommercialTesterWrappers` when the component is in the Charts, Dashboard or
    GridPro package — so tests get the specific tester type without a cast.

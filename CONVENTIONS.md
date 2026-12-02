@@ -44,19 +44,26 @@ This covers every state change a user can cause, not only field values:
 selection, sorting, tab switching, expanding, opening and closing. Use the
 path the component's own client listener takes (`selectFromClient(…)`, an
 overload with a `userOriginated` flag, `setPropertyAsUser`, `fireDomEvent`);
-when none is reachable, add it upstream instead of calling the public setter.
+when none is reachable on a Vaadin component, add it upstream instead of
+calling the public setter. Only a field the framework cannot reach the client
+path of, such as an application's own `HasValue`, falls back to `setValue`
+(`canSetValueAsUser`).
 
 One gesture fires the same events as in the browser — the same ones, the same
 number, in the same order. Do not compose a gesture from several server-side
 calls that each fire their own programmatic event.
 
 A gesture aimed at a part of a component — an item, a row, a tab, a menu
-item, a column — checks that the user can reach that part (visible, enabled,
-allowed by the component's providers) and throws `IllegalStateException`
-naming the part when not. Indexes count only what the user sees.
+item, a column — mirrors the browser. When the user cannot aim at the part
+(hidden, disabled, not sortable), throw `IllegalStateException` naming the
+part. When the user can but the component ignores the gesture (a row a
+selectable provider excludes), ignore it the same way.
 
 A public tester method is a user action. Setup only the application can do,
 such as opening an overlay, stays in the test, calling the component's API.
+Existing testers that do not follow this yet are tracked in
+[#424](https://github.com/vaadin/browserless-test/issues/424) and are not a
+pattern to copy.
 
 Call `ensureComponentIsUsable()` first in every tester method that changes
 state. A value change that claims to come from the client is silently dropped
