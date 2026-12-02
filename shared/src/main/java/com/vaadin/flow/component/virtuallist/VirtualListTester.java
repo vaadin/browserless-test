@@ -250,6 +250,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @see #invokeLitRendererFunction(int, String, ArrayNode)
      * @throws IllegalArgumentException
      *             when the VirtualList is not using a LitRenderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int index, String functionName) {
         invokeLitRendererFunction(index, functionName,
