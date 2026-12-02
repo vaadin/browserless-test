@@ -353,6 +353,19 @@ class AccordionTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void accordionAddedInTest_detailsTesterSeesFirstPanelOpen() {
+        final Accordion accordion = new Accordion();
+        final AccordionPanel first = accordion.add("First", new Div());
+        accordion.add("Second", new Div());
+        view.add(accordion);
+
+        Assertions.assertTrue(test(first).isOpen(),
+                "The browser opens the first panel before the user can act");
+        test(first).closeDetails();
+        Assertions.assertTrue(accordion.getOpenedIndex().isEmpty());
+    }
+
+    @Test
     void disabledPanelOpenedOnServer_accordionKeepsItsIndex() {
         view.disabledPanel.setOpened(true);
 
