@@ -60,9 +60,10 @@ public class TextTester<T extends Text> extends ComponentTester<T> {
     }
 
     // isUsable/notUsableReasons are overridden because the ComponentTester
-    // defaults call Element#isVisible() on the wrapped component (the former
-    // already from the constructor), which unconditionally throws for a text
-    // node. The parent subtree's effective visibility is used instead.
+    // defaults use BasicUtils.isEffectivelyVisible, which counts a blank Text
+    // as not visible, so getText() would throw on an empty Text. A text node
+    // can't be hidden by itself, so only its parent subtree's effective
+    // visibility is checked.
     @Override
     public boolean isUsable() {
         T text = getComponent();
