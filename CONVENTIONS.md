@@ -40,6 +40,24 @@ component through its plain server-side setter from a tester — use the shared
 `ComponentTester` helpers (`setValueAsUser`, `setPropertyAsUser`,
 `clearAsUser`, `clickClearButtonAsUser`).
 
+This covers every state change a user can cause, not only field values:
+selection, sorting, tab switching, expanding, opening and closing. Use the
+path the component's own client listener takes (`selectFromClient(…)`, an
+overload with a `userOriginated` flag, `setPropertyAsUser`, `fireDomEvent`);
+when none is reachable, add it upstream instead of calling the public setter.
+
+One gesture fires the same events as in the browser — the same ones, the same
+number, in the same order. Do not compose a gesture from several server-side
+calls that each fire their own programmatic event.
+
+A gesture aimed at a part of a component — an item, a row, a tab, a menu
+item, a column — checks that the user can reach that part (visible, enabled,
+allowed by the component's providers) and throws `IllegalStateException`
+naming the part when not. Indexes count only what the user sees.
+
+A public tester method is a user action. Setup only the application can do,
+such as opening an overlay, stays in the test, calling the component's API.
+
 Call `ensureComponentIsUsable()` first in every tester method that changes
 state. A value change that claims to come from the client is silently dropped
 on a read-only field, so without the check the call quietly does nothing
@@ -229,7 +247,9 @@ outputs, not just "not null".
 
 Assert that an interaction reached the application as a user action
 (`isFromClient() == true`) and that it is refused on a component that is not
-usable. Those two are the cases a tester regresses on silently.
+usable. Those two are the cases a tester regresses on silently. Record every
+event the gesture fires and assert the whole list, not only the last event,
+so an extra programmatic event fired along the way fails the test.
 
 Add a test to the existing test class for the component under change rather
 than creating a near-duplicate class.

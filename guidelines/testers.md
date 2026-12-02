@@ -47,6 +47,70 @@ client is silently dropped on a read-only field. Any tester method built on
 these helpers must therefore call `ensureComponentIsUsable()` first, or the
 call quietly does nothing instead of throwing.
 
+## Every interaction, not only field values
+
+The helpers above are listed by mechanism, but the rule covers every state
+change a user can cause: selecting a row or an item, switching a tab, sorting a
+column, expanding a tree node, opening or closing a panel. Each of them reaches
+the application as an event that reports `isFromClient() == true` in a browser,
+so it has to here too.
+
+For each action, find the path the component's own client listener takes and
+use that one, not the public setter beside it:
+
+- a selection model's `selectFromClient(…)` / `deselectFromClient(…)` rather
+  than `select(…)` / `deselect(…)`;
+- an overload that takes a `userOriginated` / `fromClient` flag, passing
+  `true`;
+- `setPropertyAsUser(…)` for state the component synchronizes as an element
+  property;
+- `fireDomEvent(…)` for state the component receives through a DOM event
+  listener.
+
+If none of these is reachable, add the hook upstream rather than calling the
+server-side setter — see [Reaching component state](#reaching-component-state).
+A public setter is the *programmatic* path, and its events report
+`isFromClient() == false`, which is exactly what application code uses to tell
+the two apart.
+
+## One gesture, the same events
+
+A user gesture produces a known sequence of events, and the tester reproduces
+that sequence: the same events, the same number of them, in the same order, all
+from the client. Do not build a gesture out of several server-side calls —
+deselecting everything and then selecting the new row fires an extra,
+programmatic deselect event that a real click in a single-select grid never
+causes. When the component offers one client path that does the whole
+transition, use it.
+
+The same applies to events a gesture causes as a side effect, such as moving
+focus: the tester fires them in the order the browser does (see the focus
+handling in the [README](../README.md)), and fires nothing the browser would not.
+
+## Parts of a component
+
+`ensureComponentIsUsable()` checks the component a tester wraps. A gesture
+aimed at a *part* of it — an item, a row, a tab, a menu item, a column — also
+has to be one the user can reach: the part is visible, enabled, and allowed by
+the component's own rules (an item enabled provider, a selectable provider, a
+hidden column, a sortable flag). Check each of these before acting, and throw
+`IllegalStateException` with a message naming the part and the reason, the
+same way `notUsableReasons` does for the component. Indexes count only what
+the user sees, so a row or tab index skips hidden ones.
+
+When the browser would silently ignore the gesture rather than refuse it — a
+click on a non-selectable row, for instance — ignore it the same way and say so
+in the Javadoc.
+
+## Only user actions are public
+
+A public tester method is something a user does in the browser. Setup that only
+the application can do — opening an overlay, pre-selecting an item, setting the
+component's state before the test starts — belongs in the test, calling the
+component's own API, not on the tester. A tester method that wraps a
+programmatic call reads as a user action in a test and hides that the event
+reported `isFromClient() == false`.
+
 ## Usability
 
 `ensureComponentIsUsable()` throws `IllegalStateException` when the component
