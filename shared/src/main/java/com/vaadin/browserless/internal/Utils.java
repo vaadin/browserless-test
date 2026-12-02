@@ -202,8 +202,9 @@ public final class Utils {
      * @param url
      *            the link to resolve, not null.
      * @return the location relative to the application root, with the query
-     *         string and the fragment, or an empty optional if following the
-     *         link leaves the application.
+     *         string and the fragment (dropped for a link to the root that is
+     *         not fragment-only), or an empty optional if following the link
+     *         leaves the application.
      */
     public static Optional<String> toApplicationLocation(String url) {
         VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
@@ -230,7 +231,11 @@ public final class Utils {
         if (target.getRawQuery() != null) {
             location += "?" + target.getRawQuery();
         }
-        if (target.getRawFragment() != null) {
+        // An empty path with a fragment means "stay on the current view" to
+        // the router, so keep the fragment of a link to the root only when the
+        // link itself is fragment-only
+        if (target.getRawFragment() != null
+                && (!location.isEmpty() || url.startsWith("#"))) {
             location += "#" + target.getRawFragment();
         }
         return Optional.of(location);
