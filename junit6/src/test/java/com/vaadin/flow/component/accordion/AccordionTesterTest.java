@@ -360,6 +360,16 @@ class AccordionTesterTest extends BrowserlessTest {
                 view.accordion.getOpenedIndex(),
                 "The browser accordion ignores a disabled panel that opens");
         Assertions.assertTrue(view.openedChangeEvents.isEmpty());
+        Assertions.assertTrue(view.disabledPanel.isOpened(),
+                "The disabled panel stays open, as in a browser");
+        Assertions.assertTrue(view.redPanel.isOpened(),
+                "The panel at the index stays open, as in a browser");
+
+        view.redPanel.setOpened(false);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex(),
+                "The browser accordion only clears its index once no panel is open");
     }
 
     @Test

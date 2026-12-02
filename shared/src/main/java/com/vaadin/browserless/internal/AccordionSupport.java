@@ -125,6 +125,10 @@ public final class AccordionSupport {
             // The panel has been moved out of this accordion
             return;
         }
+        // Not a dropped server update: the client-side accordion itself
+        // ignores a disabled panel that opens, and only clears its index once
+        // no panel at all is open, so a disabled panel can stay open next to
+        // the one at the index, as in a browser
         if (panel.isOpened()) {
             if (panel.isEnabled()) {
                 updateOpenedFromClient(accordion, (double) index);
