@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -67,6 +68,14 @@ class TextTesterTest extends BrowserlessTest {
     @Test
     void getText_disabledParent_returnsText() {
         view.setEnabled(false);
+        Assertions.assertEquals("Hello", test(view.text).getText());
+    }
+
+    @Test
+    void getText_behindModal_returnsText() {
+        Div modal = new Div();
+        UI.getCurrent().add(modal);
+        UI.getCurrent().setChildComponentModal(modal, true);
         Assertions.assertEquals("Hello", test(view.text).getText());
     }
 
