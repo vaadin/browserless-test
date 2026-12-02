@@ -19,15 +19,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ClearButtonContract;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.combobox.MultiSelectComboBoxView.Name;
+import com.vaadin.flow.data.provider.CallbackDataProvider;
+import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -53,6 +62,12 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 () -> test(view.combo).selectItem("test-foo"));
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.combo).selectItem((String[]) null));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).selectItems("test-foo"));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).deselectItems("test-foo"));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).deselectAll());
     }
 
     @Test
@@ -71,6 +86,12 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 () -> test(view.combo).selectItem("test-foo"));
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.combo).selectItem((String[]) null));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).selectItems("test-foo"));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).deselectItems("test-foo"));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.combo).deselectAll());
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.combo).selectItemContaining("fo"));
         Assertions.assertThrows(IllegalStateException.class,
@@ -117,12 +138,27 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         Assertions.assertIterableEquals(Set.of(view.items.get(0)),
                 test(view.combo).getSelected());
 
+        test(view.combo).selectItem("test-bar");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                test(view.combo).getSelected(),
+                "selectItem should replace the selection");
+
+        test(view.combo).selectItem("test-foo", "test-baz");
+
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected(),
+                "Unmatched labels should be ignored when another one matches");
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItem("test-baz"));
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected());
+
         test(view.combo).selectItem("test-foo", "test-bar");
 
-        Assertions.assertTrue(
-                test(view.combo).getSelected().contains(view.items.get(0)));
-        Assertions.assertTrue(
-                test(view.combo).getSelected().contains(view.items.get(1)));
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected());
 
         test(view.combo).selectItem(null);
 
@@ -131,16 +167,126 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
     }
 
     @Test
-    void selectItem_valueChangesLookLikeUserInteraction() {
+    void selectItems_addsToSelection() {
+        test(view.combo).selectItems("test-foo");
+
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected());
+
+        test(view.combo).selectItems("test-bar");
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected());
+
+        test(view.combo).selectItems("test-foo");
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected(),
+                "Selecting an already selected item should keep it selected");
+    }
+
+    @Test
+    void deselectItems_removesOnlyGivenItems() {
+        view.combo.setValue(Set.copyOf(view.items));
+
+        test(view.combo).setFilter("bar");
+        test(view.combo).deselectItems("test-foo");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                test(view.combo).getSelected(),
+                "An item hidden by the filter should still be deselectable");
+    }
+
+    @Test
+    void selectItemsAndDeselectItems_multipleLabels_actOnEveryItem() {
+        test(view.combo).selectItems("test-foo", "test-bar");
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected());
+
+        test(view.combo).deselectItems(List.of("test-foo", "test-bar"));
+
+        Assertions.assertTrue(test(view.combo).getSelected().isEmpty());
+
+        test(view.combo).selectItems(List.of("test-foo", "test-bar"));
+
+        Assertions.assertEquals(Set.copyOf(view.items),
+                test(view.combo).getSelected());
+
+        test(view.combo).deselectItems("test-foo", "test-bar");
+
+        Assertions.assertTrue(test(view.combo).getSelected().isEmpty());
+    }
+
+    @Test
+    void selectItemsAndDeselectItems_noLabels_leaveSelectionUnchanged() {
+        view.combo.setValue(Set.of(view.items.get(0)));
+        AtomicInteger events = new AtomicInteger();
+        view.combo.addValueChangeListener(e -> events.incrementAndGet());
+
+        test(view.combo).selectItems();
+        test(view.combo).deselectItems();
+        test(view.combo).selectItems(List.of());
+        test(view.combo).deselectItems(List.of());
+
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected());
+        Assertions.assertEquals(0, events.get());
+    }
+
+    @Test
+    void deselectAll_emptiesSelectionWithoutClearButton() {
+        view.combo.setValue(Set.copyOf(view.items));
+        view.combo.setClearButtonVisible(false);
+
+        test(view.combo).deselectAll();
+
+        Assertions.assertTrue(test(view.combo).getSelected().isEmpty());
+    }
+
+    @Test
+    void selectItemsAndDeselectItems_unmatchedLabel_throws() {
+        view.combo.setValue(Set.of(view.items.get(0)));
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItems("test-bar", "test-baz"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).deselectItems("test-foo", "test-baz"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItems((String[]) null));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).deselectItems((String[]) null));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItems((List<String>) null));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).deselectItems((List<String>) null));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).deselectItems("test-bar"),
+                "An item that is not selected cannot be deselected");
+        test(view.combo).setFilter("bar");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> test(view.combo).selectItems("test-foo"),
+                "An item hidden by the filter cannot be selected");
+
+        Assertions.assertEquals(Set.of(view.items.get(0)),
+                test(view.combo).getSelected(),
+                "A failed call should leave the selection unchanged");
+    }
+
+    @Test
+    void selectionChangesLookLikeUserInteraction() {
         List<Boolean> fromClient = new ArrayList<>();
         view.combo.addValueChangeListener(
                 ev -> fromClient.add(ev.isFromClient()));
 
         test(view.combo).selectItem("test-foo");
-        test(view.combo).selectItem("test-bar");
+        test(view.combo).selectItems("test-bar");
+        test(view.combo).deselectItems("test-foo");
+        test(view.combo).deselectAll();
+        test(view.combo).selectItem("test-foo");
         test(view.combo).selectItem(null);
 
-        Assertions.assertEquals(3, fromClient.size(),
+        Assertions.assertEquals(6, fromClient.size(),
                 "Every interaction should fire a value change event");
         Assertions.assertFalse(fromClient.contains(false),
                 "Tester driven value changes should report isFromClient() == true");
@@ -154,6 +300,87 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
                 view.combo.getSelectedItems());
         Assertions.assertTrue(view.combo.isSelected(view.items.get(1)));
         Assertions.assertFalse(view.combo.isSelected(view.items.get(0)));
+    }
+
+    @Test
+    void selectItems_selectionModelStaysInSyncWithValue() {
+        test(view.combo).selectItems("test-bar");
+
+        Assertions.assertEquals(Set.of(view.items.get(1)),
+                view.combo.getSelectedItems());
+        Assertions.assertTrue(view.combo.isSelected(view.items.get(1)));
+        Assertions.assertFalse(view.combo.isSelected(view.items.get(0)));
+    }
+
+    // Each action selects foo and bar
+    static Stream<Arguments> selectFooAndBar() {
+        return Stream.of(
+                Arguments.of("selectItems",
+                        (SelectAction) tester -> tester.selectItems("test-foo",
+                                "test-bar")),
+                Arguments.of("selectItemsContaining",
+                        (SelectAction) tester -> tester
+                                .selectItemsContaining("foo", "bar")),
+                Arguments.of("selectItemContaining", (SelectAction) tester -> {
+                    tester.selectItemContaining("foo");
+                    tester.selectItemContaining("bar");
+                }));
+    }
+
+    interface SelectAction extends
+            Consumer<MultiSelectComboBoxTester<MultiSelectComboBox<Name>, Name>> {
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("selectFooAndBar")
+    void select_alreadySelectedItemFetchedAgain_notDuplicated(String method,
+            SelectAction select) {
+        // Each fetch returns new instances and Name has no equals, so only the
+        // data provider id tells that an item is already selected
+        view.combo.setItems(new CallbackDataProvider<Name, String>(
+                MultiSelectComboBoxTesterTest::fetchNewInstances,
+                query -> (int) fetchNewInstances(query).count(),
+                Name::getName));
+        assertReselectingKeepsValue(select);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("selectFooAndBar")
+    void select_alreadySelectedItemFetchedAgain_identifiedByDataView(
+            String method, SelectAction select) {
+        view.combo.setItems(MultiSelectComboBoxTesterTest::fetchNewInstances);
+        view.combo.getLazyDataView().setIdentifierProvider(Name::getName);
+        assertReselectingKeepsValue(select);
+    }
+
+    private static Stream<Name> fetchNewInstances(Query<Name, String> query) {
+        String filter = query.getFilter().orElse("");
+        return Stream.of("foo", "bar").filter(name -> name.contains(filter))
+                .map(Name::new).skip(query.getOffset()).limit(query.getLimit());
+    }
+
+    private void assertReselectingKeepsValue(SelectAction select) {
+        test(view.combo).selectItems("test-foo");
+        AtomicInteger valueChanges = new AtomicInteger();
+        view.combo.addValueChangeListener(e -> valueChanges.incrementAndGet());
+
+        select.accept(test(view.combo));
+
+        Assertions.assertEquals(List.of("foo", "bar"),
+                view.combo.getValue().stream().map(Name::getName).toList());
+        Assertions.assertEquals(view.combo.getSelectedItems(),
+                view.combo.getValue());
+
+        // Repeated, so that the second call writes the same item keys again
+        select.accept(test(view.combo));
+        select.accept(test(view.combo));
+
+        Assertions.assertEquals(List.of("foo", "bar"),
+                view.combo.getValue().stream().map(Name::getName).toList());
+        Assertions.assertEquals(view.combo.getSelectedItems(),
+                view.combo.getValue());
+        Assertions.assertEquals(1, valueChanges.get(),
+                "Selecting already selected items should not change the value");
     }
 
     @Test
@@ -356,8 +583,6 @@ public class MultiSelectComboBoxTesterTest extends BrowserlessTest
         Assertions.assertEquals(Set.of(view.items.get(0)),
                 test(view.combo).getSelected());
     }
-
-    // As with ComboBox, emptying without a clear button is selectItem(null).
 
     @Override
     public HasValue<?, ?> fieldUnderTest() {
