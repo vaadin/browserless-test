@@ -93,27 +93,25 @@ handling in the [README](../README.md)), and fires nothing the browser would not
 ## Parts of a component
 
 `ensureComponentIsUsable()` checks the component a tester wraps. A gesture
-aimed at a *part* of it — an item, a row, a tab, a menu item, a column — also
-has to be one the user can aim at in the browser, and it has to have the
-effect the test asked for. A tester action never silently does nothing: a
-test describes the gesture it expects to work, so when it cannot, the tester
-throws.
+aimed at a *part* of it — an item, a row, a tab, a menu item, a column header —
+is refused only when the user could not perform it at all:
 
-- When the part exists but its current state keeps the user from aiming at it
+- When the part exists but its current state keeps the user from reaching it
   — it is hidden, disabled or turned off by an item enabled provider — throw
   `IllegalStateException` with a message naming the part and the reason, the
   same way `notUsableReasons` does for the component (as the radio button and
   check box group testers do for a disabled item).
-- When the argument does not name a part the user could act on at all — no
-  item with that label, a column that is not sortable — throw
-  `IllegalArgumentException` naming the argument, as the existing testers do.
-  An index out of range follows the neighbouring methods of the tester, which
-  mostly let `IndexOutOfBoundsException` through.
-- When the user can aim at the part but the component would ignore the
-  gesture — a click on a row that a selectable provider excludes, for
-  instance — throw `IllegalStateException` naming the part and the reason
-  rather than returning without effect. A browser shows the user that nothing
-  happened; a test only learns it from the exception.
+- When the argument does not name a part at all — no item with that label, no
+  column with that key — throw `IllegalArgumentException` naming the
+  argument. An index out of range follows the neighbouring methods of the
+  tester, which mostly let `IndexOutOfBoundsException` through.
+
+When the user *can* perform the gesture, perform it — fire the same events the
+browser would — and let the component and the application decide what it
+does. Do not refuse a gesture because the tester predicts it will have no
+effect: clicking the header of a column that is not sortable does not sort,
+but the application may have a click listener on that header cell, and a test
+of that listener is perfectly reasonable. The test asserts the outcome.
 
 Indexes count only what the user sees, so a tab index skips hidden tabs.
 

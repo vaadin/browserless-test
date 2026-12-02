@@ -54,12 +54,12 @@ number, in the same order. Do not compose a gesture from several server-side
 calls that each fire their own programmatic event.
 
 A gesture aimed at a part of a component — an item, a row, a tab, a menu
-item, a column — mirrors the browser. When the part exists but is hidden or
-disabled, throw `IllegalStateException` naming the part. When the argument
-names no part the user could act on (no such item, a column that is not
-sortable), throw `IllegalArgumentException`. When the component would ignore
-the gesture (a row a selectable provider excludes), throw
-`IllegalStateException` too — a tester action never silently does nothing.
+item, a column header — is refused only when the user could not perform it.
+When the part exists but is hidden or disabled, throw `IllegalStateException`
+naming the part. When the argument names no part at all (no such item or
+column), throw `IllegalArgumentException`. Otherwise perform the gesture and
+let the component and the application react; do not refuse it because the
+tester predicts it will have no effect.
 
 A public tester method is a user action. Setup only the application can do,
 such as opening an overlay, stays in the test, calling the component's API.

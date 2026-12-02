@@ -80,9 +80,8 @@ unconditional emptying as `selectItem(null)` / `deselectAll()` rather than
   with `isFromClient() == true`. Checking only the last event misses an extra
   programmatic event fired before it.
 - For a gesture aimed at a part of the component — an item, a row, a tab —
-  also assert that it throws when the user cannot aim at that part or when
-  the component would ignore the gesture, and that no event reached the
-  application. See [Parts of a component](testers.md#parts-of-a-component).
+  also assert that it throws when the user cannot reach that part, and that
+  no event reached the application. See [Parts of a component](testers.md#parts-of-a-component).
 - Add to the existing test class for the component under change rather than
   creating a near-duplicate class. New view fixtures go next to the test that
   needs them.
