@@ -66,9 +66,10 @@ class TextTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void getText_disabledParent_returnsText() {
+    void disabledParent_textReadableButNotUsable() {
         view.setEnabled(false);
         Assertions.assertEquals("Hello", test(view.text).getText());
+        Assertions.assertFalse(test(view.text).isUsable());
     }
 
     @Test

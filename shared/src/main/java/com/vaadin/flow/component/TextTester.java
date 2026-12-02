@@ -21,10 +21,12 @@ import com.vaadin.browserless.Tests;
 /**
  * Tester for Text components.
  * <p>
- * {@link Text} renders as a text node rather than an HTML element, so it has no
- * visibility or enabled state of its own ({@link Text#isVisible()} throws, and
- * a text node cannot be disabled). It is visible to the user when it is
- * attached and its parent subtree is visible.
+ * {@link Text} renders as a text node rather than an HTML element, so it can't
+ * be hidden or disabled on its own ({@link Text#setVisible(boolean)} throws).
+ * It takes both states from its parents: it is visible to the user when it is
+ * attached and its parent subtree is visible, and, like any component, it is
+ * usable only when it is also enabled (not inside a disabled container) and not
+ * behind a modal component.
  *
  * @param <T>
  *            component type
