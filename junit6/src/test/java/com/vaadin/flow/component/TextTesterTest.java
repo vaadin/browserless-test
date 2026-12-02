@@ -50,6 +50,15 @@ class TextTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void getText_blankText_returnsText() {
+        view.text.setText("");
+        Assertions.assertEquals("", test(view.text).getText());
+
+        view.text.setText(" ");
+        Assertions.assertEquals(" ", test(view.text).getText());
+    }
+
+    @Test
     void getText_notUsable_throws() {
         // Text is a text node and has no visibility of its own; hiding the
         // parent subtree makes it not usable.
