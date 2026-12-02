@@ -157,6 +157,26 @@ public class ComponentTesterTest extends BrowserlessTest {
     }
 
     @Test
+    public void hiddenOrDetachedComponent_ensureVisibleExplainsWhy() {
+        Span hidden = new Span();
+        home.add(hidden);
+        hidden.setVisible(false);
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                test(hidden)::ensureVisible);
+        assertTrue(
+                ex.getMessage()
+                        .endsWith(" is not visible because it is not visible."),
+                ex.getMessage());
+
+        ex = assertThrows(IllegalStateException.class,
+                test(new Span())::ensureVisible);
+        assertTrue(
+                ex.getMessage().endsWith(
+                        " is not visible because it is not attached."),
+                ex.getMessage());
+    }
+
+    @Test
     public void nonAttachedComponent_isNotInteractable() {
         Span span = new Span();
 
