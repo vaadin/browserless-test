@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 
@@ -71,6 +72,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
     /**
      * Simulates a click on the item that matches the given label, navigating to
      * its path.
+     * <p>
+     * An item whose path is an absolute URL, such as
+     * {@code https://example.com/path}, navigates outside the router, recorded
+     * as an external navigation.
      *
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
@@ -88,6 +93,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
     /**
      * Simulates a click on the item at the given position in the trail,
      * navigating to its path.
+     * <p>
+     * An item whose path is an absolute URL, such as
+     * {@code https://example.com/path}, navigates outside the router, recorded
+     * as an external navigation.
      *
      * @param index
      *            the zero-based position of the item in the trail
@@ -114,7 +123,12 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
-        UI.getCurrent().navigate(path);
+        if (Utils.isAbsoluteUrl(path)) {
+            // The browser follows an absolute URL itself, leaving the router
+            UI.getCurrent().getPage().setLocation(path);
+        } else {
+            UI.getCurrent().navigate(path);
+        }
     }
 
     private BreadcrumbsItem findItemByText(String text) {

@@ -16,6 +16,8 @@
 package com.vaadin.browserless.internal;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,5 +46,14 @@ class UtilsTest {
     void trim_nonBreakingSpace_isRemoved() {
         assertEquals("a b", Utils.trim(NBSP + " a b\t" + NBSP));
         assertEquals("", Utils.trim(NBSP));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "https://vaadin.com/docs, true", "//vaadin.com/docs, true",
+            "mailto:info@vaadin.com, true", "docs, false", "/docs, false",
+            "docs?next=https://vaadin.com, false", "docs/a:b, false" })
+    void isAbsoluteUrl_detectsSchemeAndProtocolRelativeUrls(String url,
+            boolean expected) {
+        assertEquals(expected, Utils.isAbsoluteUrl(url));
     }
 }
