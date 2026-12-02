@@ -195,7 +195,9 @@ public final class Utils {
      * stay in the application. A link to another origin, such as
      * {@code https://example.com/view} or {@code //example.com/view}, a link
      * with another scheme, such as {@code mailto:...}, and a link outside the
-     * context path leave it.
+     * context path leave it. A link that is not a valid URI is returned as is
+     * if it is relative, and leaves the application if it has a scheme or
+     * starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.

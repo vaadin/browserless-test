@@ -244,6 +244,18 @@ class SideNavTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void clickItem_absoluteUrlOfApplication_navigatesThroughRouter() {
+        SideNavItem item = new SideNavItem("Docs");
+        item.setUnsafePath("http://localhost:8080/sidenav-target/docs");
+        view.sideNav.addItem(item);
+
+        sideNav_.clickItem("Docs");
+
+        assertNavigatedToTargetViewWithParam("docs");
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @Test
     void clickItem_targetSelf_navigatesThroughRouter() {
         view.sideNav.getItems().get(0).setTarget("_self");
 

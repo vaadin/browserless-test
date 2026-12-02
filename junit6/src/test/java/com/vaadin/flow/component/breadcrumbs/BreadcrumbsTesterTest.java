@@ -74,6 +74,18 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void clickItem_absoluteUrlOfApplication_navigatesThroughRouter() {
+        view.breadcrumbs.add(new BreadcrumbsItem("Target",
+                "http://localhost:8080/breadcrumbs-target"));
+
+        test(view.breadcrumbs).clickItem("Target");
+
+        Assertions.assertEquals("breadcrumbs-target", currentPath());
+        Assertions.assertNull(((MockPage) UI.getCurrent().getPage())
+                .getLastExternalNavigationURL());
+    }
+
+    @Test
     void getItemPaths_returnsResolvedHrefs() {
         Assertions.assertEquals(
                 Arrays.asList("breadcrumbs-target", "breadcrumbs-target", null),

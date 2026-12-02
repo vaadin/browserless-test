@@ -101,14 +101,13 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
         final Field href = getField(Anchor.class, "href");
         try {
             if (href.get(getComponent()) instanceof String) {
-                URI location = URI.create(Utils.toApplicationLocation(getHref())
-                        .orElseThrow(() -> new IllegalStateException(
-                                "Anchor leaves the application: "
-                                        + getHref())));
-                if (RouteConfiguration.forSessionScope()
-                        .getRoute(location.getPath()).isPresent()) {
-                    UI.getCurrent().navigate(location.getPath(),
-                            QueryParameters.fromString(location.getQuery()));
+                if (Utils.toApplicationLocation(getHref()).isEmpty()) {
+                    throw new IllegalStateException(
+                            "Anchor leaves the application: " + getHref());
+                }
+                if (RouteConfiguration.forSessionScope().getRoute(getPath())
+                        .isPresent()) {
+                    UI.getCurrent().navigate(getPath(), getQueryParameters());
                     return UI.getCurrent().getInternals()
                             .getActiveRouterTargetsChain().get(0);
                 } else {
