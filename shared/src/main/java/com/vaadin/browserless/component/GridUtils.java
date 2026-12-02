@@ -515,7 +515,8 @@ public final class GridUtils {
     /**
      * Simulates a user selecting given item in given grid. In single selection
      * mode the item replaces the previously selected one, with a single
-     * selection event, as in the browser.
+     * selection event, as in the browser. An item that is not selectable is
+     * ignored, keeping the old selection.
      *
      * @param <T>
      *            the item type
