@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 import com.vaadin.browserless.component.GridUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.accordion.Accordion;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.contextmenu.ContextMenuBase;
@@ -126,6 +127,13 @@ public class FlowComponentsSupport implements ComponentSupport {
                 || component instanceof LoginOverlay
                 || component instanceof ContextMenuBase<?, ?, ?>
                 || component instanceof Notification;
+    }
+
+    @Override
+    public void applyResponse(Component component) {
+        if (component instanceof Accordion accordion) {
+            AccordionSupport.applyResponse(accordion);
+        }
     }
 
     @Override
