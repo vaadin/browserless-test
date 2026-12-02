@@ -19,7 +19,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
-import com.vaadin.browserless.internal.Locator;
 import com.vaadin.flow.component.Component;
 
 /**
@@ -129,10 +128,11 @@ public class MasterDetailLayoutTester<T extends MasterDetailLayout>
      * Simulates the user clicking the backdrop that covers the master area
      * while the detail is shown as an overlay. This fires a
      * {@link MasterDetailLayout.BackdropClickEvent} as coming from the client.
-     * Like any click on something that cannot take focus, it blurs the
-     * component that had focus, unless that component can no longer be blurred
-     * because it is disabled, hidden or behind a modal. The layout itself does
-     * not close the detail; that is up to the application's listener.
+     * The backdrop is part of the layout, so this is a regular {@link #click()}
+     * on the layout: it moves focus like any click on something that cannot
+     * take focus, blurring the component that had focus, and fires a click
+     * event on the layout. The layout itself does not close the detail; that is
+     * up to the application's listener.
      * <p>
      * Whether the detail is shown as an overlay depends on the space available
      * in the browser, which is not known on the server. This method therefore
@@ -147,30 +147,9 @@ public class MasterDetailLayoutTester<T extends MasterDetailLayout>
     public void clickBackdrop() {
         ensureComponentIsUsable();
         ensureDetailShown("click the backdrop");
-        // The backdrop cannot take focus, so the click blurs whatever was
-        // focused, typically a field in the detail
-        blurFocusedComponent();
+        click();
         fireDomEvent("backdrop-click");
         roundTrip();
-    }
-
-    private void blurFocusedComponent() {
-        getComponent().getUI().ifPresent(ui -> {
-            for (Component component : Locator._walkAll(ui)) {
-                ComponentTester<Component> tester = new ComponentTester<>(
-                        component);
-                if (tester.isFocused()) {
-                    // blur() refuses a disabled, hidden or inert component,
-                    // which can still be tracked as focused. Unlike
-                    // tester.isUsable(), this check accepts a read-only
-                    // field, which is blurred like any other field
-                    if (isUsable(component)) {
-                        tester.blur();
-                    }
-                    return;
-                }
-            }
-        });
     }
 
     private void ensureDetailShown(String action) {

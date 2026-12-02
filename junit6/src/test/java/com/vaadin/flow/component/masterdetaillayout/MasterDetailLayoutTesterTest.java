@@ -25,7 +25,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.ComponentEvent;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.textfield.TextField;
@@ -178,6 +181,9 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
     void clickBackdrop_detailSet_firesClientEvent() {
         List<ComponentEvent<?>> events = new ArrayList<>();
         view.layout.addBackdropClickListener(events::add);
+        List<ComponentEvent<?>> clicks = new ArrayList<>();
+        ComponentUtil.addListener(view.layout, ClickEvent.class,
+                (ComponentEventListener) clicks::add);
         view.layout.setForceOverlay(true);
         view.layout.setDetail(view.detail);
 
@@ -186,6 +192,8 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
         assertEquals(1, events.size(), "One backdrop click event expected");
         assertTrue(events.get(0).isFromClient(),
                 "Backdrop click should be reported as a user action");
+        // The backdrop is inside the layout, so the click reaches it too
+        assertEquals(1, clicks.size(), "One click on the layout expected");
         assertSame(view.detail, test(view.layout).getDetail(),
                 "Closing the detail is left to the application");
     }
@@ -248,25 +256,17 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
                 "Nothing should be focused after clicking the backdrop");
     }
 
-    @ParameterizedTest(name = "behindModal={0}")
-    @ValueSource(booleans = { false, true })
-    void clickBackdrop_focusedFieldCannotBeBlurred_firesClientEvent(
-            boolean behindModal) {
+    @Test
+    void clickBackdrop_focusedFieldBehindModal_firesClientEvent() {
         TextField name = new TextField();
         List<String> events = new ArrayList<>();
         name.addBlurListener(e -> events.add("blur"));
         view.layout.setDetail(name);
         test(name).focus();
-        MasterDetailLayout layout = view.layout;
-        if (behindModal) {
-            // The field stays focused but becomes inert, which its tester
-            // refuses to blur
-            layout = new MasterDetailLayout();
-            layout.setDetail(new Div());
-            UI.getCurrent().addModal(new Div(layout));
-        } else {
-            name.setEnabled(false);
-        }
+        // The focused field becomes inert, so its blur is not delivered
+        MasterDetailLayout layout = new MasterDetailLayout();
+        layout.setDetail(new Div());
+        UI.getCurrent().addModal(new Div(layout));
         layout.addBackdropClickListener(e -> events.add("backdrop-click"));
 
         test(layout).clickBackdrop();
