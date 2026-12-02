@@ -373,6 +373,21 @@ class AccordionTesterTest extends BrowserlessTest {
                 "The first panel is already open");
     }
 
+    @Test
+    void accordionAddedInTest_openDetailsViaAccordionTester_firstPanelOpensThenCloses() {
+        final AccordionPanel first = addAccordionInTest();
+        final Accordion accordion = (Accordion) first.getParent().orElseThrow();
+        final List<Details.OpenedChangeEvent> events = new ArrayList<>();
+        first.addOpenedChangeListener(events::add);
+
+        test(accordion).openDetails("Second");
+
+        Assertions.assertEquals(List.of(true, false),
+                events.stream().map(Details.OpenedChangeEvent::isOpened)
+                        .toList(),
+                "The browser shows the first panel open before the user opens another one");
+    }
+
     /**
      * Adds a new accordion to the view without a response in between, and
      * returns its first panel.
