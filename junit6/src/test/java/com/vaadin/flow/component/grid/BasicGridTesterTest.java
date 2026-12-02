@@ -138,6 +138,20 @@ class BasicGridTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void basicGrid_clickRow_itemNotSelectable_notSelected() {
+        view.basicGrid
+                .setItemSelectableProvider(person -> person != view.person1);
+        List<SelectionEvent<Grid<Person>, Person>> events = new ArrayList<>();
+        view.basicGrid.addSelectionListener(events::add);
+
+        test(view.basicGrid).clickRow(0);
+        Assertions.assertTrue(test(view.basicGrid).getSelected().isEmpty(),
+                "Clicking a row that is not selectable should not select it");
+        Assertions.assertTrue(events.isEmpty(),
+                "No selection event should fire for a row that is not selectable");
+    }
+
+    @Test
     void basicGrid_headerContent() {
         Assertions.assertEquals("First Name", test(view.basicGrid)
                 .getColumn(BasicGridView.FIRST_NAME_KEY).getHeaderText());
