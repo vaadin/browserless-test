@@ -113,6 +113,11 @@ effect: clicking the header of a column that is not sortable does not sort,
 but the application may have a click listener on that header cell, and a test
 of that listener is perfectly reasonable. The test asserts the outcome.
 
+A method named after a *result* rather than a gesture may refuse when that
+result is impossible: `sortByColumn(…)` clicks the header until the requested
+direction is reached, so on a column that is not sortable it would otherwise
+click forever or return without the result its name promises.
+
 Indexes count only what the user sees, so a tab index skips hidden tabs.
 
 ## Only user actions are public
