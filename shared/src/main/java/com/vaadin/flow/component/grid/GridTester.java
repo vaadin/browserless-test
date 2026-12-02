@@ -359,7 +359,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *             when the target column of the cell is not a component
      *             renderer
      * @throws IllegalStateException
-     *             when the grid renders no component for the cell
+     *             if the component is not visible to the user, or when the grid
+     *             renders no component for the cell
      */
     public Component getCellComponent(int row, int column) {
         ensureVisible();
@@ -428,6 +429,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             when the target column of the cell is not a component
      *             renderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      * @since 25.3
      */
     public Component renderCellComponent(int row, int column) {
@@ -460,6 +463,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             when column for property doesn't exist or the target column
      *             of the cell is not a component renderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      * @since 25.3
      */
     public Component renderCellComponent(int row, String columnName) {

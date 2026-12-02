@@ -41,6 +41,8 @@ public class UnorderedListTester extends HtmlClickContainer<UnorderedList> {
      * Get all ListItems for unordered list.
      *
      * @return list of items
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public List<ListItem> getItems() {
         ensureVisible();
@@ -52,6 +54,8 @@ public class UnorderedListTester extends HtmlClickContainer<UnorderedList> {
      * Get all ListItems for unordered list already wrapped for testing.
      *
      * @return list of pre-wrapped items
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public List<ListItemTester> getWrappedItems() {
         ensureVisible();
