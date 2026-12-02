@@ -63,9 +63,6 @@ excludes), ignore it the same way.
 
 A public tester method is a user action. Setup only the application can do,
 such as opening an overlay, stays in the test, calling the component's API.
-Existing testers that do not follow this yet are tracked in
-[#424](https://github.com/vaadin/browserless-test/issues/424) and are not a
-pattern to copy.
 
 Call `ensureComponentIsUsable()` first in every tester method that changes
 state. A value change that claims to come from the client is silently dropped

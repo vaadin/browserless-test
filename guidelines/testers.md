@@ -122,14 +122,6 @@ component's own API, not on the tester. A tester method that wraps a
 programmatic call reads as a user action in a test and hides that the event
 reported `isFromClient() == false`.
 
-Some existing testers predate these rules — tab switching, grid sorting and
-single selection still fire programmatic events, and a few testers expose an
-open method for overlays the user cannot open. They are tracked in
-[#424](https://github.com/vaadin/browserless-test/issues/424); do not copy
-them as the neighbouring pattern. Removing a public tester method changes the
-locator API too, so it follows the Public API rules in
-[CONVENTIONS.md](../CONVENTIONS.md) rather than being dropped as a cleanup.
-
 ## Usability
 
 `ensureComponentIsUsable()` throws `IllegalStateException` when the component
