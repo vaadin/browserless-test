@@ -86,6 +86,10 @@ public class NotificationTester<T extends Notification>
         getComponent().close();
     }
 
+    // The parent chain counts even though the overlay renders outside it:
+    // Flow stops syncing a component inside a hidden parent, so the browser
+    // never shows one opened there and gets no further updates for one that
+    // was already open. DialogTester applies the same rule.
     @Override
     public boolean isUsable() {
         T component = getComponent();
