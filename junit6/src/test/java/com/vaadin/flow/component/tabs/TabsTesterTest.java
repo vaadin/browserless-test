@@ -101,6 +101,19 @@ class TabsTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void select_storesSelectedIndexLikeTheBrowser() {
+        tabs_.select("Payment");
+        List<Object> changes = new ArrayList<>();
+        view.tabs.getElement().addPropertyChangeListener("selected",
+                ev -> changes.add(ev.getValue()));
+
+        view.tabs.setSelectedIndex(1);
+
+        Assertions.assertEquals(List.of(), changes,
+                "Setting the index the user already selected should not change the property");
+    }
+
+    @Test
     void select_byIndex_selectsTab() {
         AtomicReference<Tab> selectedTab = new AtomicReference<>();
         view.tabs.addSelectedChangeListener(

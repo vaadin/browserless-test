@@ -248,7 +248,7 @@ public class TabsTester<T extends Tabs> extends ComponentTester<T> {
      *            the tab to select, not {@code null}
      */
     void selectAsUser(Tab tab) {
-        setPropertyAsUser("selected", getComponent().getIndexOf(tab));
+        setPropertyAsUser("selected", (double) getComponent().getIndexOf(tab));
     }
 
 }
