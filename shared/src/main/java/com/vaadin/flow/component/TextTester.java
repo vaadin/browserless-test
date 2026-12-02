@@ -23,9 +23,8 @@ import com.vaadin.browserless.Tests;
  * <p>
  * {@link Text} renders as a text node rather than an HTML element, so it has no
  * visibility or enabled state of its own ({@link Text#isVisible()} throws, and
- * a text node cannot be disabled). Usability is therefore derived from the
- * component being attached and from the effective visibility of its parent
- * subtree.
+ * a text node cannot be disabled). It is visible to the user when it is
+ * attached and its parent subtree is visible.
  *
  * @param <T>
  *            component type
@@ -46,13 +45,17 @@ public class TextTester<T extends Text> extends ComponentTester<T> {
 
     /**
      * Gets the text of the component.
+     * <p>
+     * Like the other text readers, this only requires the text to be on screen,
+     * so it also works inside a disabled container or behind a modal component.
      *
      * @return the text, never {@code null}
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not attached, or one of its parents is
+     *             not visible
      */
     public String getText() {
-        ensureComponentIsUsable();
+        ensureVisible();
         return getComponent().getText();
     }
 
