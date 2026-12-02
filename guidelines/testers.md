@@ -97,10 +97,15 @@ aimed at a *part* of it — an item, a row, a tab, a menu item, a column — als
 has to be one the user can aim at in the browser. Mirror what the browser
 does:
 
-- When the user has no way to aim at the part at all — it is hidden, disabled,
-  turned off by an item enabled provider, or a column that is not sortable —
-  throw `IllegalStateException` with a message naming the part and the reason,
-  the same way `notUsableReasons` does for the component.
+- When the part exists but its current state keeps the user from aiming at it
+  — it is hidden, disabled or turned off by an item enabled provider — throw
+  `IllegalStateException` with a message naming the part and the reason, the
+  same way `notUsableReasons` does for the component (as the radio button and
+  check box group testers do for a disabled item).
+- When the argument does not name a part the user could act on at all — no
+  item with that label, an index past the visible parts, a column that is not
+  sortable — throw `IllegalArgumentException` naming the argument, as the
+  existing testers do.
 - When the user can aim at the part but the component ignores the gesture — a
   click on a row that a selectable provider excludes, for instance — ignore it
   the same way and say so in the Javadoc.
