@@ -246,12 +246,26 @@ class SideNavTesterTest extends BrowserlessTest {
     @Test
     void clickItem_absoluteUrlOfApplication_navigatesThroughRouter() {
         SideNavItem item = new SideNavItem("Docs");
-        item.setUnsafePath("http://localhost:8080/sidenav-target/docs");
+        item.setUnsafePath("http://localhost:8080/sidenav-target/docs#top");
         view.sideNav.addItem(item);
 
         sideNav_.clickItem("Docs");
 
         assertNavigatedToTargetViewWithParam("docs");
+        Assertions.assertEquals("sidenav-target/docs#top", UI.getCurrent()
+                .getActiveViewLocation().getPathWithQueryParameters());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @Test
+    void clickItem_fragmentOnlyPath_keepsCurrentView() {
+        SideNavItem item = new SideNavItem("Section");
+        item.setUnsafePath("#section");
+        view.sideNav.addItem(item);
+
+        sideNav_.clickItem("Section");
+
+        assertNoNavigation();
         Assertions.assertNull(getExternalNavigationURL());
     }
 

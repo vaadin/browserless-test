@@ -57,8 +57,9 @@ class UtilsTest {
             "//localhost:8080/docs, docs", "https://vaadin.com/docs,",
             "//vaadin.com/docs,", "http://localhost:9090/docs,",
             "https://localhost:8080/docs,", "http://localhost/docs,",
-            "mailto:info@vaadin.com,", "'docs?a=b#top', 'docs?a=b'",
-            "'docs?a=b c', 'docs?a=b c'", "'http://localhost:8080/a b'," })
+            "mailto:info@vaadin.com,", "'docs?a=b#top', 'docs?a=b#top'",
+            "'#top', '#top'", "'docs?a=b c', 'docs?a=b c'",
+            "'http://localhost:8080/a b'," })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {
         MockVaadin.setup();
