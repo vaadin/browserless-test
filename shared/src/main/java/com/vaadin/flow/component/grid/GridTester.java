@@ -212,8 +212,11 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * <p>
      * The index is 0 based.
      * <p>
-     * Single select will clear any old selections. Multi select will add to
+     * Single select replaces the old selection. Multi select will add to
      * selection.
+     * <p>
+     * The call is ignored, exactly as the user's click would be, when the item
+     * is not selectable: the old selection is kept.
      *
      * @param row
      *            row to select
