@@ -42,6 +42,12 @@ class TextTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void queryLocatesBlankText() {
+        view.text.setText("");
+        Assertions.assertSame(view.text, find(Text.class).first());
+    }
+
+    @Test
     void getText_returnsText() {
         Assertions.assertEquals("Hello", test(view.text).getText());
 

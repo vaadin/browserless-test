@@ -72,18 +72,18 @@ public final class BasicUtils {
     }
 
     /**
-     * Checks whether the component is visible (usually
-     * {@link Component#isVisible()} but for {@link Text} the text must be
-     * non-empty).
+     * Checks whether the component is visible by itself, ignoring its parents.
+     * This is {@link Component#isVisible()}, except that a text node, such as a
+     * {@link Text}, is always visible: it can't be hidden on its own, only
+     * through its parents.
      *
      * @param component
      *            the component, not null.
      * @return true if the component is visible.
      */
     public static boolean _isVisible(Component component) {
-        if (component instanceof Text text) {
-            // workaround for https://github.com/vaadin/flow/issues/3201
-            return !Utils.isBlank(text.getText());
+        if (component.getElement().isTextNode()) {
+            return true;
         }
         return component.isVisible();
     }

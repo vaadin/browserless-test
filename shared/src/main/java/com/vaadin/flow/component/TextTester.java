@@ -15,11 +15,8 @@
  */
 package com.vaadin.flow.component;
 
-import java.util.function.Consumer;
-
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
-import com.vaadin.browserless.internal.BasicUtils;
 
 /**
  * Tester for Text components.
@@ -57,37 +54,6 @@ public class TextTester<T extends Text> extends ComponentTester<T> {
     public String getText() {
         ensureComponentIsUsable();
         return getComponent().getText();
-    }
-
-    // isUsable/notUsableReasons are overridden because the ComponentTester
-    // defaults use BasicUtils.isEffectivelyVisible, which counts a blank Text
-    // as not visible, so getText() would throw on an empty Text. A text node
-    // can't be hidden by itself, so only its parent subtree's effective
-    // visibility is checked.
-    @Override
-    public boolean isUsable() {
-        T text = getComponent();
-        return text.isAttached() && isParentEffectivelyVisible(text)
-                && !text.getElement().getNode().isInert();
-    }
-
-    @Override
-    protected void notUsableReasons(Consumer<String> collector) {
-        T text = getComponent();
-        if (!text.isAttached()) {
-            collector.accept("not attached");
-        }
-        if (!isParentEffectivelyVisible(text)) {
-            collector.accept("part of a not visible subtree");
-        }
-        if (text.getElement().getNode().isInert()) {
-            collector.accept("behind a modality curtain");
-        }
-    }
-
-    private static boolean isParentEffectivelyVisible(Component component) {
-        return component.getParent().map(BasicUtils::isEffectivelyVisible)
-                .orElse(true);
     }
 
 }
