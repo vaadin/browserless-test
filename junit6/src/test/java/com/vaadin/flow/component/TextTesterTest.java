@@ -67,17 +67,19 @@ class TextTesterTest extends BrowserlessTest {
 
     @Test
     void disabledParent_textReadableButNotUsable() {
+        Assertions.assertTrue(test(view.text).isUsable());
         view.setEnabled(false);
         Assertions.assertEquals("Hello", test(view.text).getText());
         Assertions.assertFalse(test(view.text).isUsable());
     }
 
     @Test
-    void getText_behindModal_returnsText() {
+    void behindModal_textReadableButNotUsable() {
         Div modal = new Div();
         UI.getCurrent().add(modal);
         UI.getCurrent().setChildComponentModal(modal, true);
         Assertions.assertEquals("Hello", test(view.text).getText());
+        Assertions.assertFalse(test(view.text).isUsable());
     }
 
     @Test
