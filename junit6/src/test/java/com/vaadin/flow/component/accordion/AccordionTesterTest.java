@@ -354,15 +354,35 @@ class AccordionTesterTest extends BrowserlessTest {
 
     @Test
     void accordionAddedInTest_detailsTesterSeesFirstPanelOpen() {
+        Assertions.assertTrue(test(addAccordionInTest()).isOpen(),
+                "The browser opens the first panel before the user can act");
+
+        AccordionPanel closed = addAccordionInTest();
+        test(closed).closeDetails();
+        Assertions.assertFalse(closed.isOpened(),
+                "Closing the first panel should close it");
+
+        AccordionPanel toggled = addAccordionInTest();
+        test(toggled).toggleDetails();
+        Assertions.assertFalse(toggled.isOpened(),
+                "Toggling the open first panel should close it");
+
+        AccordionPanel opened = addAccordionInTest();
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(opened).openDetails(),
+                "The first panel is already open");
+    }
+
+    /**
+     * Adds a new accordion to the view without a response in between, and
+     * returns its first panel.
+     */
+    private AccordionPanel addAccordionInTest() {
         final Accordion accordion = new Accordion();
         final AccordionPanel first = accordion.add("First", new Div());
         accordion.add("Second", new Div());
         view.add(accordion);
-
-        Assertions.assertTrue(test(first).isOpen(),
-                "The browser opens the first panel before the user can act");
-        test(first).closeDetails();
-        Assertions.assertTrue(accordion.getOpenedIndex().isEmpty());
+        return first;
     }
 
     @Test
