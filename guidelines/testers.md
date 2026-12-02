@@ -122,6 +122,11 @@ component's own API, not on the tester. A tester method that wraps a
 programmatic call reads as a user action in a test and hides that the event
 reported `isFromClient() == false`.
 
+When the neighbouring code in a tester breaks one of these rules, follow the
+rule, not the neighbour. Removing or renaming a public tester method changes
+the generated locator API too, so it follows the Public API rules in
+[CONVENTIONS.md](../CONVENTIONS.md) rather than being done as a cleanup.
+
 ## Usability
 
 `ensureComponentIsUsable()` throws `IllegalStateException` when the component

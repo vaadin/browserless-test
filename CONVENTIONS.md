@@ -63,6 +63,8 @@ excludes), ignore it the same way.
 
 A public tester method is a user action. Setup only the application can do,
 such as opening an overlay, stays in the test, calling the component's API.
+Where neighbouring tester code breaks these rules, follow the rules; removing
+a public tester method is still a Public API change.
 
 Call `ensureComponentIsUsable()` first in every tester method that changes
 state. A value change that claims to come from the client is silently dropped
