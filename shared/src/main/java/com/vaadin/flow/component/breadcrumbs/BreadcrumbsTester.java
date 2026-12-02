@@ -73,7 +73,7 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item that matches the given label, navigating to
      * its path.
      * <p>
-     * An item whose path is an absolute URL, such as
+     * An item whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
      * as an external navigation.
      *
@@ -94,7 +94,7 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item at the given position in the trail,
      * navigating to its path.
      * <p>
-     * An item whose path is an absolute URL, such as
+     * An item whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
      * as an external navigation.
      *
@@ -123,12 +123,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
-        if (Utils.isAbsoluteUrl(path)) {
-            // The browser follows an absolute URL itself, leaving the router
-            UI.getCurrent().getPage().setLocation(path);
-        } else {
-            UI.getCurrent().navigate(path);
-        }
+        // The browser follows a link that leaves the application itself,
+        // bypassing the router
+        UI ui = UI.getCurrent();
+        Utils.toApplicationLocation(path).ifPresentOrElse(ui::navigate,
+                () -> ui.getPage().setLocation(path));
     }
 
     private BreadcrumbsItem findItemByText(String text) {

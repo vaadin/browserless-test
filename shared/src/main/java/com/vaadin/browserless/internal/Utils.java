@@ -24,8 +24,11 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import com.vaadin.browserless.mocks.MockHttpSession;
@@ -57,7 +60,7 @@ public final class Utils {
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
 
     // A URL with a scheme (https:, mailto:) or a protocol-relative one
-    // (//host/path). Neither resolves against the application's base URL.
+    // (//host/path)
     private static final Pattern ABSOLUTE_URL = Pattern
             .compile("[a-zA-Z][a-zA-Z0-9+.-]*:|//");
 
@@ -183,17 +186,54 @@ public final class Utils {
     }
 
     /**
-     * Checks whether given link is an absolute URL, i.e. one with a scheme such
-     * as {@code https:} or {@code mailto:}, or a protocol-relative one starting
-     * with {@code //}. The browser does not resolve such a link against the
-     * application's base URL, so following it leaves the application.
+     * Resolves given link the way the browser does against the application's
+     * base URL, i.e. the current request's origin and context path, and returns
+     * the location within the application that it points to.
+     * <p>
+     * A relative link such as {@code view?a=b}, a root-relative one such as
+     * {@code /view} and an absolute URL with the application's own origin all
+     * stay in the application. A link to another origin, such as
+     * {@code https://example.com/view} or {@code //example.com/view}, a link
+     * with another scheme, such as {@code mailto:...}, and a link outside the
+     * context path leave it.
      *
      * @param url
-     *            the link to check, not null.
-     * @return true if the link is an absolute URL.
+     *            the link to resolve, not null.
+     * @return the location relative to the application root, with the query
+     *         string but without the fragment, or an empty optional if
+     *         following the link leaves the application.
      */
-    public static boolean isAbsoluteUrl(String url) {
-        return ABSOLUTE_URL.matcher(url).lookingAt();
+    public static Optional<String> toApplicationLocation(String url) {
+        VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
+        URI requestUrl = URI.create(request.getRequestURL().toString());
+        String basePath = request.getContextPath() + "/";
+        URI target;
+        try {
+            target = requestUrl.resolve(basePath).resolve(new URI(url));
+        } catch (URISyntaxException e) {
+            return ABSOLUTE_URL.matcher(url).lookingAt() ? Optional.empty()
+                    : Optional.of(url);
+        }
+        String path = target.getRawPath();
+        if (!requestUrl.getScheme().equalsIgnoreCase(target.getScheme())
+                || target.getHost() == null
+                || !target.getHost().equalsIgnoreCase(requestUrl.getHost())
+                || getPort(target) != getPort(requestUrl) || path == null
+                || !(path + "/").startsWith(basePath)) {
+            return Optional.empty();
+        }
+        String location = path.length() > basePath.length()
+                ? path.substring(basePath.length())
+                : "";
+        return Optional.of(target.getRawQuery() == null ? location
+                : location + "?" + target.getRawQuery());
+    }
+
+    private static int getPort(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     /**

@@ -67,7 +67,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * the item, so its click listeners run. Then, as in the browser, an item
      * without a path is expanded or collapsed, and an item with a path
      * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path is an absolute URL, navigates
+     * router-ignored item, or one whose path leaves the application, navigates
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
@@ -119,7 +119,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * the item, so its click listeners run. Then, as in the browser, an item
      * without a path is expanded or collapsed, and an item with a path
      * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path is an absolute URL, navigates
+     * router-ignored item, or one whose path leaves the application, navigates
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
@@ -278,10 +278,11 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
         UI ui = UI.getCurrent();
         if (target != null && !target.isEmpty() && !"_self".equals(target)) {
             ui.getPage().open(path, target);
-        } else if (routerIgnore || Utils.isAbsoluteUrl(path)) {
+        } else if (routerIgnore) {
             ui.getPage().setLocation(path);
         } else {
-            ui.navigate(path);
+            Utils.toApplicationLocation(path).ifPresentOrElse(ui::navigate,
+                    () -> ui.getPage().setLocation(path));
         }
     }
 

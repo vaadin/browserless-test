@@ -15,6 +15,8 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,11 +51,20 @@ class UtilsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "https://vaadin.com/docs, true", "//vaadin.com/docs, true",
-            "mailto:info@vaadin.com, true", "docs, false", "/docs, false",
-            "docs?next=https://vaadin.com, false", "docs/a:b, false" })
-    void isAbsoluteUrl_detectsSchemeAndProtocolRelativeUrls(String url,
-            boolean expected) {
-        assertEquals(expected, Utils.isAbsoluteUrl(url));
+    @CsvSource({ "docs, docs", "/docs, docs", "'docs?a=b', 'docs?a=b'",
+            "'docs?next=https://vaadin.com', 'docs?next=https://vaadin.com'",
+            "docs/a:b, docs/a:b", "http://localhost:8080/docs, docs",
+            "//localhost:8080/docs, docs", "https://vaadin.com/docs,",
+            "//vaadin.com/docs,", "http://localhost:9090/docs,",
+            "mailto:info@vaadin.com," })
+    void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
+            String expectedLocation) {
+        MockVaadin.setup();
+        try {
+            assertEquals(Optional.ofNullable(expectedLocation),
+                    Utils.toApplicationLocation(url));
+        } finally {
+            MockVaadin.tearDown();
+        }
     }
 }

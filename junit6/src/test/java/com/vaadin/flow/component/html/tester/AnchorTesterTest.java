@@ -67,6 +67,17 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void anchorClick_absoluteUrlOfApplication_navigates() {
+        Anchor anchor = new Anchor("http://localhost:8080/anchor?name=value",
+                "Home");
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        Assertions.assertEquals("name=value", UI.getCurrent()
+                .getActiveViewLocation().getQueryParameters().getQueryString());
+    }
+
+    @Test
     void anchorClick_disabled_throws() {
         Anchor anchor = new Anchor("anchor", "Home");
         anchor.setEnabled(false);

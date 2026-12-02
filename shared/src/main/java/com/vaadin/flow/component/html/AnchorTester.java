@@ -93,22 +93,22 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * @return navigated view
      * @throws IllegalStateException
      *             if the anchor is not usable, if anchor href is not a String
-     *             or not a route, or if it is an absolute URL such as
-     *             {@code https://example.com/path} or {@code mailto:...} that
-     *             leaves the application
+     *             or not a route, or if it leaves the application, such as
+     *             {@code https://example.com/path} or {@code mailto:...}
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
         final Field href = getField(Anchor.class, "href");
         try {
             if (href.get(getComponent()) instanceof String) {
-                if (Utils.isAbsoluteUrl(getHref())) {
-                    throw new IllegalStateException(
-                            "Anchor leaves the application: " + getHref());
-                }
-                if (RouteConfiguration.forSessionScope().getRoute(getPath())
-                        .isPresent()) {
-                    UI.getCurrent().navigate(getPath(), getQueryParameters());
+                URI location = URI.create(Utils.toApplicationLocation(getHref())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Anchor leaves the application: "
+                                        + getHref())));
+                if (RouteConfiguration.forSessionScope()
+                        .getRoute(location.getPath()).isPresent()) {
+                    UI.getCurrent().navigate(location.getPath(),
+                            QueryParameters.fromString(location.getQuery()));
                     return UI.getCurrent().getInternals()
                             .getActiveRouterTargetsChain().get(0);
                 } else {
@@ -133,9 +133,8 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if anchor href is not a String
-     *             or not a route, or if it is an absolute URL such as
-     *             {@code https://example.com/path} or {@code mailto:...} that
-     *             leaves the application
+     *             or not a route, or if it leaves the application, such as
+     *             {@code https://example.com/path} or {@code mailto:...}
      */
     @Override
     public void click() {
