@@ -57,6 +57,7 @@ import java.io.Serializable;
  * use {@link ExecutedJavaScript#capture()} instead.
  *
  * @see ExecutedJavaScript
+ * @since 25.4
  */
 @FunctionalInterface
 public interface JavaScriptHandler extends Serializable {

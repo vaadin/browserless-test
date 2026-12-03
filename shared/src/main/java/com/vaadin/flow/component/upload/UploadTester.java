@@ -389,6 +389,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      *             if there is no file at the position
      * @throws IllegalStateException
      *             if the component is not usable
+     * @since 25.4
      */
     public void removeFile(int index) {
         remove(getFileAt(prepare(), index));
@@ -410,6 +411,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      *             if no such file waits in the file list
      * @throws IllegalStateException
      *             if the component is not usable
+     * @since 25.4
      */
     public void startUpload(String fileName) {
         UploadItem item = prepare().files.stream()
@@ -439,6 +441,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      *             if no such file waits in the file list
      * @throws IllegalStateException
      *             if the component is not usable
+     * @since 25.4
      */
     public void startUpload(File file) {
         startUpload(file.getName());
@@ -461,6 +464,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      *             be uploaded
      * @throws IllegalStateException
      *             if the component is not usable
+     * @since 25.4
      */
     public void startUpload(int index) {
         UploadItem item = getFileAt(prepare(), index);
@@ -488,6 +492,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      * client-side constraints refused never enter the list.
      *
      * @return the files in the upload file list
+     * @since 25.4
      */
     public List<FileStatus> getFiles() {
         // Picks up pending clearFileList() calls
@@ -559,6 +564,7 @@ public class UploadTester<T extends Upload> extends ComponentTester<T> {
      *             if no upload has been simulated on the component, or if no
      *             file of the last upload failed or was rejected
      * @see #getLastUploadStatus()
+     * @since 25.4
      */
     public void ensureUploadFailed() {
         UploadTesterSupport.ensureUploadFailed(getLastUploadStatus(),

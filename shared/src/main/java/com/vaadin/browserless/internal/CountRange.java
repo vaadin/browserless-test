@@ -22,6 +22,8 @@ import java.util.Objects;
  * An inclusive range of component counts a lookup will accept.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class CountRange implements Serializable {
 

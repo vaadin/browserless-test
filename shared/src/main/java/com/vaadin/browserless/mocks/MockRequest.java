@@ -61,6 +61,8 @@ import static com.vaadin.browserless.mocks.MockUtils.putOrRemove;
  * invalidated, and {@link #changeSessionId()} refuses to run without one.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockRequest implements HttpServletRequest {
 
@@ -440,7 +442,6 @@ public class MockRequest implements HttpServletRequest {
      *
      * @param checker
      *            decides whether a principal holds a role
-     * @since 1.1
      * @deprecated use {@link #setUserInRole(BiPredicate)}, which takes the same
      *             argument
      */
@@ -609,7 +610,6 @@ public class MockRequest implements HttpServletRequest {
      * Returns the principal provider, if one has been set.
      *
      * @return the provider, or {@code null} if none has been set
-     * @since 1.1
      */
     public Supplier<Principal> getUserPrincipalProvider() {
         return userPrincipalProvider;
@@ -627,7 +627,6 @@ public class MockRequest implements HttpServletRequest {
      *
      * @param supplier
      *            resolves the principal at call time
-     * @since 1.1
      */
     public void principalProvider(Supplier<Principal> supplier) {
         this.userPrincipalProvider = supplier;
