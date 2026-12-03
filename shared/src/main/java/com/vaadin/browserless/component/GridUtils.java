@@ -340,7 +340,9 @@ public final class GridUtils {
      * @param ctrlKey
      *            whether the control key was pressed
      * @param shiftKey
-     *            whether the shift key was pressed
+     *            whether the shift key was pressed; only reported through the
+     *            {@link ItemClickEvent}, the client item toggle event of a
+     *            multi selection reports {@code false}
      * @param altKey
      *            whether the alt key was pressed
      * @param metaKey

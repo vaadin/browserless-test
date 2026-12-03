@@ -97,12 +97,6 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * select on item click} is turned on. A row that is not selectable is not
      * selected, and in single selection mode a selected row is only deselected
      * when deselection is allowed.
-     * <p>
-     * The tester does not pass the shift key of a click on to the selection: in
-     * multi selection mode,
-     * {@link com.vaadin.flow.component.grid.ClientItemToggleEvent#isShiftKey()}
-     * reports {@code false} even for a shift-click, so range selection that an
-     * application builds on it cannot be tested through this method.
      *
      * @param row
      *            row to click
@@ -130,6 +124,12 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * Click on grid row with given meta keys pressed.
      * <p>
      * The index is 0 based.
+     * <p>
+     * Changes the selection like {@link #clickRow(int)}. The shift key is only
+     * reported through the item click event: in multi selection mode,
+     * {@link com.vaadin.flow.component.grid.ClientItemToggleEvent#isShiftKey()}
+     * stays {@code false} even for a shift-click, so range selection that an
+     * application builds on it cannot be tested through this method.
      *
      * @param row
      *            row to click
@@ -144,6 +144,12 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * Click on grid row with given button and meta keys pressed.
      * <p>
      * The index is 0 based.
+     * <p>
+     * Changes the selection like {@link #clickRow(int)}. The shift key is only
+     * reported through the item click event: in multi selection mode,
+     * {@link com.vaadin.flow.component.grid.ClientItemToggleEvent#isShiftKey()}
+     * stays {@code false} even for a shift-click, so range selection that an
+     * application builds on it cannot be tested through this method.
      *
      * @param row
      *            row to click
