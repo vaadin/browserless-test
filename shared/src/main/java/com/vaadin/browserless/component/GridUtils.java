@@ -364,7 +364,7 @@ public final class GridUtils {
                 grid.deselectAll();
             }
         } else if (grid
-                .getSelectionModel() instanceof AbstractGridMultiSelectionModel<T> multiSelectionModel
+                .getSelectionModel() instanceof GridMultiSelectionModel<T> multiSelectionModel
                 && multiSelectionModel.isSelectOnItemClick()) {
             if (multiSelectionModel.isSelected(item)) {
                 multiSelectionModel.deselectFromClient(item);
