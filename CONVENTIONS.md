@@ -272,5 +272,8 @@ this order, omitting the ones that do not apply:
 - `## API Changes` — the public/protected delta, for a change that has one
 - `## Test summary` — what each test pins down and why it matters
 
-Wrap lines at about 75 characters, and keep the description readable as a
-commit message — that is what it becomes on `main`.
+Keep the description readable as a commit message — that is what it becomes
+on `main`. Write each paragraph and each bullet as one line; do not wrap lines
+by hand. GitHub renders every newline in a description as a line break, so
+wrapped text looks broken on the pull request page, while `git log` and
+terminals wrap long lines on their own.
