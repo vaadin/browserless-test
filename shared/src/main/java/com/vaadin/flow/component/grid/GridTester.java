@@ -362,7 +362,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *             when the target column of the cell is not a component
      *             renderer
      * @throws IllegalStateException
-     *             when the grid renders no component for the cell
+     *             if the component is not visible to the user, or when the grid
+     *             renders no component for the cell
      */
     public Component getCellComponent(int row, int column) {
         ensureVisible();
@@ -397,8 +398,9 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *             when column for property doesn't exist or the target column
      *             of the cell is not a component renderer
      * @throws IllegalStateException
-     *             when the grid renders no component for the cell, which is the
-     *             case for a hidden column
+     *             if the component is not visible to the user, or when the grid
+     *             renders no component for the cell, which is the case for a
+     *             hidden column
      */
     public Component getCellComponent(int row, String columnName) {
         ensureVisible();
@@ -431,6 +433,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             when the target column of the cell is not a component
      *             renderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      * @since 25.3
      */
     public Component renderCellComponent(int row, int column) {
@@ -463,6 +467,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             when column for property doesn't exist or the target column
      *             of the cell is not a component renderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      * @since 25.3
      */
     public Component renderCellComponent(int row, String columnName) {
@@ -572,6 +578,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *             when column for property doesn't exist or the target column
      *             of the cell is not a LitRenderer or when the given type of
      *             the property does not match the actual property type
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public <V> V getLitRendererPropertyValue(int row, String columnName,
             String propertyName, Class<V> propertyClass) {
@@ -597,6 +605,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *             when column for property doesn't exist or the target column
      *             of the cell is not a LitRenderer or when the given type of
      *             the property does not match the actual property type
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public <V> V getLitRendererPropertyValue(int row, int column,
             String propertyName, Class<V> propertyClass) {
@@ -629,6 +639,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *            the name of the LitRenderer function to invoke
      * @param jsonArray
      *            the arguments to pass to the function
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int row, String columnName,
             String functionName, ArrayNode jsonArray) {
@@ -645,6 +657,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *            key/property of column
      * @param functionName
      *            the name of the LitRenderer function to invoke
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int row, String columnName,
             String functionName) {
@@ -664,6 +678,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *            the name of the LitRenderer function to invoke
      * @param jsonArray
      *            the arguments to pass to the function
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int row, int column,
             String functionName, ArrayNode jsonArray) {
@@ -680,6 +696,8 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      *            column to get
      * @param functionName
      *            the name of the LitRenderer function to invoke
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int row, int column,
             String functionName) {
