@@ -83,6 +83,7 @@ class PrettyPrintTreeTest {
     @Test
     void toPrettyString_htmlComponents_dumpTextVisibilityAndSlot() {
         assertEquals("Text[text='foo']", toPrettyString(new Text("foo")));
+        assertEquals("Text[]", toPrettyString(new Text("")));
 
         Div invisible = new Div();
         invisible.setVisible(false);

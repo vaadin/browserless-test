@@ -312,6 +312,7 @@ public class BrowserlessUIContext
      * @param component
      *            the component to attach; must not be {@code null}
      * @return a window with the component attached
+     * @since 25.4
      */
     public static BrowserlessUIContext forComponent(
             BrowserlessConfiguration configuration, Component component) {
@@ -362,6 +363,7 @@ public class BrowserlessUIContext
      * @param componentFactory
      *            supplies the component to attach; must not be {@code null}
      * @return a window with the produced component attached
+     * @since 25.4
      */
     public static BrowserlessUIContext forComponent(
             BrowserlessConfiguration configuration,
@@ -493,6 +495,7 @@ public class BrowserlessUIContext
      * stopped.
      *
      * @return the JavaScript sent to the browser of the UI, not null
+     * @since 25.4
      */
     public ExecutedJavaScript getExecutedJavaScript() {
         activate();

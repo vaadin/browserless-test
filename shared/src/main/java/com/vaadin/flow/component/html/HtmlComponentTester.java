@@ -44,7 +44,8 @@ public class HtmlComponentTester<T extends HtmlComponent>
      *
      * @return title string
      * @throws IllegalStateException
-     *             if not title has been set
+     *             if the component is not visible to the user, or if not title
+     *             has been set
      */
     public String getTitle() {
         ensureVisible();

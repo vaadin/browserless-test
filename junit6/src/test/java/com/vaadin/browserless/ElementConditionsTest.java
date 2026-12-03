@@ -328,14 +328,6 @@ class ElementConditionsTest {
         public TextComponent(String text) {
             super(Element.createText(text));
         }
-
-        @Override
-        public boolean isVisible() {
-            // Workaround to bypass BasicUtils.kt _isVisible method that fails
-            // with UnsupportedOperationException if text node is not of type
-            // Text
-            return true;
-        }
     }
 
     @Tag("span")

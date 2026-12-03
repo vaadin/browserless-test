@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import com.vaadin.browserless.ComponentQuery;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.BasicUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 
@@ -184,11 +185,16 @@ public class PopoverTester extends ComponentTester<Popover> {
         return getComponent().isOpened();
     }
 
+    // The parent chain counts even though the overlay renders outside it:
+    // Flow stops syncing a component inside a hidden parent, so the browser
+    // never shows one opened there and gets no further updates for one that
+    // was already open. DialogTester applies the same rule.
     @Override
     public boolean isUsable() {
         Popover component = getComponent();
-        return component.isVisible() && component.isAttached()
-                && component.isOpened() && component.getElement().isEnabled();
+        return BasicUtils.isEffectivelyVisible(component)
+                && component.isAttached() && component.isOpened()
+                && component.getElement().isEnabled();
     }
 
     private void fireOpenedChangeEvent() {
@@ -209,9 +215,7 @@ public class PopoverTester extends ComponentTester<Popover> {
         if (!component.isAttached()) {
             collector.accept("not attached");
         }
-        if (!component.isVisible()) {
-            collector.accept("not visible");
-        }
+        BasicUtils.collectNotVisibleReasons(component, collector);
         if (!component.isOpened()) {
             collector.accept("not opened");
         }

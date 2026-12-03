@@ -63,6 +63,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * Get the amount of items in the virtual list.
      *
      * @return number of items in the virtual list
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public int size() {
         ensureVisible();
@@ -80,6 +82,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @param index
      *            the zero-based index of the item to get
      * @return virtual list item at index
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public Y getItem(int index) {
         ensureVisible();
@@ -111,6 +115,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @param index
      *            the zero-based index of the item
      * @return the text the item shows to the user
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public String getItemText(int index) {
         ensureVisible();
@@ -159,6 +165,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @return initialized component for the target item
      * @throws IllegalArgumentException
      *             when the VirtualList is not using a ComponentRenderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public Component getItemComponent(int index) {
         ensureVisible();
@@ -197,6 +205,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      *             when the VirtualList is not using a LitRenderer or when the
      *             given type of the property does not match the actual property
      *             type
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public <V> V getLitRendererPropertyValue(int index, String propertyName,
             Class<V> propertyClass) {
@@ -223,6 +233,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @param jsonArray
      *            the arguments to pass to the function
      *
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      * @see #invokeLitRendererFunction(int, String)
      * @throws IllegalArgumentException
      *             when the VirtualList is not using a LitRenderer
@@ -251,6 +263,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * @see #invokeLitRendererFunction(int, String, ArrayNode)
      * @throws IllegalArgumentException
      *             when the VirtualList is not using a LitRenderer
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public void invokeLitRendererFunction(int index, String functionName) {
         invokeLitRendererFunction(index, functionName,

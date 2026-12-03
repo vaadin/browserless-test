@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -42,6 +43,12 @@ class TextTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void queryLocatesBlankText() {
+        view.text.setText("");
+        Assertions.assertSame(view.text, find(Text.class).first());
+    }
+
+    @Test
     void getText_returnsText() {
         Assertions.assertEquals("Hello", test(view.text).getText());
 
@@ -50,9 +57,35 @@ class TextTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void getText_notUsable_throws() {
+    void getText_blankText_returnsText() {
+        view.text.setText("");
+        Assertions.assertEquals("", test(view.text).getText());
+
+        view.text.setText(" ");
+        Assertions.assertEquals(" ", test(view.text).getText());
+    }
+
+    @Test
+    void disabledParent_textReadableButNotUsable() {
+        Assertions.assertTrue(test(view.text).isUsable());
+        view.setEnabled(false);
+        Assertions.assertEquals("Hello", test(view.text).getText());
+        Assertions.assertFalse(test(view.text).isUsable());
+    }
+
+    @Test
+    void behindModal_textReadableButNotUsable() {
+        Div modal = new Div();
+        UI.getCurrent().add(modal);
+        UI.getCurrent().setChildComponentModal(modal, true);
+        Assertions.assertEquals("Hello", test(view.text).getText());
+        Assertions.assertFalse(test(view.text).isUsable());
+    }
+
+    @Test
+    void getText_notVisible_throws() {
         // Text is a text node and has no visibility of its own; hiding the
-        // parent subtree makes it not usable.
+        // parent subtree hides it.
         view.setVisible(false);
         Assertions.assertThrows(IllegalStateException.class,
                 test(view.text)::getText);

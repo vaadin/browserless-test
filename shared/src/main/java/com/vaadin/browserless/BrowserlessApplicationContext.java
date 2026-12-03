@@ -274,6 +274,7 @@ public class BrowserlessApplicationContext implements AutoCloseable {
      *             if {@code configuration} or {@code componentFactory} is
      *             {@code null}
      * @see Builder#withConfiguration(BrowserlessConfiguration)
+     * @since 25.4
      */
     public static BrowserlessApplicationContext forComponent(
             BrowserlessConfiguration configuration,
@@ -985,6 +986,7 @@ public class BrowserlessApplicationContext implements AutoCloseable {
          *             {@code UI.access()}: fix the application code, or
          *             activate that user's window first if the test changes it
          *             directly. If the failure looks wrong, report an issue.
+         * @since 25.4
          */
         @Deprecated(since = "25.4")
         public Builder withSessionLockIsolation(boolean sessionLockIsolation) {

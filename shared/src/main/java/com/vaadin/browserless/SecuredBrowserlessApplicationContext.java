@@ -273,6 +273,7 @@ public class SecuredBrowserlessApplicationContext<C>
          * @see BrowserlessApplicationContext.Builder#withSessionLockIsolation
          * @deprecated see
          *             {@link BrowserlessApplicationContext.Builder#withSessionLockIsolation(boolean)}
+         * @since 25.4
          */
         @Deprecated(since = "25.4")
         public Builder<C> withSessionLockIsolation(
