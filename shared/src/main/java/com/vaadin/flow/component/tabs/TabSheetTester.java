@@ -301,7 +301,7 @@ public class TabSheetTester<T extends TabSheet> extends ComponentTester<T> {
         if (tab != null && (!tab.isEnabled() || !tab.isVisible())) {
             throw new IllegalStateException(errorMessage);
         }
-        getComponent().setSelectedTab(tab);
+        new TabsTester<>(getTabs()).selectAsUser(tab);
     }
 
 }
