@@ -48,6 +48,8 @@ import com.vaadin.flow.server.VaadinSession;
  * the shape of what it overrides is not part of the published API.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockService extends VaadinServletService {
 

@@ -49,6 +49,8 @@ import com.vaadin.flow.shared.Registration;
  * the simulation and any number of captures never take calls from each other.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class JavaScriptDispatcher implements Serializable {
 

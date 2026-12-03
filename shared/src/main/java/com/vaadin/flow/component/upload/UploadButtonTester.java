@@ -53,6 +53,7 @@ import com.vaadin.flow.component.button.ButtonTester;
  *
  * @param <T>
  *            the component type.
+ * @since 25.4
  */
 @Tests(UploadButton.class)
 public class UploadButtonTester<T extends UploadButton>

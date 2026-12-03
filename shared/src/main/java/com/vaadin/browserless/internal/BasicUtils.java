@@ -36,6 +36,8 @@ import com.vaadin.flow.internal.JacksonUtils;
  * Basic utilities for firing events on components and checking their state.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class BasicUtils {
 

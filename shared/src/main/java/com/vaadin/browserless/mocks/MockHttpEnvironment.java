@@ -28,6 +28,8 @@ package com.vaadin.browserless.mocks;
  * that changes one has to restore it afterwards, or later tests will see it.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class MockHttpEnvironment {
 
