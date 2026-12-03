@@ -44,6 +44,7 @@ import com.vaadin.browserless.Tests;
  *
  * @param <T>
  *            the component type.
+ * @since 25.4
  */
 @Tests(UploadFileList.class)
 public class UploadFileListTester<T extends UploadFileList>

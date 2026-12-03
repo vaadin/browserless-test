@@ -54,6 +54,7 @@ import com.vaadin.flow.server.communication.IndexHtmlRequestListener;
  *
  * @deprecated Wrapping the instantiator of the mocked environment has no
  *             effect; use that instantiator directly. Scheduled for removal.
+ * @since 25.4
  */
 @Deprecated(forRemoval = true)
 public class MockInstantiator implements Instantiator {

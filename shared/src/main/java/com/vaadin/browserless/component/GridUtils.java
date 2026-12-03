@@ -72,6 +72,8 @@ import com.vaadin.flow.function.ValueProvider;
  * <p>
  * For internal use only. May be renamed or removed in a future release; use
  * {@code GridTester} and {@code TreeGridTester} instead.
+ * 
+ * @since 25.4
  */
 public final class GridUtils {
 
@@ -320,8 +322,9 @@ public final class GridUtils {
 
     /**
      * Simulates a user clicking on given row of given grid. Selects the item in
-     * single selection mode (or deselects it when it is already selected), then
-     * fires an {@link ItemClickEvent}.
+     * single selection mode (or deselects it when it is already selected and
+     * deselection is allowed), then fires an {@link ItemClickEvent}. As in the
+     * browser, a row that is not selectable is not selected.
      *
      * @param <T>
      *            the item type
@@ -353,10 +356,10 @@ public final class GridUtils {
             T selectedItem = grid.getSelectedItems().stream().findFirst()
                     .orElse(null);
             if (selectedItem == null || !selectedItem.equals(item)) {
-                grid.select(item);
+                grid.getSelectionModel().selectFromClient(item);
             } else {
                 // clicking on a selected item will de-select it.
-                grid.deselectAll();
+                grid.getSelectionModel().deselectFromClient(item);
             }
         }
         String itemKey = grid.getDataCommunicator().getKeyMapper().key(item);
@@ -513,7 +516,9 @@ public final class GridUtils {
 
     /**
      * Simulates a user selecting given item in given grid. In single selection
-     * mode the previously selected item is deselected first.
+     * mode the item replaces the previously selected one, with a single
+     * selection event, as in the browser. An item that is not selectable is
+     * ignored, keeping the old selection.
      *
      * @param <T>
      *            the item type
@@ -526,9 +531,6 @@ public final class GridUtils {
      */
     public static <T> void _select(Grid<T> grid, T item) {
         BasicUtils.checkEditableByUser(grid);
-        if (grid.getSelectionModel() instanceof GridSingleSelectionModel) {
-            grid.deselectAll();
-        }
         // fails properly if the Grid doesn't support selection.
         grid.getSelectionModel().selectFromClient(item);
     }

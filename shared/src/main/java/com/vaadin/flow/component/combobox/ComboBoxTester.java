@@ -171,6 +171,7 @@ public class ComboBoxTester<T extends ComboBox<Y>, Y>
      * @throws IllegalStateException
      *             if the component is not usable
      * @see #selectItem(String)
+     * @since 25.4
      */
     public void selectItemContaining(String text) {
         ensureComponentIsUsable();

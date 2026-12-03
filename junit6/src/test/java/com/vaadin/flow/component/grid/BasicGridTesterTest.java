@@ -107,6 +107,56 @@ class BasicGridTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void basicGrid_selectAndClickRow_fireOneClientSelectionEventEach() {
+        GridTester<Grid<Person>, Person> grid_ = test(view.basicGrid);
+        grid_.select(1);
+        List<String> events = new ArrayList<>();
+        view.basicGrid.addSelectionListener(ev -> events.add(
+                ev.getFirstSelectedItem().map(Person::getFirstName).orElse("-")
+                        + ":" + ev.isFromClient()));
+
+        grid_.select(0);
+        grid_.clickRow(1);
+        grid_.clickRow(1);
+
+        Assertions.assertEquals(
+                List.of(view.person1.getFirstName() + ":true",
+                        view.person2.getFirstName() + ":true", "-:true"),
+                events);
+    }
+
+    @Test
+    void basicGrid_clickSelectedRow_deselectNotAllowed_selectionIsKept() {
+        ((GridSingleSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .setDeselectAllowed(false);
+        test(view.basicGrid).clickRow(0);
+
+        test(view.basicGrid).clickRow(0);
+        Assertions.assertSame(view.person1,
+                test(view.basicGrid).getSelected().iterator().next(),
+                "Clicking the selected row should not deselect it when deselect is not allowed");
+    }
+
+    @Test
+    void basicGrid_clickOrSelectRow_itemNotSelectable_selectionIsKept() {
+        view.basicGrid
+                .setItemSelectableProvider(person -> person != view.person1);
+        GridTester<Grid<Person>, Person> grid_ = test(view.basicGrid);
+        grid_.select(1);
+        List<SelectionEvent<Grid<Person>, Person>> events = new ArrayList<>();
+        view.basicGrid.addSelectionListener(events::add);
+
+        grid_.clickRow(0);
+        grid_.select(0);
+
+        Assertions.assertSame(view.person2,
+                grid_.getSelected().iterator().next(),
+                "A row that is not selectable should not replace the selection");
+        Assertions.assertTrue(events.isEmpty(),
+                "No selection event should fire for a row that is not selectable");
+    }
+
+    @Test
     void basicGrid_headerContent() {
         Assertions.assertEquals("First Name", test(view.basicGrid)
                 .getColumn(BasicGridView.FIRST_NAME_KEY).getHeaderText());

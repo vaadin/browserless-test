@@ -31,6 +31,8 @@ import com.vaadin.flow.server.VaadinSessionState;
  * {@link #reload()}, to simulate the browser's F5.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class MockPage extends Page {
 
