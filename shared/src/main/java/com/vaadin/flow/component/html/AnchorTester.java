@@ -132,8 +132,8 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view. It ignores the
-     * target and router-ignore setting, so it routes an anchor that a click
-     * opens outside the router.
+     * target and router-ignore setting, so it routes an in-app href that a
+     * click would open outside the router because of them.
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if it links to a resource, or if

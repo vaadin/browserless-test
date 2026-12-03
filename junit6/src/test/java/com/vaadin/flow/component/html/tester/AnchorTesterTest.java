@@ -82,6 +82,24 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void anchorNavigate_routerIgnoreOrTarget_stillRoutes(boolean routerIgnore) {
+        Anchor anchor = new Anchor("anchor?name=value", "Home");
+        if (routerIgnore) {
+            anchor.setRouterIgnore(true);
+        } else {
+            anchor.setTarget(AnchorTarget.BLANK);
+        }
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        Assertions.assertEquals("name=value", UI.getCurrent()
+                .getActiveViewLocation().getQueryParameters().getQueryString());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+    }
+
     @Test
     void anchorClick_disabled_throws() {
         Anchor anchor = new Anchor("anchor", "Home");
