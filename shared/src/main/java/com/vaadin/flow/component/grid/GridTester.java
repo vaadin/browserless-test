@@ -94,7 +94,9 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * client-side change in single selection mode, and in multi selection mode
      * when
      * {@link com.vaadin.flow.component.grid.GridMultiSelectionModel#setSelectOnItemClick(boolean)
-     * select on item click} is turned on.
+     * select on item click} is turned on. A row that is not selectable is not
+     * selected, and in single selection mode a selected row is only deselected
+     * when deselection is allowed.
      *
      * @param row
      *            row to click
