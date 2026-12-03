@@ -123,6 +123,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @param summary
      *            summary of accordion panel
      * @return {@code true} if panel is open
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public boolean isOpen(String summary) {
         ensureVisible();
@@ -136,6 +138,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @param summary
      *            summary of accordion panel
      * @return {@code AccordionPanel} for the given summary
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public AccordionPanel getPanel(String summary) {
         ensureVisible();

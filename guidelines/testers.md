@@ -58,13 +58,15 @@ Every tester method that *changes* something starts with
 `ensureComponentIsUsable()` — no exceptions, because without it the change is
 dropped silently on a read-only field.
 
-Read accessors are a judgement call and the existing testers go both ways:
-`HtmlComponentTester.getText()` and `NumberFieldTester.isValid()` read a
-component in any state, while `GridTester.getSelected()` and
-`DetailsTester.isOpen()` check usability first, because reading that state only
-means something for a component the user can see. Follow the neighbouring
-methods in the same tester, and declare the `@throws IllegalStateException`
-when you do check.
+Read accessors are a judgement call and the existing testers go three ways:
+`NumberFieldTester.isValid()` reads a component in any state;
+`HtmlComponentTester.getText()` only needs the component to be on screen and
+calls `ensureVisible()`, which applies the same visibility rule as
+`ensureComponentIsUsable()` — attached, and the whole parent chain visible;
+`GridTester.getSelected()` and `DetailsTester.isOpen()` check usability first,
+because reading that state only means something for a component the user can
+interact with. Follow the neighbouring methods in the same tester, and declare
+the `@throws IllegalStateException` when you do check.
 
 When a tester subclass has its own usability rules, override both
 `isUsable()`/`isComponentReadOnly()` and `notUsableReasons(Consumer<String>)`,
