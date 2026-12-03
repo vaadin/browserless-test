@@ -15,14 +15,19 @@
  */
 package com.vaadin.flow.component.messages;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ObjectNode;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.browserless.internal.BasicUtils;
+import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -59,6 +64,37 @@ class MessageInputTesterTest extends BrowserlessTest {
         final String testMessage = "Hello";
         test(view.input).send(testMessage);
         Assertions.assertEquals(testMessage, message.get());
+    }
+
+    @Test
+    void submitDisabled_throwsAndNoEventIsFired() {
+        AtomicReference<String> message = new AtomicReference<>();
+
+        view.input.addSubmitListener(submitEvent -> message.compareAndSet(null,
+                submitEvent.getValue()));
+        view.input.setSubmitDisabled(true);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(view.input).send("Hello"));
+        Assertions.assertNull(message.get());
+    }
+
+    @Test
+    void sendAfterIgnoredClientSubmit_eventIsReceived() {
+        List<String> messages = new ArrayList<>();
+        view.input.addSubmitListener(
+                submitEvent -> messages.add(submitEvent.getValue()));
+
+        // A browser submit that arrives while submitting is disabled is
+        // ignored by the component
+        view.input.setSubmitDisabled(true);
+        ObjectNode eventData = JacksonUtils.createObjectNode();
+        eventData.put("event.detail.value", "ignored");
+        BasicUtils._fireDomEvent(view.input, "submit", eventData);
+        view.input.setSubmitDisabled(false);
+
+        test(view.input).send("Hello");
+        Assertions.assertEquals(List.of("Hello"), messages);
     }
 
     @Test
