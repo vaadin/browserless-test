@@ -72,7 +72,16 @@ unconditional emptying as `selectItem(null)` / `deselectAll()` rather than
   interaction arrived as a user action (`isFromClient() == true` on the event
   the application observes), and that the method refuses to run on a component
   that is not usable (disabled, hidden, read-only, inert). A tester that quietly
-  does nothing passes every other assertion.
+  does nothing passes every other assertion. This holds for every action, not
+  only value changes — selection, sorting, tab switching, expanding and
+  opening each report their own event.
+- **Record every event a gesture fires, not only the last one.** Collect them
+  in a list and assert the whole list: the expected events, in order, each
+  with `isFromClient() == true`. Checking only the last event misses an extra
+  programmatic event fired before it.
+- For a gesture aimed at a part of the component — an item, a row, a tab —
+  also assert that it throws when the user cannot reach that part, and that
+  no event reached the application. See [Parts of a component](testers.md#parts-of-a-component).
 - Add to the existing test class for the component under change rather than
   creating a near-duplicate class. New view fixtures go next to the test that
   needs them.
