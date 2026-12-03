@@ -150,6 +150,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalArgumentException
      *             if {@code selection} is {@code null} or contains a label that
      *             matches no item
+     * @since 25.4
      */
     public void selectItems(String... selection) {
         selectItems(selection == null ? null : Arrays.asList(selection));
@@ -173,6 +174,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalArgumentException
      *             if {@code selection} is {@code null} or contains a label that
      *             matches no item
+     * @since 25.4
      */
     public void selectItems(Collection<String> selection) {
         ensureComponentIsUsable();
@@ -198,6 +200,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalArgumentException
      *             if {@code selection} is {@code null} or contains a label that
      *             matches no selected item
+     * @since 25.4
      */
     public void deselectItems(String... selection) {
         deselectItems(selection == null ? null : Arrays.asList(selection));
@@ -220,6 +223,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalArgumentException
      *             if {@code selection} is {@code null} or contains a label that
      *             matches no selected item
+     * @since 25.4
      */
     public void deselectItems(Collection<String> selection) {
         ensureComponentIsUsable();
@@ -237,6 +241,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      *
      * @throws IllegalStateException
      *             if the component is not usable
+     * @since 25.4
      */
     public void deselectAll() {
         ensureComponentIsUsable();
@@ -317,6 +322,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalStateException
      *             if the component is not usable
      * @see #selectItems(String...)
+     * @since 25.4
      */
     public void selectItemContaining(String text) {
         ensureComponentIsUsable();
@@ -375,6 +381,7 @@ public class MultiSelectComboBoxTester<T extends MultiSelectComboBox<Y>, Y>
      * @throws IllegalStateException
      *             if the component is not usable
      * @see #selectItems(String...)
+     * @since 25.4
      */
     public void selectItemsContaining(String... texts) {
         ensureComponentIsUsable();

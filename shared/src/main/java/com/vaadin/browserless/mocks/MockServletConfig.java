@@ -35,6 +35,8 @@ import java.util.Map;
  * called; setting one afterwards has no effect.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockServletConfig implements ServletConfig {
 

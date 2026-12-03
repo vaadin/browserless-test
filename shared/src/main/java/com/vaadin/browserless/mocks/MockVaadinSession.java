@@ -33,6 +33,8 @@ import com.vaadin.flow.server.VaadinSession;
  * {@link MockVaadin#afterSessionClose(VaadinSession, UIFactory)}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockVaadinSession extends VaadinSession {
 
