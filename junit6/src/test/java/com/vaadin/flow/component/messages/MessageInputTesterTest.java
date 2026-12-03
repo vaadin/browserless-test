@@ -55,15 +55,16 @@ class MessageInputTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void sendMessage_eventIsReceived() {
-        AtomicReference<String> message = new AtomicReference<>();
+    void sendMessage_eventIsReceivedFromClient() {
+        AtomicReference<MessageInput.SubmitEvent> event = new AtomicReference<>();
 
-        view.input.addSubmitListener(submitEvent -> message.compareAndSet(null,
-                submitEvent.getValue()));
+        view.input.addSubmitListener(
+                submitEvent -> event.compareAndSet(null, submitEvent));
 
         final String testMessage = "Hello";
         test(view.input).send(testMessage);
-        Assertions.assertEquals(testMessage, message.get());
+        Assertions.assertEquals(testMessage, event.get().getValue());
+        Assertions.assertTrue(event.get().isFromClient());
     }
 
     @Test
