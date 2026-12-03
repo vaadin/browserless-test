@@ -448,6 +448,7 @@ public abstract class BaseBrowserlessTest {
      * be stopped.
      *
      * @return the JavaScript sent to the browser of the UI, not null
+     * @since 25.4
      */
     public ExecutedJavaScript getExecutedJavaScript() {
         return BrowserlessDSL.getExecutedJavaScript(verifyAndGetUI());

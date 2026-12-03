@@ -72,6 +72,8 @@ import com.vaadin.flow.function.ValueProvider;
  * <p>
  * For internal use only. May be renamed or removed in a future release; use
  * {@code GridTester} and {@code TreeGridTester} instead.
+ * 
+ * @since 25.4
  */
 public final class GridUtils {
 

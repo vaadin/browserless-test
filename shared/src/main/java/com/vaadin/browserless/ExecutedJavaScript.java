@@ -100,6 +100,8 @@ import com.vaadin.flow.shared.Registration;
  * <p>
  * JavaScript scheduled for an element that is not visible is not sent, as in a
  * browser, and is captured only once the element becomes visible.
+ * 
+ * @since 25.4
  */
 public final class ExecutedJavaScript implements Serializable {
 

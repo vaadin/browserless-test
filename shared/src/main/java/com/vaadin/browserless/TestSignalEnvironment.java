@@ -227,6 +227,8 @@ public class TestSignalEnvironment extends SignalEnvironment {
      * caller as is, and the tasks after it stay queued.
      * <p>
      * For internal use only. May be renamed or removed in a future release.
+     * 
+     * @since 25.4
      */
     public static void runQueuedTasks() {
         for (TestSignalEnvironment environment : registered) {
