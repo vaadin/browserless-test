@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.flow.component.Component;
 
 /**
  * Tester for Accordion components.
@@ -53,7 +54,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if no panel or more than one panel has the summary
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      */
     public void openDetails(String summary) {
         ensureComponentIsUsable();
@@ -70,7 +72,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if the panel is not in the accordion
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      */
     public void openDetails(AccordionPanel panel) {
         ensureComponentIsUsable();
@@ -79,17 +82,18 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Open the accordion panel at the given index, as if the user clicked its
-     * summary. The index is the one
-     * {@link com.vaadin.flow.component.accordion.Accordion#open(int)} takes.
-     * Unlike {@link #openDetails(String)}, this finds the panel even when
-     * another panel has the same summary.
+     * summary. The index counts only the panels the user sees, so hidden panels
+     * are skipped. Unlike {@link #openDetails(String)}, this finds the panel
+     * even when another panel has the same summary.
      *
      * @param index
-     *            the index of the panel, the first panel is at index zero
+     *            the index of the panel among the visible ones, the first
+     *            visible panel is at index zero
      * @throws IllegalArgumentException
-     *             if there is no panel at the index
+     *             if there is no visible panel at the index
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      */
     public void openDetails(int index) {
         ensureComponentIsUsable();
@@ -102,14 +106,15 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * An exception will be thrown if no panel is open.
      *
      * @throws IllegalStateException
-     *             if the component is not usable or if no panel is open
+     *             if the component is not usable, if no panel is open or if the
+     *             open panel is hidden or disabled
      * @since 25.3
      */
     public void closeDetails() {
         ensureComponentIsUsable();
-        if (getComponent().getOpenedPanel().isEmpty()) {
-            throw new IllegalStateException("No accordion panel is open");
-        }
+        AccordionPanel openPanel = getComponent().getOpenedPanel().orElseThrow(
+                () -> new IllegalStateException("No accordion panel is open"));
+        ensurePanelReachable(openPanel);
         closePanel();
     }
 
@@ -125,7 +130,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if no panel or more than one panel has the summary
      * @throws IllegalStateException
-     *             if the component is not usable or if the panel is not open
+     *             if the component is not usable, if the panel is hidden or
+     *             disabled or if the panel is not open
      * @since 25.3
      */
     public void closeDetails(String summary) {
@@ -145,7 +151,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if the panel is not in the accordion
      * @throws IllegalStateException
-     *             if the component is not usable or if the panel is not open
+     *             if the component is not usable, if the panel is hidden or
+     *             disabled or if the panel is not open
      */
     public void closeDetails(AccordionPanel panel) {
         ensureComponentIsUsable();
@@ -154,19 +161,20 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Close the accordion panel at the given index, as if the user clicked its
-     * summary. The index is the one
-     * {@link com.vaadin.flow.component.accordion.Accordion#open(int)} takes.
-     * Unlike {@link #closeDetails(String)}, this finds the panel even when
-     * another panel has the same summary.
+     * summary. The index counts only the panels the user sees, so hidden panels
+     * are skipped. Unlike {@link #closeDetails(String)}, this finds the panel
+     * even when another panel has the same summary.
      *
      * An exception will be thrown if the panel is not the open one.
      *
      * @param index
-     *            the index of the panel, the first panel is at index zero
+     *            the index of the panel among the visible ones, the first
+     *            visible panel is at index zero
      * @throws IllegalArgumentException
-     *             if there is no panel at the index
+     *             if there is no visible panel at the index
      * @throws IllegalStateException
-     *             if the component is not usable or if the panel is not open
+     *             if the component is not usable, if the panel is hidden or
+     *             disabled or if the panel is not open
      */
     public void closeDetails(int index) {
         ensureComponentIsUsable();
@@ -187,7 +195,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if no panel or more than one panel has the summary
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      * @since 25.3
      */
     public void toggleDetails(String summary) {
@@ -209,7 +218,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if the panel is not in the accordion
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      */
     public void toggleDetails(AccordionPanel panel) {
         ensureComponentIsUsable();
@@ -218,20 +228,22 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Toggle the accordion panel at the given index, as if the user clicked its
-     * summary. An open panel is closed, a closed panel is opened. The index is
-     * the one {@link com.vaadin.flow.component.accordion.Accordion#open(int)}
-     * takes. Unlike {@link #toggleDetails(String)}, this finds the panel even
-     * when another panel has the same summary.
+     * summary. An open panel is closed, a closed panel is opened. The index
+     * counts only the panels the user sees, so hidden panels are skipped.
+     * Unlike {@link #toggleDetails(String)}, this finds the panel even when
+     * another panel has the same summary.
      *
      * Note that an accordion has at most one open panel, so opening a panel
      * closes whichever panel was open before.
      *
      * @param index
-     *            the index of the panel, the first panel is at index zero
+     *            the index of the panel among the visible ones, the first
+     *            visible panel is at index zero
      * @throws IllegalArgumentException
-     *             if there is no panel at the index
+     *             if there is no visible panel at the index
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not usable or if the panel is hidden or
+     *             disabled
      */
     public void toggleDetails(int index) {
         ensureComponentIsUsable();
@@ -278,16 +290,16 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     /**
      * Check if the accordion panel at the given index is the open one. The
-     * index is the one
-     * {@link com.vaadin.flow.component.accordion.Accordion#open(int)} takes.
+     * index counts only the panels the user sees, so hidden panels are skipped.
      * Unlike {@link #isOpen(String)}, this finds the panel even when another
      * panel has the same summary.
      *
      * @param index
-     *            the index of the panel, the first panel is at index zero
+     *            the index of the panel among the visible ones, the first
+     *            visible panel is at index zero
      * @return {@code true} if panel is open
      * @throws IllegalArgumentException
-     *             if there is no panel at the index
+     *             if there is no visible panel at the index
      * @throws IllegalStateException
      *             if the component is not visible to the user
      */
@@ -330,12 +342,14 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
     }
 
     private void openPanel(AccordionPanel childPanel) {
+        ensurePanelReachable(childPanel);
         int index = getComponent().getElement()
                 .indexOfChild(childPanel.getElement());
         setPropertyAsUser("opened", (double) index);
     }
 
     private void closePanel(AccordionPanel childPanel) {
+        ensurePanelReachable(childPanel);
         if (!isOpenPanel(childPanel)) {
             throw new IllegalStateException("Accordion panel '"
                     + childPanel.getSummaryText() + "' is not open");
@@ -353,7 +367,7 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
 
     private void togglePanel(AccordionPanel childPanel) {
         if (isOpenPanel(childPanel)) {
-            closePanel();
+            closePanel(childPanel);
         } else {
             openPanel(childPanel);
         }
@@ -378,17 +392,29 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
     }
 
     private AccordionPanel requirePanelAt(int index) {
-        int childCount = getComponent().getElement().getChildCount();
-        if (index < 0 || index >= childCount) {
-            throw new IllegalArgumentException("No accordion panel at index "
-                    + index + ", the accordion has " + childCount
-                    + " children");
+        final List<AccordionPanel> visiblePanels = getPanels()
+                .filter(Component::isVisible).toList();
+        if (index < 0 || index >= visiblePanels.size()) {
+            throw new IllegalArgumentException(
+                    "No visible accordion panel at index " + index
+                            + ", the accordion shows " + visiblePanels.size()
+                            + " panels");
         }
-        return getComponent().getElement().getChild(index).getComponent()
-                .filter(AccordionPanel.class::isInstance)
-                .map(AccordionPanel.class::cast).orElseThrow(
-                        () -> new IllegalArgumentException("The child at index "
-                                + index + " is not an accordion panel"));
+        return visiblePanels.get(index);
+    }
+
+    /**
+     * The user can only click the summary of a panel that is shown and enabled.
+     */
+    private void ensurePanelReachable(AccordionPanel childPanel) {
+        if (!childPanel.isVisible()) {
+            throw new IllegalStateException("Accordion panel '"
+                    + childPanel.getSummaryText() + "' is not visible");
+        }
+        if (!childPanel.isEnabled()) {
+            throw new IllegalStateException("Accordion panel '"
+                    + childPanel.getSummaryText() + "' is disabled");
+        }
     }
 
     private boolean isOpenPanel(@Nullable AccordionPanel childPanel) {

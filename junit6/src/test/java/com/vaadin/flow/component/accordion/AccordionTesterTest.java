@@ -46,8 +46,8 @@ class AccordionTesterTest extends BrowserlessTest {
         final AccordionTester<Accordion> wrap = test(view.accordion);
         wrap.openDetails("Red");
         Assertions.assertSame(view.redPanel, wrap.getPanel("Red"));
-        wrap.openDetails("Disabled");
-        Assertions.assertSame(view.disabledPanel, wrap.getPanel("Disabled"));
+        wrap.openDetails("Green");
+        Assertions.assertSame(view.greenPanel, wrap.getPanel("Green"));
     }
 
     @Test
@@ -261,15 +261,65 @@ class AccordionTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void disabledPanel_openDetails_panelStaysClosedOnServer() {
-        test(view.accordion).openDetails("Disabled");
+    void disabledPanel_openCloseAndToggle_throw() {
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+        final List<Accordion.OpenedChangeEvent> events = new ArrayList<>();
+        view.accordion.addOpenedChangeListener(events::add);
 
-        Assertions.assertEquals(OptionalInt.of(2),
-                view.accordion.getOpenedIndex());
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails("Disabled"),
+                "The user cannot click a disabled panel");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(view.disabledPanel));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.toggleDetails(2));
+
+        view.accordion.open(view.disabledPanel);
+        events.clear();
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.closeDetails(),
+                "The user cannot click a disabled open panel");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.closeDetails("Disabled"));
+        Assertions.assertEquals(List.of(), events,
+                "A refused gesture should not reach the application");
+    }
+
+    @Test
+    void disabledPanel_openedOnServer_panelStaysClosedOnServer() {
+        view.accordion.open(view.disabledPanel);
+
         Assertions.assertFalse(view.disabledPanel.isOpened(),
                 "The server drops a client update of a disabled panel");
         Assertions.assertFalse(view.redPanel.isOpened(),
                 "The previously open panel should close");
+    }
+
+    @Test
+    void hiddenPanel_refusedAndSkippedByIndex() {
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+        view.redPanel.setVisible(false);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(view.redPanel),
+                "The user cannot click a hidden panel");
+
+        wrap.openDetails(0);
+        Assertions.assertTrue(view.greenPanel.isOpened(),
+                "Index 0 is the first panel the user sees");
+        Assertions.assertTrue(wrap.isOpen(0));
+    }
+
+    @Test
+    void accordionInVirtualChild_firstPanelOpen() {
+        final Accordion accordion = new Accordion();
+        final AccordionPanel first = accordion.add("First", new Div());
+        view.getElement().appendVirtualChild(accordion.getElement());
+
+        roundTrip();
+
+        Assertions.assertTrue(first.isOpened(),
+                "An accordion outside the regular child tree should be in step too");
     }
 
     @Test
