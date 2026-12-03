@@ -322,6 +322,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * @throws IllegalStateException
      *             if the component cannot accept focus in its current state,
      *             for example because it is disabled or not attached
+     * @since 25.3.2
      */
     public void focus() {
         ensureComponentCanBeFocused();
@@ -334,6 +335,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * {@link Focusable#focus()} calls.
      *
      * @return {@code true} if the component is focused
+     * @since 25.3.2
      */
     public boolean isFocused() {
         return component.getUI().flatMap(FocusTracker::getFocusedComponent)
@@ -355,6 +357,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * @throws IllegalStateException
      *             if the component cannot accept focus in its current state,
      *             for example because it is disabled or not attached
+     * @since 25.3.2
      */
     public void blur() {
         ensureComponentCanBeFocused();
