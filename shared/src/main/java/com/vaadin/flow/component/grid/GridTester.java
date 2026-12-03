@@ -92,9 +92,9 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * <p>
      * In single selection mode, the click selects the row, or deselects it when
      * it is already selected. In multi selection mode with
-     * {@link GridMultiSelectionModel#setSelectOnItemClick(boolean) select on
-     * item click} turned on, the click toggles the selection of the row as a
-     * client-side change, like a click in the browser.
+     * {@link com.vaadin.flow.component.grid.GridMultiSelectionModel#setSelectOnItemClick(boolean)
+     * select on item click} turned on, the click toggles the selection of the
+     * row as a client-side change, like a click in the browser.
      *
      * @param row
      *            row to click
