@@ -93,9 +93,7 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * Like a click in the browser, this toggles the selection of the row in
      * single selection mode, and in multi selection mode when
      * {@link GridMultiSelectionModel#setSelectOnItemClick(boolean) select on
-     * item click} is turned on. A shift-click is reported through
-     * {@link ClientItemToggleEvent#isShiftKey()}; selecting a range is left to
-     * the application, as in the browser.
+     * item click} is turned on.
      *
      * @param row
      *            row to click

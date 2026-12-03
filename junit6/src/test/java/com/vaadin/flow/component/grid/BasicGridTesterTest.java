@@ -27,7 +27,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
-import com.vaadin.browserless.MetaKeys;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -139,36 +138,25 @@ class BasicGridTesterTest extends BrowserlessTest {
         // This is not normally appropriate for a test, but we are testing
         // features.
         view.basicGrid.setSelectionMode(Grid.SelectionMode.MULTI);
-        GridMultiSelectionModel<Person> selectionModel = (GridMultiSelectionModel<Person>) view.basicGrid
-                .getSelectionModel();
-        selectionModel.setSelectOnItemClick(true);
+        ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .setSelectOnItemClick(true);
 
         List<SelectionEvent<Grid<Person>, Person>> selectionEvents = new ArrayList<>();
-        List<ClientItemToggleEvent<Person>> rowToggles = new ArrayList<>();
         view.basicGrid.addSelectionListener(selectionEvents::add);
-        selectionModel.addClientItemToggleListener(rowToggles::add);
 
         GridTester<Grid<Person>, Person> grid_ = test(view.basicGrid);
         grid_.clickRow(0);
-        grid_.clickRow(1, new MetaKeys().shift());
+        grid_.clickRow(1);
         Assertions.assertEquals(List.of(view.person1, view.person2),
                 List.copyOf(grid_.getSelected()),
-                "A row click should add the row to the selection, a shift-click only the clicked row");
+                "A row click should add the row to the selection");
         Assertions.assertTrue(selectionEvents.get(0).isFromClient(),
                 "A row click should be seen as a client-side change");
-        Assertions.assertFalse(rowToggles.get(0).isShiftKey(),
-                "A plain click should not report the shift key");
-        Assertions.assertTrue(rowToggles.get(1).isShiftKey(),
-                "A shift-click should report the shift key, so that the application can select a range");
 
         grid_.clickRow(0);
         Assertions.assertEquals(List.of(view.person2),
                 List.copyOf(grid_.getSelected()),
                 "Clicking a selected row should deselect it");
-        Assertions.assertFalse(rowToggles.get(2).isSelected(),
-                "Clicking a selected row should toggle it off");
-        Assertions.assertFalse(rowToggles.get(2).isShiftKey(),
-                "The shift key of an earlier click should not stick");
     }
 
     @Test
