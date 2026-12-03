@@ -155,8 +155,8 @@ means something for a component the user can see. Follow the neighbouring
 methods in the same tester, and declare the `@throws IllegalStateException`
 when you do check.
 
-Usability is about the whole component: it decides every tester action,
-`focus()` and `clearAsUser()` included. When a tester subclass has its own
+Usability is about the whole component: it decides every tester action that
+changes state, `clearAsUser()` included. When a tester subclass has its own
 usability rules — state that blocks *every* interaction, such as the
 `disabled` property `CheckboxTester` checks — override both
 `isUsable()`/`isComponentReadOnly()` and `notUsableReasons(Consumer<String>)`,
