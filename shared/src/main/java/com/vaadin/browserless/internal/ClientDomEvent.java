@@ -70,6 +70,8 @@ import com.vaadin.flow.shared.JsonConstants;
  * default action cannot be known: {@link #isDefaultPrevented()} fails.
  * <p>
  * For internal use only.
+ * 
+ * @since 25.4
  */
 public final class ClientDomEvent {
 

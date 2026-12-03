@@ -32,6 +32,8 @@ import java.util.Set;
  * be reflected to the session and vice versa.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class SessionAttributeMap extends AbstractMap<String, Object> {
 

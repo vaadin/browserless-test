@@ -242,6 +242,7 @@ public class TabSheetTester<T extends TabSheet> extends ComponentTester<T> {
      * @return the labels of the visible tabs, never {@code null}
      * @throws IllegalStateException
      *             if the component is not visible
+     * @since 25.4
      */
     public List<String> getTabLabels() {
         ensureVisible();
@@ -261,6 +262,7 @@ public class TabSheetTester<T extends TabSheet> extends ComponentTester<T> {
      *         selected
      * @throws IllegalStateException
      *             if the component is not visible
+     * @since 25.4
      */
     public String getSelectedTabLabel() {
         ensureVisible();
@@ -299,7 +301,7 @@ public class TabSheetTester<T extends TabSheet> extends ComponentTester<T> {
         if (tab != null && (!tab.isEnabled() || !tab.isVisible())) {
             throw new IllegalStateException(errorMessage);
         }
-        getComponent().setSelectedTab(tab);
+        new TabsTester<>(getTabs()).selectAsUser(tab);
     }
 
 }
