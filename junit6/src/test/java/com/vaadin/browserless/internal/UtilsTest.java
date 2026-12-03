@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.vaadin.browserless.mocks.MockHttpEnvironment;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,12 +56,13 @@ class UtilsTest {
     @CsvSource({ "docs, docs", "/docs, docs", "'docs?a=b', 'docs?a=b'",
             "'docs?next=https://vaadin.com', 'docs?next=https://vaadin.com'",
             "docs/a:b, docs/a:b", "http://localhost:8080/docs, docs",
-            "//localhost:8080/docs, docs", "https://vaadin.com/docs,",
-            "//vaadin.com/docs,", "http://localhost:9090/docs,",
-            "https://localhost:8080/docs,", "http://localhost/docs,",
-            "mailto:info@vaadin.com,", "'docs?a=b#top', 'docs?a=b#top'",
-            "'#top', '#top'", "'/#top', ''", "'http://localhost:8080/#top', ''",
-            "'docs?a=b c', 'docs?a=b c'", "'http://localhost:8080/a b'," })
+            "http://127.0.0.1:8080/docs, docs", "//localhost:8080/docs, docs",
+            "https://vaadin.com/docs,", "//vaadin.com/docs,",
+            "http://localhost:9090/docs,", "https://localhost:8080/docs,",
+            "http://localhost/docs,", "mailto:info@vaadin.com,",
+            "'docs?a=b#top', 'docs?a=b#top'", "'#top', '#top'", "'/#top', ''",
+            "'http://localhost:8080/#top', ''", "'docs?a=b c', 'docs?a=b c'",
+            "'http://localhost:8080/a b'," })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {
         MockVaadin.setup();
@@ -68,6 +71,19 @@ class UtilsTest {
                     Utils.toApplicationLocation(url));
         } finally {
             MockVaadin.tearDown();
+        }
+    }
+
+    @Test
+    void toApplicationLocation_followsConfiguredServerPort() {
+        MockHttpEnvironment.setServerPort(9090);
+        MockVaadin.setup();
+        try {
+            assertEquals(Optional.of("docs"),
+                    Utils.toApplicationLocation("http://127.0.0.1:9090/docs"));
+        } finally {
+            MockVaadin.tearDown();
+            MockHttpEnvironment.setServerPort(8080);
         }
     }
 }

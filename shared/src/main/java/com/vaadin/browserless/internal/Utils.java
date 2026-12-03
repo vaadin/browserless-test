@@ -194,11 +194,12 @@ public final class Utils {
      * <p>
      * A relative link such as {@code view?a=b}, a root-relative one such as
      * {@code /view} and an absolute URL with the application's own origin all
-     * stay in the application. A link to another origin, such as
-     * {@code https://example.com/view} or {@code //example.com/view}, a link
-     * with another scheme, such as {@code mailto:...}, and a link outside the
-     * context path leave it. A link that is not a valid URI is returned as is
-     * if it is relative, and leaves the application if it has a scheme or
+     * stay in the application. The request's own URL and its scheme, server
+     * name and server port both count as that origin. A link to another origin,
+     * such as {@code https://example.com/view} or {@code //example.com/view}, a
+     * link with another scheme, such as {@code mailto:...}, and a link outside
+     * the context path leave it. A link that is not a valid URI is returned as
+     * is if it is relative, and leaves the application if it has a scheme or
      * starts with {@code //}.
      *
      * @param url
@@ -220,11 +221,14 @@ public final class Utils {
                     : Optional.of(url);
         }
         String path = target.getRawPath();
-        if (!requestUrl.getScheme().equalsIgnoreCase(target.getScheme())
-                || target.getHost() == null
-                || !target.getHost().equalsIgnoreCase(requestUrl.getHost())
-                || getPort(target) != getPort(requestUrl) || path == null
-                || !(path + "/").startsWith(basePath)) {
+        // The mocked request reports its origin both as the request URL and
+        // as scheme, server name and port, which differ: either one is the
+        // application's own origin
+        boolean sameOrigin = hasOrigin(target, requestUrl.getScheme(),
+                requestUrl.getHost(), getPort(requestUrl))
+                || hasOrigin(target, request.getScheme(),
+                        request.getServerName(), request.getServerPort());
+        if (!sameOrigin || path == null || !(path + "/").startsWith(basePath)) {
             return Optional.empty();
         }
         String location = path.length() > basePath.length()
@@ -276,6 +280,12 @@ public final class Utils {
             return true;
         }
         return false;
+    }
+
+    private static boolean hasOrigin(URI uri, String scheme, String host,
+            int port) {
+        return scheme.equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getHost().equalsIgnoreCase(host) && getPort(uri) == port;
     }
 
     private static int getPort(URI uri) {
