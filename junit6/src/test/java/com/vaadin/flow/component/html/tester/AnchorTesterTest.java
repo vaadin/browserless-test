@@ -134,27 +134,32 @@ class AnchorTesterTest extends BrowserlessTest {
     @Test
     void anchorClick_routerIgnore_navigatesOutsideRouter() {
         AnchorView view = navigate(AnchorView.class);
-        Anchor anchor = new Anchor("anchor", "Home");
+        Anchor anchor = new Anchor("anchor?name=value", "Home");
         anchor.setRouterIgnore(true);
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals("anchor",
+        Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
+                .getQueryParameters().getQueryString());
+        Assertions.assertEquals("anchor?name=value",
                 getPage().getLastExternalNavigationURL());
     }
 
     @Test
     void anchorClick_targetBlank_opensWindowWithoutNavigation() {
         AnchorView view = navigate(AnchorView.class);
-        Anchor anchor = new Anchor("anchor", "Home", AnchorTarget.BLANK);
+        Anchor anchor = new Anchor("anchor?name=value", "Home",
+                AnchorTarget.BLANK);
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals("anchor",
+        Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
+                .getQueryParameters().getQueryString());
+        Assertions.assertEquals("anchor?name=value",
                 getPage().getExternalNavigationURL("_blank"));
         Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
@@ -216,6 +221,22 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
+    }
+
+    @Test
+    void anchorClick_downloadHandlerWithTargetBlank_throws() {
+        DownloadHandler resource = event -> event.getOutputStream()
+                .write("Hello world".getBytes(StandardCharsets.UTF_8));
+        Anchor anchor = new Anchor(resource, "Home");
+        anchor.setTarget(AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        final IllegalStateException exception = assertThrows(
+                IllegalStateException.class, () -> test(anchor).click());
+
+        Assertions.assertEquals("Anchor target seems to be a resource",
+                exception.getMessage());
+        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
     }
 
     @Test

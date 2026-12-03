@@ -123,11 +123,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
-        // The browser follows a link that leaves the application itself,
-        // bypassing the router
-        UI ui = UI.getCurrent();
-        Utils.toApplicationLocation(path).ifPresentOrElse(ui::navigate,
-                () -> ui.getPage().setLocation(path));
+        if (!Utils.followLinkOutsideRouter(path, null, false)) {
+            UI.getCurrent()
+                    .navigate(Utils.toApplicationLocation(path).orElseThrow());
+        }
     }
 
     private BreadcrumbsItem findItemByText(String text) {
