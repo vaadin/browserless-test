@@ -92,9 +92,11 @@ handling in the [README](../README.md)), and fires nothing the browser would not
 
 ## Parts of a component
 
-`ensureComponentIsUsable()` checks the component a tester wraps. A gesture
-aimed at a *part* of it — an item, a row, a tab, a menu item, a column header —
-is refused only when the user could not perform it at all:
+`ensureComponentIsUsable()` checks the component a tester wraps as a whole.
+A gesture aimed at a *part* of it — an item, a row, a tab, a menu item, a
+column header, or a single action such as submitting — is checked in the
+method for that gesture, and refused only when the user could not perform it
+at all:
 
 - When the part exists but its current state keeps the user from reaching it
   — it is hidden, disabled or turned off by an item enabled provider — throw
@@ -153,9 +155,19 @@ means something for a component the user can see. Follow the neighbouring
 methods in the same tester, and declare the `@throws IllegalStateException`
 when you do check.
 
-When a tester subclass has its own usability rules, override both
+Usability is about the whole component: it decides every tester action,
+`focus()` and `clearAsUser()` included. When a tester subclass has its own
+usability rules — state that blocks *every* interaction, such as the
+`disabled` property `CheckboxTester` checks — override both
 `isUsable()`/`isComponentReadOnly()` and `notUsableReasons(Consumer<String>)`,
 so the exception message explains what was wrong instead of just failing.
+
+State that blocks only one action or one part — a disabled item, a disabled
+submit on an input the user can still type in — does not make the component
+unusable. Check it in the method for that action and throw
+`IllegalStateException` naming the reason, as described in
+[Parts of a component](#parts-of-a-component); folding it into `isUsable()`
+would refuse actions the user can still take.
 
 ## What a `setValue` may and may not refuse
 

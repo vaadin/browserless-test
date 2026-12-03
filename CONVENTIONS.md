@@ -85,6 +85,11 @@ breaks either one. `minLength`, `pattern` and required are validation-only and
 keep committing an invalid value. Structural refusals stay too, such as `null`
 on a field whose empty value is not `null`.
 
+Usability describes the whole component. Override `isUsable()` /
+`notUsableReasons()` only for state that blocks every interaction; state that
+blocks one action or part (a disabled item, a disabled submit) is checked in
+that action's method and throws `IllegalStateException` naming the reason.
+
 Read-only state counts towards usability. `isUsable()` is enabled + attached +
 effectively visible + not inert + not read-only, and effective visibility walks
 the parent chain — a component inside a hidden parent is not usable.
