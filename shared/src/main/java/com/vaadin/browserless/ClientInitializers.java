@@ -140,7 +140,7 @@ public final class ClientInitializers implements Serializable {
         }
         try {
             EventListener listener = TriggerSimulator
-                    .readEventListener(initializer);
+                    .readEventListener(Element.get(node), initializer);
             if (SIMULATED_EVENTS.contains(listener.eventName())) {
                 return new Installed(listener);
             }
