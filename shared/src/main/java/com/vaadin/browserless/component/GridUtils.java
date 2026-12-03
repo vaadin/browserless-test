@@ -43,6 +43,7 @@ import com.vaadin.flow.component.grid.ColumnPathRenderer;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridMultiSelectionModel;
 import com.vaadin.flow.component.grid.GridNoneSelectionModel;
+import com.vaadin.flow.component.grid.GridSelectionColumn;
 import com.vaadin.flow.component.grid.GridSelectionModel;
 import com.vaadin.flow.component.grid.GridSingleSelectionModel;
 import com.vaadin.flow.component.grid.GridSortOrder;
@@ -82,6 +83,8 @@ public final class GridUtils {
     private static final Method _Column_getInternalId;
     private static final Method _AbstractGridMultiSelectionModel_clientSelectAll;
     private static final Method _AbstractGridMultiSelectionModel_clientDeselectAll;
+    private static final Field _AbstractGridMultiSelectionModel_selectionColumn;
+    private static final Method _GridSelectionColumn_setShiftKeyDown;
 
     static {
         try {
@@ -103,6 +106,17 @@ public final class GridUtils {
                     .getDeclaredMethod("clientDeselectAll");
             _AbstractGridMultiSelectionModel_clientDeselectAll
                     .setAccessible(true);
+            // The shift key state of a row toggle has no public setter: the
+            // browser reports it through GridSelectionColumn's private
+            // @ClientCallable setShiftKeyDown. A public hook belongs in
+            // vaadin/flow-components.
+            _AbstractGridMultiSelectionModel_selectionColumn = AbstractGridMultiSelectionModel.class
+                    .getDeclaredField("selectionColumn");
+            _AbstractGridMultiSelectionModel_selectionColumn
+                    .setAccessible(true);
+            _GridSelectionColumn_setShiftKeyDown = GridSelectionColumn.class
+                    .getDeclaredMethod("setShiftKeyDown", boolean.class);
+            _GridSelectionColumn_setShiftKeyDown.setAccessible(true);
         } catch (NoSuchMethodException | NoSuchFieldException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -322,7 +336,11 @@ public final class GridUtils {
 
     /**
      * Simulates a user clicking on given row of given grid. Selects the item in
-     * single selection mode (or deselects it when it is already selected), then
+     * single selection mode (or deselects it when it is already selected). In
+     * multi selection mode with
+     * {@link GridMultiSelectionModel#isSelectOnItemClick() select on item
+     * click} turned on, toggles the selection of the item as a client-side
+     * change, reporting the shift key to client item toggle listeners. Then
      * fires an {@link ItemClickEvent}.
      *
      * @param <T>
@@ -360,12 +378,40 @@ public final class GridUtils {
                 // clicking on a selected item will de-select it.
                 grid.deselectAll();
             }
+        } else if (grid
+                .getSelectionModel() instanceof AbstractGridMultiSelectionModel<T> multiSelectionModel
+                && multiSelectionModel.isSelectOnItemClick()) {
+            toggleFromClient(multiSelectionModel, item, shiftKey);
         }
         String itemKey = grid.getDataCommunicator().getKeyMapper().key(item);
         ItemClickEvent<T> event = new ItemClickEvent<>(grid, true, itemKey,
                 null, -1, -1, -1, -1, 1, button, ctrlKey, shiftKey, altKey,
                 metaKey);
         ComponentUtil.fireEvent(grid, event);
+    }
+
+    private static <T> void toggleFromClient(
+            AbstractGridMultiSelectionModel<T> model, T item,
+            boolean shiftKey) {
+        Object selectionColumn;
+        try {
+            selectionColumn = _AbstractGridMultiSelectionModel_selectionColumn
+                    .get(model);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+        invoke(_GridSelectionColumn_setShiftKeyDown, selectionColumn, shiftKey);
+        try {
+            if (model.isSelected(item)) {
+                model.deselectFromClient(item);
+            } else {
+                model.selectFromClient(item);
+            }
+        } finally {
+            // the other tester interactions don't report the shift key
+            invoke(_GridSelectionColumn_setShiftKeyDown, selectionColumn,
+                    false);
+        }
     }
 
     /**
@@ -604,9 +650,9 @@ public final class GridUtils {
         return (String) invoke(_Column_getInternalId, column);
     }
 
-    private static Object invoke(Method method, Object target) {
+    private static Object invoke(Method method, Object target, Object... args) {
         try {
-            return method.invoke(target);
+            return method.invoke(target, args);
         } catch (InvocationTargetException e) {
             throw Utils.sneakyThrow(e.getTargetException());
         } catch (ReflectiveOperationException e) {
