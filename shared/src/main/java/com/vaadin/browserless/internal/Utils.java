@@ -244,8 +244,9 @@ public final class Utils {
     }
 
     /**
-     * Follows a link the way the browser does when the client-side router does
-     * not handle it, and tells whether it did.
+     * Performs the external navigation for a link that the client-side router
+     * does not handle, the way the browser does, and tells whether the link was
+     * one.
      * <p>
      * A link that opens in another window, i.e. with a target other than
      * {@code _self}, is opened there. A router-ignored link, or one that leaves
@@ -260,10 +261,10 @@ public final class Utils {
      *            the window the link opens in, or null for the current one.
      * @param routerIgnore
      *            whether the link is marked to be ignored by the router.
-     * @return true if the link was followed outside the router, false if the
-     *         router has to handle it.
+     * @return true if the link was an external navigation and has been
+     *         performed, false if the router has to handle it.
      */
-    public static boolean followLinkOutsideRouter(String url, String target,
+    public static boolean handleExternalNavigation(String url, String target,
             boolean routerIgnore) {
         UI ui = getCurrentUI();
         if (target != null && !target.isEmpty() && !"_self".equals(target)) {

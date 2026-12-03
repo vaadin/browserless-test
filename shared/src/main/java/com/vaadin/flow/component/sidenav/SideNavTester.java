@@ -275,7 +275,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
     // current window. Anything else is left to the browser.
     private static void followLink(String path, String target,
             boolean routerIgnore) {
-        if (!Utils.followLinkOutsideRouter(path, target, routerIgnore)) {
+        if (!Utils.handleExternalNavigation(path, target, routerIgnore)) {
             UI.getCurrent()
                     .navigate(Utils.toApplicationLocation(path).orElseThrow());
         }

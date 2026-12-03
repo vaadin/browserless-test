@@ -138,7 +138,7 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     public void click() {
         ensureComponentIsUsable();
         Anchor anchor = getComponent();
-        if (linksToResource() || !Utils.followLinkOutsideRouter(getHref(),
+        if (linksToResource() || !Utils.handleExternalNavigation(getHref(),
                 anchor.getTarget().orElse(null), anchor.isRouterIgnore())) {
             navigate();
         }

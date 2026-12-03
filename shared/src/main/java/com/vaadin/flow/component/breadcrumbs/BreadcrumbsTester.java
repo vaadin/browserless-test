@@ -123,7 +123,7 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
-        if (!Utils.followLinkOutsideRouter(path, null, false)) {
+        if (!Utils.handleExternalNavigation(path, null, false)) {
             UI.getCurrent()
                     .navigate(Utils.toApplicationLocation(path).orElseThrow());
         }
