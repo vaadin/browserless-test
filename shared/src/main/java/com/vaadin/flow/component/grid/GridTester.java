@@ -90,11 +90,11 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * <p>
      * The index is 0 based.
      * <p>
-     * In single selection mode, the click selects the row, or deselects it when
-     * it is already selected. In multi selection mode with
+     * Like a click in the browser, this toggles the selection of the row as a
+     * client-side change in single selection mode, and in multi selection mode
+     * when
      * {@link com.vaadin.flow.component.grid.GridMultiSelectionModel#setSelectOnItemClick(boolean)
-     * select on item click} turned on, the click toggles the selection of the
-     * row as a client-side change, like a click in the browser.
+     * select on item click} is turned on.
      *
      * @param row
      *            row to click
@@ -218,8 +218,11 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * <p>
      * The index is 0 based.
      * <p>
-     * Single select will clear any old selections. Multi select will add to
+     * Single select replaces the old selection. Multi select will add to
      * selection.
+     * <p>
+     * The call is ignored, exactly as the user's click would be, when the item
+     * is not selectable: the old selection is kept.
      *
      * @param row
      *            row to select

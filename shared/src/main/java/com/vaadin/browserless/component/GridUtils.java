@@ -322,11 +322,12 @@ public final class GridUtils {
 
     /**
      * Simulates a user clicking on given row of given grid. Selects the item in
-     * single selection mode (or deselects it when it is already selected). In
-     * multi selection mode with
+     * single selection mode (or deselects it when it is already selected and
+     * deselection is allowed). In multi selection mode with
      * {@link GridMultiSelectionModel#isSelectOnItemClick() select on item
-     * click} turned on, toggles the selection of the item as a client-side
-     * change. Then fires an {@link ItemClickEvent}.
+     * click} turned on, toggles the selection of the item. Both go through the
+     * client-side selection, so as in the browser, a row that is not selectable
+     * is not selected. Then fires an {@link ItemClickEvent}.
      *
      * @param <T>
      *            the item type
@@ -358,10 +359,10 @@ public final class GridUtils {
             T selectedItem = grid.getSelectedItems().stream().findFirst()
                     .orElse(null);
             if (selectedItem == null || !selectedItem.equals(item)) {
-                grid.select(item);
+                grid.getSelectionModel().selectFromClient(item);
             } else {
                 // clicking on a selected item will de-select it.
-                grid.deselectAll();
+                grid.getSelectionModel().deselectFromClient(item);
             }
         } else if (grid
                 .getSelectionModel() instanceof AbstractGridMultiSelectionModel<T> multiSelectionModel
@@ -528,7 +529,9 @@ public final class GridUtils {
 
     /**
      * Simulates a user selecting given item in given grid. In single selection
-     * mode the previously selected item is deselected first.
+     * mode the item replaces the previously selected one, with a single
+     * selection event, as in the browser. An item that is not selectable is
+     * ignored, keeping the old selection.
      *
      * @param <T>
      *            the item type
@@ -541,9 +544,6 @@ public final class GridUtils {
      */
     public static <T> void _select(Grid<T> grid, T item) {
         BasicUtils.checkEditableByUser(grid);
-        if (grid.getSelectionModel() instanceof GridSingleSelectionModel) {
-            grid.deselectAll();
-        }
         // fails properly if the Grid doesn't support selection.
         grid.getSelectionModel().selectFromClient(item);
     }

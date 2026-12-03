@@ -238,7 +238,19 @@ public class TabsTester<T extends Tabs> extends ComponentTester<T> {
         if (tab != null && (!tab.isEnabled() || !tab.isVisible())) {
             throw new IllegalStateException(errorMessage);
         }
-        getComponent().setSelectedTab(tab);
+        selectAsUser(tab);
+    }
+
+    /**
+     * Selects the given tab the way the browser does, by updating the
+     * synchronized {@code selected} property, so the
+     * {@link Tabs.SelectedChangeEvent} reports {@code isFromClient() == true}.
+     *
+     * @param tab
+     *            the tab to select, not {@code null}
+     */
+    void selectAsUser(Tab tab) {
+        setPropertyAsUser("selected", (double) getComponent().getIndexOf(tab));
     }
 
 }
