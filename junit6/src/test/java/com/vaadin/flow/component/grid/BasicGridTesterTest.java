@@ -15,9 +15,12 @@
  */
 package com.vaadin.flow.component.grid;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -157,6 +160,34 @@ class BasicGridTesterTest extends BrowserlessTest {
         Assertions.assertEquals(List.of(view.person2),
                 List.copyOf(grid_.getSelected()),
                 "Clicking a selected row should deselect it");
+    }
+
+    @Test
+    void basicGrid_customMultiSelectionModel_clickFiresItemClick() {
+        // the interface's isSelectOnItemClick throws for a custom model
+        GridMultiSelectionModel<Person> customModel = (GridMultiSelectionModel<Person>) Proxy
+                .newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[] { GridMultiSelectionModel.class },
+                        (proxy, method, args) -> {
+                            if (method.isDefault()) {
+                                return InvocationHandler.invokeDefault(proxy,
+                                        method, args);
+                            }
+                            if (method.getReturnType() == boolean.class) {
+                                return false;
+                            }
+                            if (method.getReturnType() == Set.class) {
+                                return Set.of();
+                            }
+                            return null;
+                        });
+        view.basicGrid.setSelectionModel(customModel, Grid.SelectionMode.MULTI);
+        AtomicInteger clicks = new AtomicInteger();
+        view.basicGrid.addItemClickListener(event -> clicks.incrementAndGet());
+
+        test(view.basicGrid).clickRow(0);
+        Assertions.assertEquals(1, clicks.get(),
+                "A row click should fire an item click event");
     }
 
     @Test
