@@ -88,6 +88,9 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     /**
      * Navigate to the anchor target if it's a registered route in the
      * application.
+     * <p>
+     * This always goes through the router: unlike {@link #click()}, it ignores
+     * the anchor's target and router-ignore setting.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -128,7 +131,9 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * {@code _blank}, opens its href in that window.
      * <p>
      * For cases where you need to access the navigated view, use
-     * {@link #navigate()} instead as it returns the target view.
+     * {@link #navigate()} instead as it returns the target view. It ignores the
+     * target and router-ignore setting, so it routes an anchor that a click
+     * opens outside the router.
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if it links to a resource, or if
