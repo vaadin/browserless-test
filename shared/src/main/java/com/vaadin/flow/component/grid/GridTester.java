@@ -319,8 +319,9 @@ public class GridTester<T extends Grid<Y>, Y> extends ComponentTester<T> {
      * and a cell whose component is itself hidden gives an empty string. Hiding
      * done by a style sheet is not visible on the server and is not taken into
      * account, and neither is content a component hides through its own state,
-     * such as a closed {@code Details}. A hidden ancestor, such as an invisible
-     * parent layout, is not taken into account either.
+     * such as a closed {@code Details}. An ancestor hidden with the
+     * {@code hidden} attribute or an inline {@code display: none} is not taken
+     * into account either.
      * <p>
      * More to be added as we find other renderers that need handling.
      *

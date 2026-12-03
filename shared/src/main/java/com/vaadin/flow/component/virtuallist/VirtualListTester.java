@@ -107,8 +107,8 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * hidden gives an empty string. Hiding done by a style sheet is not visible
      * on the server and is not taken into account, and neither is content a
      * component hides through its own state, such as a closed {@code Details}.
-     * A hidden ancestor, such as an invisible parent layout, is not taken into
-     * account either.
+     * An ancestor hidden with the {@code hidden} attribute or an inline
+     * {@code display: none} is not taken into account either.
      * <p>
      * More to be added as we find other renderers that need handling.
      *
