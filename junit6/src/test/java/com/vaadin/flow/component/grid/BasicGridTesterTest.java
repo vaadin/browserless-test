@@ -194,8 +194,15 @@ class BasicGridTesterTest extends BrowserlessTest {
         ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
                 .setSelectOnItemClick(true);
 
-        List<SelectionEvent<Grid<Person>, Person>> selectionEvents = new ArrayList<>();
-        view.basicGrid.addSelectionListener(selectionEvents::add);
+        List<String> events = new ArrayList<>();
+        view.basicGrid.addSelectionListener(event -> events
+                .add("selection fromClient=" + event.isFromClient()));
+        ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .addClientItemToggleListener(event -> events
+                        .add("toggle " + event.getItem().getFirstName() + " "
+                                + event.isSelected()));
+        view.basicGrid.addItemClickListener(
+                event -> events.add("click " + event.getItem().getFirstName()));
 
         GridTester<Grid<Person>, Person> grid_ = test(view.basicGrid);
         grid_.clickRow(0);
@@ -203,13 +210,20 @@ class BasicGridTesterTest extends BrowserlessTest {
         Assertions.assertEquals(List.of(view.person1, view.person2),
                 List.copyOf(grid_.getSelected()),
                 "A row click should add the row to the selection");
-        Assertions.assertTrue(selectionEvents.get(0).isFromClient(),
-                "A row click should be seen as a client-side change");
 
         grid_.clickRow(0);
         Assertions.assertEquals(List.of(view.person2),
                 List.copyOf(grid_.getSelected()),
                 "Clicking a selected row should deselect it");
+
+        String first = view.person1.getFirstName();
+        String second = view.person2.getFirstName();
+        Assertions.assertEquals(List.of("selection fromClient=true",
+                "toggle " + first + " true", "click " + first,
+                "selection fromClient=true", "toggle " + second + " true",
+                "click " + second, "selection fromClient=true",
+                "toggle " + first + " false", "click " + first), events,
+                "Each click should toggle the row once from the client, then fire the item click");
     }
 
     @Test
