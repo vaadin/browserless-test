@@ -26,7 +26,7 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.js.JsCall;
-import com.vaadin.flow.js.JsDefinitionProxy;
+import com.vaadin.flow.js.internal.JsDefinitionProxy;
 
 /**
  * Tester for TreeGrid components.
