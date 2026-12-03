@@ -243,6 +243,40 @@ public final class Utils {
         return Optional.of(location);
     }
 
+    /**
+     * Follows a link the way the browser does when the client-side router does
+     * not handle it, and tells whether it did.
+     * <p>
+     * A link that opens in another window, i.e. with a target other than
+     * {@code _self}, is opened there. A router-ignored link, or one that leaves
+     * the application (see {@link #toApplicationLocation(String)}), is loaded
+     * as a full page. {@link MockPage} records both as an external navigation,
+     * and the current view stays as it is. Any other link is left to the
+     * router, and this method does nothing.
+     *
+     * @param url
+     *            the link to follow, not null.
+     * @param target
+     *            the window the link opens in, or null for the current one.
+     * @param routerIgnore
+     *            whether the link is marked to be ignored by the router.
+     * @return true if the link was followed outside the router, false if the
+     *         router has to handle it.
+     */
+    public static boolean followLinkOutsideRouter(String url, String target,
+            boolean routerIgnore) {
+        UI ui = getCurrentUI();
+        if (target != null && !target.isEmpty() && !"_self".equals(target)) {
+            ui.getPage().open(url, target);
+            return true;
+        }
+        if (routerIgnore || toApplicationLocation(url).isEmpty()) {
+            ui.getPage().setLocation(url);
+            return true;
+        }
+        return false;
+    }
+
     private static int getPort(URI uri) {
         if (uri.getPort() != -1) {
             return uri.getPort();

@@ -275,17 +275,9 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
     // current window. Anything else is left to the browser.
     private static void followLink(String path, String target,
             boolean routerIgnore) {
-        UI ui = UI.getCurrent();
-        if (target != null && !target.isEmpty() && !"_self".equals(target)) {
-            ui.getPage().open(path, target);
-        } else if (routerIgnore) {
-            // The router link handler skips a router-ignored link, so the
-            // browser loads the URL as a full page. MockPage records that as
-            // an external navigation, which a test can assert.
-            ui.getPage().setLocation(path);
-        } else {
-            Utils.toApplicationLocation(path).ifPresentOrElse(ui::navigate,
-                    () -> ui.getPage().setLocation(path));
+        if (!Utils.followLinkOutsideRouter(path, target, routerIgnore)) {
+            UI.getCurrent()
+                    .navigate(Utils.toApplicationLocation(path).orElseThrow());
         }
     }
 

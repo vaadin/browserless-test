@@ -30,6 +30,7 @@ import com.vaadin.browserless.ViewPackages;
 import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -73,9 +74,12 @@ class AnchorTesterTest extends BrowserlessTest {
                 "Home");
         UI.getCurrent().add(anchor);
 
-        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        test(anchor).click();
+
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
     @Test
@@ -103,18 +107,56 @@ class AnchorTesterTest extends BrowserlessTest {
     @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
             "mailto:info@vaadin.com" })
     void anchorClick_absoluteUrl_navigatesOutsideRouter(String url) {
+        AnchorView view = navigate(AnchorView.class);
         Anchor anchor = new Anchor(url, "Home");
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
-        Assertions.assertEquals(url, ((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL());
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals(url, getPage().getLastExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
+            "mailto:info@vaadin.com" })
+    void anchorNavigate_absoluteUrl_throws(String url) {
+        Anchor anchor = new Anchor(url, "Home");
+        UI.getCurrent().add(anchor);
 
         final IllegalStateException exception = assertThrows(
                 IllegalStateException.class, () -> test(anchor).navigate());
+
         Assertions.assertEquals("Anchor leaves the application: " + url,
                 exception.getMessage());
+    }
+
+    @Test
+    void anchorClick_routerIgnore_navigatesOutsideRouter() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor", "Home");
+        anchor.setRouterIgnore(true);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("anchor",
+                getPage().getLastExternalNavigationURL());
+    }
+
+    @Test
+    void anchorClick_targetBlank_opensWindowWithoutNavigation() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor", "Home", AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("anchor",
+                getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
     @Test
@@ -202,5 +244,9 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target does not seem to be a resource",
                 exception.getMessage());
+    }
+
+    private static MockPage getPage() {
+        return (MockPage) UI.getCurrent().getPage();
     }
 }
