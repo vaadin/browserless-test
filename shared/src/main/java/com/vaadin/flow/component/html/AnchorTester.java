@@ -124,20 +124,32 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     }
 
     /**
-     * Click the anchor for navigation if target is a registered route in the
-     * application. This is equivalent to calling {@link #navigate()}.
-     *
+     * Click the anchor like a user would in the browser.
+     * <p>
+     * An href that stays in the application navigates there if it is a
+     * registered route, as {@link #navigate()} does. An href that leaves the
+     * application, such as {@code https://example.com/path} or
+     * {@code mailto:...}, is followed outside the router and recorded as an
+     * external navigation, leaving the current view as it is.
+     * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
      *
      * @throws IllegalStateException
-     *             if the anchor is not usable, if anchor href is not a String
-     *             or not a route, or if it leaves the application, such as
-     *             {@code https://example.com/path} or {@code mailto:...}
+     *             if the anchor is not usable, if anchor href is not a String,
+     *             or if it stays in the application but is not a route
      */
     @Override
     public void click() {
-        navigate();
+        ensureComponentIsUsable();
+        String target = getHref();
+        if (Utils.toApplicationLocation(target).isEmpty()) {
+            // The browser follows a link that leaves the application itself,
+            // bypassing the router
+            UI.getCurrent().getPage().setLocation(target);
+        } else {
+            navigate();
+        }
     }
 
     /**

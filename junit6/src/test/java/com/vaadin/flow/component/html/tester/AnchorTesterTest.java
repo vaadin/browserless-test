@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -101,13 +102,17 @@ class AnchorTesterTest extends BrowserlessTest {
     @ParameterizedTest
     @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
             "mailto:info@vaadin.com" })
-    void anchorClick_absoluteUrl_throws(String url) {
+    void anchorClick_absoluteUrl_navigatesOutsideRouter(String url) {
         Anchor anchor = new Anchor(url, "Home");
         UI.getCurrent().add(anchor);
 
-        final IllegalStateException exception = assertThrows(
-                IllegalStateException.class, () -> test(anchor).click());
+        test(anchor).click();
 
+        Assertions.assertEquals(url, ((MockPage) UI.getCurrent().getPage())
+                .getLastExternalNavigationURL());
+
+        final IllegalStateException exception = assertThrows(
+                IllegalStateException.class, () -> test(anchor).navigate());
         Assertions.assertEquals("Anchor leaves the application: " + url,
                 exception.getMessage());
     }
