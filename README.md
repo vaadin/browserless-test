@@ -919,7 +919,8 @@ multi-user test each user has their own, also available as
 `user.getClipboard()`. A copy replaces the whole content, so copying only HTML
 leaves `getText()` empty. When the copy reports its outcome to the server,
 the success callback runs after the server-side click listeners, as in a
-browser.
+browser. If a click listener disables, hides or detaches the component, the
+callback does not run, as the browser's report is then ignored too.
 
 To test how the application handles a browser that refuses the copy, call
 `SimulatedClipboard.get().setWriteAllowed(false)`: a copy then leaves the

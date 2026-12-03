@@ -161,7 +161,9 @@ public final class ClientInitializers implements Serializable {
      * <p>
      * Promises the listeners start are settled by the returned task, as a
      * browser settles them only after the event has been handled. Run it once
-     * the server-side event has been fired.
+     * the server-side event has been fired. The task first completes the round
+     * trip of that event, as the browser receives the response before the
+     * promises settle.
      *
      * @param ui
      *            the UI the user interacts with, not null
@@ -204,6 +206,16 @@ public final class ClientInitializers implements Serializable {
                         component.getElement(), e.getMessage());
             }
         }
-        return () -> settlements.forEach(Runnable::run);
+        if (settlements.isEmpty()) {
+            return () -> {
+            };
+        }
+        return () -> {
+            // The browser receives the response to the event before the
+            // promises settle, so a component the event listeners hid no
+            // longer takes the outcomes
+            BrowserlessDSL.roundTrip(ui);
+            settlements.forEach(Runnable::run);
+        };
     }
 }

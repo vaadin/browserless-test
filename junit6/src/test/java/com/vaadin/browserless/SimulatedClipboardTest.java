@@ -21,6 +21,8 @@ import java.util.List;
 import com.example.clipboard.CopyView;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -78,6 +80,30 @@ class SimulatedClipboardTest extends BrowserlessTest {
         test(copy).click();
 
         Assertions.assertEquals(List.of("click true", "copied Hello"), events);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "disable", "hide", "detach" })
+    void clickDisablesHidesOrDetachesButton_outcomeDropped(String change) {
+        List<String> events = new ArrayList<>();
+        Button copy = new Button("Copy");
+        copy.addClickListener(event -> {
+            events.add("click");
+            switch (change) {
+            case "disable" -> copy.setEnabled(false);
+            case "hide" -> copy.setVisible(false);
+            default -> copy.removeFromParent();
+            }
+        });
+        Clipboard.onClick(copy).writeText("Hello",
+                copied -> events.add("copied " + copied),
+                error -> events.add("error " + error));
+        add(copy);
+
+        test(copy).click();
+
+        Assertions.assertEquals(List.of("click"), events);
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
     }
 
     @Test
