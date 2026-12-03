@@ -37,8 +37,8 @@ import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
 import com.vaadin.flow.js.JsCall;
-import com.vaadin.flow.js.JsDefinitionProxy;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.internal.JsDefinitionProxy;
 import com.vaadin.flow.shared.Registration;
 
 /**
