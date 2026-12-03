@@ -47,6 +47,8 @@ import com.vaadin.flow.data.provider.DataProvider;
  * {@link #applyResponse(Component)} ask every implementation.
  * <p>
  * This is an internal extension point and may change without notice.
+ * 
+ * @since 25.4
  */
 public interface ComponentSupport {
 

@@ -249,6 +249,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      *         no panel has the summary
      * @throws IllegalArgumentException
      *             if more than one panel has the summary
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public boolean isOpen(String summary) {
         ensureVisible();
@@ -266,6 +268,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @return {@code true} if panel is open
      * @throws IllegalArgumentException
      *             if the panel is not in the accordion
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public boolean isOpen(AccordionPanel panel) {
         ensureVisible();
@@ -284,6 +288,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @return {@code true} if panel is open
      * @throws IllegalArgumentException
      *             if there is no panel at the index
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public boolean isOpen(int index) {
         ensureVisible();
@@ -299,7 +305,8 @@ public class AccordionTester<T extends Accordion> extends ComponentTester<T> {
      * @throws IllegalArgumentException
      *             if more than one panel has the summary
      * @throws IllegalStateException
-     *             if no panel has the summary or the panel is not open
+     *             if the component is not visible to the user, no panel has the
+     *             summary or the panel is not open
      */
     public AccordionPanel getPanel(String summary) {
         ensureVisible();

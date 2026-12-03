@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import com.vaadin.browserless.internal.BasicUtils;
 import com.vaadin.browserless.internal.PrettyPrintTree;
 import com.vaadin.flow.component.AbstractCompositeField;
 import com.vaadin.flow.component.AbstractField;
@@ -129,13 +130,8 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      */
     protected static boolean isUsable(Component component) {
         return component.getElement().isEnabled() && component.isAttached()
-                && isEffectivelyVisible(component)
+                && BasicUtils.isEffectivelyVisible(component)
                 && !component.getElement().getNode().isInert();
-    }
-
-    private static boolean isEffectivelyVisible(Component component) {
-        return component.isVisible() && (!component.getParent().isPresent()
-                || isEffectivelyVisible(component.getParent().get()));
     }
 
     /**
@@ -286,11 +282,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
         if (!component.isAttached()) {
             collector.accept("not attached");
         }
-        if (!component.isVisible()) {
-            collector.accept("not visible");
-        } else if (!isEffectivelyVisible(component)) {
-            collector.accept("part of a not visible subtree");
-        }
+        BasicUtils.collectNotVisibleReasons(component, collector);
         if (component.getElement().getNode().isInert()) {
             collector.accept("behind a modality curtain");
         }
@@ -298,7 +290,11 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
 
     /**
      * Check that the component is visible for the user. Else throw an
-     * {@link IllegalStateException}
+     * {@link IllegalStateException}.
+     * <p>
+     * The component must be attached and effectively visible: it and every one
+     * of its parents must be visible, the same rule
+     * {@link #ensureComponentIsUsable()} uses.
      */
     protected void ensureVisible() {
         ensureVisible(getComponent());
@@ -306,16 +302,27 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
 
     /**
      * Check that the given component is visible for the user. Else throw an
-     * {@link IllegalStateException}
+     * {@link IllegalStateException}.
+     * <p>
+     * The component must be attached and effectively visible: it and every one
+     * of its parents must be visible, the same rule
+     * {@link #ensureComponentIsUsable()} uses.
      *
      * @param component
      *            the component to check
      */
     protected static void ensureVisible(Component component) {
-        if (!component.isVisible() || !component.isAttached()) {
-            throw new IllegalStateException(
-                    PrettyPrintTree.toPrettyString(component)
-                            + " is not visible!");
+        if (!component.isAttached()
+                || !BasicUtils.isEffectivelyVisible(component)) {
+            Stream.Builder<String> reasons = Stream.builder();
+            if (!component.isAttached()) {
+                reasons.add("not attached");
+            }
+            BasicUtils.collectNotVisibleReasons(component, reasons::add);
+            throw new IllegalStateException(PrettyPrintTree
+                    .toPrettyString(component) + " is not visible"
+                    + reasons.build().collect(
+                            Collectors.joining(", ", " because it is ", ".")));
         }
     }
 
@@ -333,7 +340,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * @throws IllegalStateException
      *             if the component cannot accept focus in its current state,
      *             for example because it is disabled or not attached
-     * @since 25.4
+     * @since 25.3.2
      */
     public void focus() {
         ensureComponentCanBeFocused();
@@ -346,7 +353,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * {@link Focusable#focus()} calls.
      *
      * @return {@code true} if the component is focused
-     * @since 25.4
+     * @since 25.3.2
      */
     public boolean isFocused() {
         return component.getUI().flatMap(FocusTracker::getFocusedComponent)
@@ -368,7 +375,7 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * @throws IllegalStateException
      *             if the component cannot accept focus in its current state,
      *             for example because it is disabled or not attached
-     * @since 25.4
+     * @since 25.3.2
      */
     public void blur() {
         ensureComponentCanBeFocused();
