@@ -756,19 +756,47 @@ assertTrue(test(quickAdd).isFocused());
   enabled, shown or attached again. A server-side `Focusable.focus()` on a
   disabled component is ignored and leaves focus where it is.
 - Only focus and blur calls made through `Focusable` are simulated. JavaScript
-  the application schedules itself, such as
-  `getElement().executeJs("this.focus()")`, is not interpreted; it is only
+  the application schedules itself, such as a call of its own JavaScript
+  definition that runs `this.focus()`, is not interpreted; it is only
   sent, and a test can check it with a capture, see
   [JavaScript sent to the browser](#javascript-sent-to-the-browser).
 
 ## JavaScript sent to the browser
 
-There is no browser to run the JavaScript that the server schedules with
-`executeJs`, `callJsFunction` or a declared JavaScript definition. Instead,
-at every client boundary — a round trip, a component lookup, the end of a
-navigation or a tester interaction — the pending JavaScript of the UI is sent to a simulated
-client, the way a server response would send it. What the framework can
-simulate, such as server-side focus and blur calls, is simulated.
+There is no browser to run the JavaScript that the server schedules: calls of
+a JavaScript definition made through `executeJs(Class)`, `callJsFunction`
+calls, and string expressions passed to the deprecated
+`executeJs(String, Object...)`. Instead, at every client boundary — a round
+trip, a component lookup, the end of a navigation or a tester interaction —
+the pending JavaScript of the UI is sent to a simulated client, the way a
+server response would send it. What the framework can simulate, such as
+server-side focus and blur calls, is simulated.
+
+Since Vaadin 25.4, JavaScript is declared in a JavaScript definition: an
+interface annotated with `@JsDefinition` that extends `JsInvokers`, whose
+methods declare the JavaScript they run with `@JsExpression`. The examples
+below use these definitions:
+
+```java
+@JsDefinition
+public interface WakeLockJs extends JsInvokers {
+    @JsExpression("return navigator.wakeLock.request('screen')")
+    PendingJavaScriptResult request();
+}
+
+@JsDefinition
+public interface TimeZoneJs extends JsInvokers {
+    @JsExpression("return Intl.DateTimeFormat().resolvedOptions().timeZone")
+    JavaScriptResult<String> timeZone();
+}
+
+@JsDefinition
+public interface ResizeJs extends JsInvokers {
+    @JsExpression("window.addEventListener('resize', "
+            + "() => $0(window.innerWidth, window.innerHeight))")
+    void listen(ReturnChannelRegistration channel);
+}
+```
 
 To check what was sent, start a capture with `ExecutedJavaScript.capture()`,
 run the steps to check, however many round trips they take, and query the
@@ -784,20 +812,19 @@ assertEquals(1, executed.getCalls(Focusable.FocusJs.class,
         js -> js.focus(null)).size());
 ```
 
-`getCalls` names the method of the definition by calling it, so renaming the
-method updates the test and a typo does not compile. Arguments of a method
-with parameters are ignored, so any value will do. A method without
-parameters can be a method reference, such as `Focusable.FocusJs::blur`.
+`getCalls` returns the calls of one method of a definition, each a `JsCall`
+with the definition, the method name and the arguments as the application
+passed them. It names the method by calling it, so renaming the method updates
+the test and a typo does not compile. Arguments of a method with parameters
+are ignored, so any value will do. A method without parameters can be a method
+reference, such as `Focusable.FocusJs::blur`. `getFunctionCalls` returns the
+arguments of each `callJsFunction` call of one function on a component.
 
 `getExecutions()` lists everything that was sent, in order, with the element
-it ran on and, for a call of a JavaScript definition, the call itself
-(`getJsCall()`), which is what to check for such calls. The expression and
-parameters are in the form Flow sends them: a string run on an element with
-`executeJs` is wrapped so that it runs with the element as `this`, so check it
-with `contains(...)`, and the element is added as its last parameter.
-`getExecutions(component)` and `getExecutions(element)` keep only what was run
-on that element; JavaScript run on the page belongs to the UI, so
-`getExecutions(ui)` gets it.
+it ran on and, for a call of a definition, the call itself (`getJsCall()`),
+which is what to check for such calls. `getExecutions(component)` and
+`getExecutions(element)` keep only what was run on that element; JavaScript
+run on the page belongs to the UI, so `getExecutions(ui)` gets it.
 `getExecutions(definitionType, method)` keeps only the calls of one method of
 a definition, named the same way as for `getCalls`. A test can check a call's
 arguments and, for a call whose result the application waits for, answer it as
@@ -807,6 +834,22 @@ the browser would:
 executed.getExecutions(WakeLockJs.class, WakeLockJs::request)
         .getFirst().resolve(null);
 ```
+
+The typed lookups take a `JsInvokers` definition. A call of a
+`JsModuleInvokers` definition, made with `Page.executeModuleJs(Class)`, is in
+`getExecutions()` and is told apart by its `getJsCall()`.
+
+`getExpression()` and `getParameters()` give the JavaScript and its
+parameters. For a call of a definition, the expression is the one the method
+declares, which stays on the server: the browser gets only an identifier of
+the function to run, so check the call with `getJsCall()` instead. The
+parameters are the flattened arguments, followed by the element it runs on, or
+`null` for a call on the page. For a string run on the page with the deprecated
+`Page.executeJs(String, Object...)`, it is the expression and parameters as the
+application wrote them. For a string run on an element with the deprecated
+`executeJs(String, Object...)`, the expression is wrapped so that it runs with
+the element as `this`, so check it with `contains(...)`, and the element is
+added as its last parameter.
 
 Each UI also has a capture of its own, started when the UI is created, so
 it holds everything that UI was sent, including what the first view sent
@@ -847,22 +890,24 @@ JavaScript whose result the application waits for, with `then(...)` or
 
 ```java
 ExecutedJavaScript executed = ExecutedJavaScript.capture();
-view.showTimeZone();                  // calls executeJs(...).then(...)
+view.showTimeZone();    // calls getPage().executeJs(TimeZoneJs.class).timeZone().then(...)
 
-ExecutedJavaScript.Execution execution = executed.getExecutions().getLast();
-execution.resolve(3);                 // runs the success handler
+ExecutedJavaScript.Execution execution = executed
+        .getExecutions(TimeZoneJs.class, TimeZoneJs::timeZone).getFirst();
+execution.resolve("Europe/Helsinki");   // runs the success handler
 // or execution.reject("Not allowed"); runs the error handler
 ```
 
 A return channel passed to the JavaScript, such as a
-`ReturnChannelRegistration` given to `executeJs(...)`, can be called the way
-the JavaScript would call it in the browser:
+`ReturnChannelRegistration` given as an argument to a definition method, can
+be called the way the JavaScript would call it in the browser:
 
 ```java
 ExecutedJavaScript executed = ExecutedJavaScript.capture();
-view.listenToResize();                // calls executeJs("...", channel)
+view.listenToResize();  // calls getElement().executeJs(ResizeJs.class).listen(channel)
 
-executed.getExecutions().getLast().invokeReturnChannel(800, 600);
+executed.getExecutions(ResizeJs.class, js -> js.listen(null))
+        .getFirst().invokeReturnChannel(800, 600);
 ```
 
 The call fails where Flow would ignore the message: when the channel was
@@ -875,12 +920,17 @@ a [`JavaScriptHandler`](#answering-javascript-like-the-browser) can call it
 live, so the test does not have to:
 
 ```java
+@JsDefinition
+public interface ClipboardJs extends JsInvokers {
+    @JsExpression("navigator.clipboard.writeText($0).then(() => $1(true))")
+    void writeText(String text, ReturnChannelRegistration done);
+}
+
 public class ClipboardAllowed implements JavaScriptHandler {
     @Override
     public void handle(ExecutedJavaScript.Execution execution) {
-        // executeJs("navigator.clipboard.writeText($0).then(() => $1(true))",
-        //         text, channel)
-        if (execution.getExpression().contains("navigator.clipboard.writeText")) {
+        if (execution.getJsCall().map(JsCall::definitionType)
+                .orElse(null) == ClipboardJs.class) {
             execution.invokeReturnChannel(true);
         }
     }
@@ -903,8 +953,8 @@ test doing anything:
 public class BrowserInHelsinki implements JavaScriptHandler {
     @Override
     public void handle(ExecutedJavaScript.Execution execution) {
-        if (execution.isWaitingForResult() && execution.getExpression()
-                .contains("resolvedOptions().timeZone")) {
+        if (execution.isWaitingForResult() && execution.getJsCall()
+                .map(JsCall::definitionType).orElse(null) == TimeZoneJs.class) {
             execution.resolve("Europe/Helsinki");
         }
     }
@@ -920,6 +970,11 @@ class ScheduleViewTest extends BrowserlessTest {
     }
 }
 ```
+
+A handler is offered every piece of JavaScript and ignores what it does not
+answer. To match a call of a definition, check `getJsCall()`; JavaScript sent
+as a string with the deprecated `executeJs(String, Object...)` has no call, so
+a handler can only match its `getExpression()`.
 
 Handlers can also be added with
 `BrowserlessConfiguration.builder().withJavaScriptHandlers(...)`. They
