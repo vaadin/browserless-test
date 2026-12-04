@@ -16,7 +16,9 @@
 package com.vaadin.flow.component.html;
 
 import com.vaadin.browserless.ComponentTester;
+import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.HtmlComponent;
+import com.vaadin.flow.dom.Element;
 
 /**
  * Tester for HtmlComponent components.
@@ -53,15 +55,31 @@ public class HtmlComponentTester<T extends HtmlComponent>
     }
 
     /**
-     * Get the recursive text for target element.
+     * Get the text the component shows: its own text and the text of all of its
+     * descendants, concatenated without separators.
+     * <p>
+     * The text of invisible components and of elements hidden with the
+     * {@code hidden} attribute or an inline {@code display: none} is left out,
+     * as a browser does not display it, and so is everything but the summary of
+     * a closed {@code <details>}, such as a closed {@link NativeDetails}. A
+     * component that is itself hidden with the {@code hidden} attribute or an
+     * inline {@code display: none} shows an empty string. Hiding done by a
+     * style sheet is not visible on the server and is not taken into account,
+     * and neither is content a component hides through its own state, such as a
+     * closed {@code Details}. An ancestor hidden with the {@code hidden}
+     * attribute or an inline {@code display: none} is not taken into account
+     * either.
      *
-     * @return recursive text of component
+     * @return the text the component shows
      * @throws IllegalStateException
      *             if component not visible
      */
     public String getText() {
         ensureVisible();
-        return getComponent().getElement().getTextRecursively();
+        Element element = getComponent().getElement();
+        return ElementUtils.isDisplayed(element)
+                ? ElementUtils.getVisibleText(element)
+                : "";
     }
 
 }
