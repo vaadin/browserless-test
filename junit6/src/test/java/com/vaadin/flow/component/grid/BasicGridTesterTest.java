@@ -15,9 +15,12 @@
  */
 package com.vaadin.flow.component.grid;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -184,6 +187,74 @@ class BasicGridTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void basicGrid_multiselectSelectOnItemClick_clickTogglesRow() {
+        // This is not normally appropriate for a test, but we are testing
+        // features.
+        view.basicGrid.setSelectionMode(Grid.SelectionMode.MULTI);
+        ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .setSelectOnItemClick(true);
+
+        List<String> events = new ArrayList<>();
+        view.basicGrid.addSelectionListener(event -> events
+                .add("selection fromClient=" + event.isFromClient()));
+        ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .addClientItemToggleListener(event -> events
+                        .add("toggle " + event.getItem().getFirstName() + " "
+                                + event.isSelected()));
+        view.basicGrid.addItemClickListener(
+                event -> events.add("click " + event.getItem().getFirstName()));
+
+        GridTester<Grid<Person>, Person> grid_ = test(view.basicGrid);
+        grid_.clickRow(0);
+        grid_.clickRow(1);
+        Assertions.assertEquals(List.of(view.person1, view.person2),
+                List.copyOf(grid_.getSelected()),
+                "A row click should add the row to the selection");
+
+        grid_.clickRow(0);
+        Assertions.assertEquals(List.of(view.person2),
+                List.copyOf(grid_.getSelected()),
+                "Clicking a selected row should deselect it");
+
+        String first = view.person1.getFirstName();
+        String second = view.person2.getFirstName();
+        Assertions.assertEquals(List.of("selection fromClient=true",
+                "toggle " + first + " true", "click " + first,
+                "selection fromClient=true", "toggle " + second + " true",
+                "click " + second, "selection fromClient=true",
+                "toggle " + first + " false", "click " + first), events,
+                "Each click should toggle the row once from the client, then fire the item click");
+    }
+
+    @Test
+    void basicGrid_customMultiSelectionModel_clickFiresItemClick() {
+        // the interface's isSelectOnItemClick throws for a custom model
+        GridMultiSelectionModel<Person> customModel = (GridMultiSelectionModel<Person>) Proxy
+                .newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[] { GridMultiSelectionModel.class },
+                        (proxy, method, args) -> {
+                            if (method.isDefault()) {
+                                return InvocationHandler.invokeDefault(proxy,
+                                        method, args);
+                            }
+                            if (method.getReturnType() == boolean.class) {
+                                return false;
+                            }
+                            if (method.getReturnType() == Set.class) {
+                                return Set.of();
+                            }
+                            return null;
+                        });
+        view.basicGrid.setSelectionModel(customModel, Grid.SelectionMode.MULTI);
+        AtomicInteger clicks = new AtomicInteger();
+        view.basicGrid.addItemClickListener(event -> clicks.incrementAndGet());
+
+        test(view.basicGrid).clickRow(0);
+        Assertions.assertEquals(1, clicks.get(),
+                "A row click should fire an item click event");
+    }
+
+    @Test
     void basicGrid_multiselectAll() {
         // This is not normally appropriate for a test, but we are testing
         // features.
@@ -260,6 +331,13 @@ class BasicGridTesterTest extends BrowserlessTest {
         Assertions.assertSame(view.person1,
                 grid_.getSelected().iterator().next(),
                 "Deselect should be ignored for an item that is not selectable");
+
+        ((GridMultiSelectionModel<Person>) view.basicGrid.getSelectionModel())
+                .setSelectOnItemClick(true);
+        grid_.clickRow(0);
+        Assertions.assertEquals(List.of(view.person1),
+                List.copyOf(grid_.getSelected()),
+                "A row click should be ignored for an item that is not selectable");
 
         Assertions.assertThrows(IllegalStateException.class, grid_::deselectAll,
                 "A selectable provider hides the select all checkbox, so deselect all isn't available");
