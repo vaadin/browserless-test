@@ -22,11 +22,15 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -65,6 +69,38 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void anchorClick_absoluteUrlOfApplication_navigates() {
+        Anchor anchor = new Anchor("http://localhost:8080/anchor?name=value",
+                "Home");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+        Assertions.assertEquals("name=value", UI.getCurrent()
+                .getActiveViewLocation().getQueryParameters().getQueryString());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void anchorNavigate_routerIgnoreOrTarget_stillRoutes(boolean routerIgnore) {
+        Anchor anchor = new Anchor("anchor?name=value", "Home");
+        if (routerIgnore) {
+            anchor.setRouterIgnore(true);
+        } else {
+            anchor.setTarget(AnchorTarget.BLANK);
+        }
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        Assertions.assertEquals("name=value", UI.getCurrent()
+                .getActiveViewLocation().getQueryParameters().getQueryString());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+    }
+
+    @Test
     void anchorClick_disabled_throws() {
         Anchor anchor = new Anchor("anchor", "Home");
         anchor.setEnabled(false);
@@ -83,6 +119,67 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor is not for an application route",
                 exception.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
+            "mailto:info@vaadin.com" })
+    void anchorClick_absoluteUrl_navigatesOutsideRouter(String url) {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor(url, "Home");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals(url, getPage().getLastExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "https://vaadin.com/anchor", "//vaadin.com/anchor",
+            "mailto:info@vaadin.com" })
+    void anchorNavigate_absoluteUrl_throws(String url) {
+        Anchor anchor = new Anchor(url, "Home");
+        UI.getCurrent().add(anchor);
+
+        final IllegalStateException exception = assertThrows(
+                IllegalStateException.class, () -> test(anchor).navigate());
+
+        Assertions.assertEquals("Anchor leaves the application: " + url,
+                exception.getMessage());
+    }
+
+    @Test
+    void anchorClick_routerIgnore_navigatesOutsideRouter() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor?name=value", "Home");
+        anchor.setRouterIgnore(true);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
+                .getQueryParameters().getQueryString());
+        Assertions.assertEquals("anchor?name=value",
+                getPage().getLastExternalNavigationURL());
+    }
+
+    @Test
+    void anchorClick_targetBlank_opensWindowWithoutNavigation() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor?name=value", "Home",
+                AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
+                .getQueryParameters().getQueryString());
+        Assertions.assertEquals("anchor?name=value",
+                getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
     @Test
@@ -145,6 +242,22 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void anchorClick_downloadHandlerWithTargetBlank_throws() {
+        DownloadHandler resource = event -> event.getOutputStream()
+                .write("Hello world".getBytes(StandardCharsets.UTF_8));
+        Anchor anchor = new Anchor(resource, "Home");
+        anchor.setTarget(AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        final IllegalStateException exception = assertThrows(
+                IllegalStateException.class, () -> test(anchor).click());
+
+        Assertions.assertEquals("Anchor target seems to be a resource",
+                exception.getMessage());
+        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+    }
+
+    @Test
     void anchorDownload_downloadHandler_writesResourceToOutputStream() {
         DownloadHandler resource = event -> event.getOutputStream()
                 .write("Hello world".getBytes(StandardCharsets.UTF_8));
@@ -170,5 +283,9 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target does not seem to be a resource",
                 exception.getMessage());
+    }
+
+    private static MockPage getPage() {
+        return (MockPage) UI.getCurrent().getPage();
     }
 }
