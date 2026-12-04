@@ -470,8 +470,7 @@ public final class ExecutedJavaScript implements Serializable {
         }
 
         /**
-         * Gets the JavaScript expression of this execution, in the form Flow
-         * sends it.
+         * Gets the JavaScript expression of this execution.
          * <ul>
          * <li>For a string run on the page with
          * {@code Page.executeJs(String, Object...)}, it is the expression as
