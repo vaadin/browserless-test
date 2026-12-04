@@ -839,10 +839,12 @@ The typed lookups take a `JsInvokers` definition. A call of a
 `JsModuleInvokers` definition, made with `Page.executeModuleJs(Class)`, is in
 `getExecutions()` and is told apart by its `getJsCall()`.
 
-`getExpression()` and `getParameters()` give the JavaScript in the form Flow
-sends it. For a call of a definition, that is the declared expression and the
-flattened arguments, followed by the element it runs on, or `null` for a call
-on the page. For a string run on the page with the deprecated
+`getExpression()` and `getParameters()` give the JavaScript and its
+parameters. For a call of a definition, the expression is the one the method
+declares, which stays on the server: the browser gets only an identifier of
+the function to run, so check the call with `getJsCall()` instead. The
+parameters are the flattened arguments, followed by the element it runs on, or
+`null` for a call on the page. For a string run on the page with the deprecated
 `Page.executeJs(String, Object...)`, it is the expression and parameters as the
 application wrote them. For a string run on an element with the deprecated
 `executeJs(String, Object...)`, the expression is wrapped so that it runs with
