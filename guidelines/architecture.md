@@ -182,3 +182,10 @@ the framework's contract with its users:
 - **Modality and inertness** — `setModal(…)` generates the client-side change,
   and an inert node is not usable, so a test can assert that a dialog blocks
   the view behind it.
+- **Client-side component logic** — some web components change their own
+  state and send it back to the server, such as an accordion opening the panel
+  at its `opened` index. Each time the simulated client gets a response,
+  `JavaScriptDispatcher` asks every `ComponentSupport` to apply it to every
+  attached component (`applyResponse`), and the update is sent as a client
+  update, so its events report `isFromClient() == true`. An update the server
+  would drop, for a disabled or inert element, is skipped.
