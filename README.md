@@ -841,10 +841,13 @@ The typed lookups take a `JsInvokers` definition. A call of a
 
 `getExpression()` and `getParameters()` give the JavaScript in the form Flow
 sends it. For a call of a definition, that is the declared expression and the
-flattened arguments followed by the element. For a string run on an element
-with the deprecated `executeJs(String, Object...)`, the expression is wrapped
-so that it runs with the element as `this`, so check it with `contains(...)`,
-and the element is added as its last parameter.
+flattened arguments, followed by the element it runs on, or `null` for a call
+on the page. For a string run on the page with the deprecated
+`Page.executeJs(String, Object...)`, it is the expression and parameters as the
+application wrote them. For a string run on an element with the deprecated
+`executeJs(String, Object...)`, the expression is wrapped so that it runs with
+the element as `this`, so check it with `contains(...)`, and the element is
+added as its last parameter.
 
 Each UI also has a capture of its own, started when the UI is created, so
 it holds everything that UI was sent, including what the first view sent
