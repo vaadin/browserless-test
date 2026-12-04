@@ -17,6 +17,10 @@ package com.example.javascript;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.page.JavaScriptResult;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.router.Route;
 
 /**
@@ -26,14 +30,21 @@ import com.vaadin.flow.router.Route;
 @Route("schedule")
 public class ScheduleView extends Div {
 
-    public static final String TIME_ZONE_EXPRESSION = "return Intl.DateTimeFormat().resolvedOptions().timeZone";
+    /**
+     * Reads the user's time zone from the browser.
+     */
+    @JsDefinition
+    public interface TimeZoneJs extends JsInvokers {
+        @JsExpression("return Intl.DateTimeFormat().resolvedOptions().timeZone")
+        JavaScriptResult<String> timeZone();
+    }
 
     private final Span timeZone = new Span("Times shown in UTC");
 
     public ScheduleView() {
         add(timeZone);
-        getElement().executeJs(TIME_ZONE_EXPRESSION).then(String.class,
-                zone -> timeZone.setText("Times shown in " + zone));
+        getElement().executeJs(TimeZoneJs.class).timeZone()
+                .then(zone -> timeZone.setText("Times shown in " + zone));
     }
 
     public Span getTimeZone() {
