@@ -36,8 +36,9 @@ import java.io.Serializable;
  * public class BrowserTimeZone implements JavaScriptHandler {
  *     &#64;Override
  *     public void handle(ExecutedJavaScript.Execution execution) {
- *         if (execution.isWaitingForResult() &amp;&amp; execution.getExpression()
- *                 .contains("resolvedOptions().timeZone")) {
+ *         if (execution.isWaitingForResult()
+ *                 &amp;&amp; execution.getJsCall().map(JsCall::definitionType)
+ *                         .orElse(null) == TimeZoneJs.class) {
  *             execution.resolve("Europe/Helsinki");
  *         }
  *     }
@@ -49,12 +50,15 @@ import java.io.Serializable;
  * </pre>
  * <p>
  * A handler is offered every piece of JavaScript and ignores what it does not
- * simulate. {@link ExecutedJavaScript.Execution#getUI()} tells which UI the
- * JavaScript was sent to. Handlers run after the simulations Browserless Test
- * ships with, in the order they are registered. JavaScript that a handler makes
- * the application schedule, from a result handler for example, is sent at the
- * next client boundary, as with a browser. To check afterwards what was sent,
- * use {@link ExecutedJavaScript#capture()} instead.
+ * simulate. A call of a JavaScript definition is matched by its
+ * {@link ExecutedJavaScript.Execution#getJsCall() call}; JavaScript sent as a
+ * string has none, so only its expression can be matched.
+ * {@link ExecutedJavaScript.Execution#getUI()} tells which UI the JavaScript
+ * was sent to. Handlers run after the simulations Browserless Test ships with,
+ * in the order they are registered. JavaScript that a handler makes the
+ * application schedule, from a result handler for example, is sent at the next
+ * client boundary, as with a browser. To check afterwards what was sent, use
+ * {@link ExecutedJavaScript#capture()} instead.
  *
  * @see ExecutedJavaScript
  * @since 25.4
