@@ -37,8 +37,8 @@ import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
 import com.vaadin.flow.js.JsCall;
-import com.vaadin.flow.js.JsDefinitionProxy;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.internal.JsDefinitionProxy;
 import com.vaadin.flow.shared.Registration;
 
 /**
@@ -100,6 +100,8 @@ import com.vaadin.flow.shared.Registration;
  * <p>
  * JavaScript scheduled for an element that is not visible is not sent, as in a
  * browser, and is captured only once the element becomes visible.
+ * 
+ * @since 25.4
  */
 public final class ExecutedJavaScript implements Serializable {
 
@@ -468,8 +470,7 @@ public final class ExecutedJavaScript implements Serializable {
         }
 
         /**
-         * Gets the JavaScript expression of this execution, in the form Flow
-         * sends it.
+         * Gets the JavaScript expression of this execution.
          * <ul>
          * <li>For a string run on the page with
          * {@code Page.executeJs(String, Object...)}, it is the expression as

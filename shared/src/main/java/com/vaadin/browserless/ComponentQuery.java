@@ -175,6 +175,7 @@ public class ComponentQuery<T extends Component> {
      *            human-readable description of the condition, not
      *            {@literal null}
      * @return this element query instance for chaining
+     * @since 25.4
      */
     public ComponentQuery<T> withCondition(Predicate<T> condition,
             String description) {

@@ -41,6 +41,8 @@ import com.vaadin.flow.shared.Registration;
  * of the published API.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockedUI extends UI {
 

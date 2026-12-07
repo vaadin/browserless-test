@@ -259,6 +259,7 @@ public abstract class Locator<C extends Component, SELF extends Locator<C, SELF>
      *            describes the condition in the message of a failed lookup
      * @return this locator, for chaining
      * @see ComponentQuery#withCondition(Predicate, String)
+     * @since 25.4
      */
     public SELF withCondition(Predicate<C> condition, String description) {
         resetCache();

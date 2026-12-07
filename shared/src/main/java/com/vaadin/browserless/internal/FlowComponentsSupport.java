@@ -48,6 +48,8 @@ import com.vaadin.flow.dom.Element;
  * components whose structure Flow alone doesn't describe.
  * <p>
  * This is internal API and may change without notice.
+ * 
+ * @since 25.4
  */
 public class FlowComponentsSupport implements ComponentSupport {
 

@@ -47,6 +47,95 @@ client is silently dropped on a read-only field. Any tester method built on
 these helpers must therefore call `ensureComponentIsUsable()` first, or the
 call quietly does nothing instead of throwing.
 
+## Every interaction, not only field values
+
+The helpers above are listed by mechanism, but the rule covers every state
+change a user can cause: selecting a row or an item, switching a tab, sorting a
+column, expanding a tree node, opening or closing a panel. Each of them reaches
+the application as an event that reports `isFromClient() == true` in a browser,
+so it has to here too.
+
+For each action, find the path the component's own client listener takes and
+use that one, not the public setter beside it:
+
+- a selection model's `selectFromClient(…)` / `deselectFromClient(…)` rather
+  than `select(…)` / `deselect(…)`;
+- an overload that takes a `userOriginated` / `fromClient` flag, passing
+  `true`;
+- `setPropertyAsUser(…)` for state the component synchronizes as an element
+  property;
+- `fireDomEvent(…)` for state the component receives through a DOM event
+  listener.
+
+If none of these is reachable on a Vaadin component, add the hook upstream
+rather than calling the server-side setter — see
+[Reaching component state](#reaching-component-state). The one fallback is a
+field the framework cannot reach the client path of, such as an application's
+own `HasValue` implementation; that is what `canSetValueAsUser(field)` is for.
+A public setter is the *programmatic* path, and its events report
+`isFromClient() == false`, which is exactly what application code uses to tell
+the two apart.
+
+## One gesture, the same events
+
+A user gesture produces a known sequence of events, and the tester reproduces
+that sequence: the same events, the same number of them, in the same order, all
+from the client. Do not build a gesture out of several server-side calls —
+deselecting everything and then selecting the new row fires an extra,
+programmatic deselect event that a real click in a single-select grid never
+causes. When the component offers one client path that does the whole
+transition, use it.
+
+The same applies to events a gesture causes as a side effect, such as moving
+focus: the tester fires them in the order the browser does (see the focus
+handling in the [README](../README.md)), and fires nothing the browser would not.
+
+## Parts of a component
+
+`ensureComponentIsUsable()` checks the component a tester wraps as a whole.
+A gesture aimed at a *part* of it — an item, a row, a tab, a menu item, a
+column header, or a single action such as submitting — is checked in the
+method for that gesture, and refused only when the user could not perform it
+at all:
+
+- When the part exists but its current state keeps the user from reaching it
+  — it is hidden, disabled or turned off by an item enabled provider — throw
+  `IllegalStateException` with a message naming the part and the reason, the
+  same way `notUsableReasons` does for the component (as the radio button and
+  check box group testers do for a disabled item).
+- When the argument does not name a part at all — no item with that label, no
+  column with that key — throw `IllegalArgumentException` naming the
+  argument. An index out of range follows the neighbouring methods of the
+  tester, which mostly let `IndexOutOfBoundsException` through.
+
+When the user *can* perform the gesture, perform it — fire the same events the
+browser would — and let the component and the application decide what it
+does. Do not refuse a gesture because the tester predicts it will have no
+effect: clicking the header of a column that is not sortable does not sort,
+but the application may have a click listener on that header cell, and a test
+of that listener is perfectly reasonable. The test asserts the outcome.
+
+A method named after a *result* rather than a gesture may refuse when that
+result is impossible: `sortByColumn(…)` clicks the header until the requested
+direction is reached, so on a column that is not sortable it would otherwise
+click forever or return without the result its name promises.
+
+Indexes count only what the user sees, so a tab index skips hidden tabs.
+
+## Only user actions are public
+
+A public tester method is something a user does in the browser. Setup that only
+the application can do — opening an overlay, pre-selecting an item, setting the
+component's state before the test starts — belongs in the test, calling the
+component's own API, not on the tester. A tester method that wraps a
+programmatic call reads as a user action in a test and hides that the event
+reported `isFromClient() == false`.
+
+When the neighbouring code in a tester breaks one of these rules, follow the
+rule, not the neighbour. Removing or renaming a public tester method changes
+the generated locator API too, so it follows the Public API rules in
+[CONVENTIONS.md](../CONVENTIONS.md) rather than being done as a cleanup.
+
 ## Usability
 
 `ensureComponentIsUsable()` throws `IllegalStateException` when the component
@@ -58,17 +147,29 @@ Every tester method that *changes* something starts with
 `ensureComponentIsUsable()` — no exceptions, because without it the change is
 dropped silently on a read-only field.
 
-Read accessors are a judgement call and the existing testers go both ways:
-`HtmlComponentTester.getText()` and `NumberFieldTester.isValid()` read a
-component in any state, while `GridTester.getSelected()` and
-`DetailsTester.isOpen()` check usability first, because reading that state only
-means something for a component the user can see. Follow the neighbouring
-methods in the same tester, and declare the `@throws IllegalStateException`
-when you do check.
+Read accessors are a judgement call and the existing testers go three ways:
+`NumberFieldTester.isValid()` reads a component in any state;
+`HtmlComponentTester.getText()` only needs the component to be on screen and
+calls `ensureVisible()`, which applies the same visibility rule as
+`ensureComponentIsUsable()` — attached, and the whole parent chain visible;
+`GridTester.getSelected()` and `DetailsTester.isOpen()` check usability first,
+because reading that state only means something for a component the user can
+interact with. Follow the neighbouring methods in the same tester, and declare
+the `@throws IllegalStateException` when you do check.
 
-When a tester subclass has its own usability rules, override both
+Usability is about the whole component: it decides every tester action that
+changes state, `clearAsUser()` included. When a tester subclass has its own
+usability rules — state that blocks *every* interaction, such as the
+`disabled` property `CheckboxTester` checks — override both
 `isUsable()`/`isComponentReadOnly()` and `notUsableReasons(Consumer<String>)`,
 so the exception message explains what was wrong instead of just failing.
+
+State that blocks only one action or one part — a disabled item, a disabled
+submit on an input the user can still type in — does not make the component
+unusable. Check it in the method for that action and throw
+`IllegalStateException` naming the reason, as described in
+[Parts of a component](#parts-of-a-component); folding it into `isUsable()`
+would refuse actions the user can still take.
 
 ## What a `setValue` may and may not refuse
 
@@ -114,7 +215,10 @@ the one the old hand-rolled check never covered).
    subclass can extend it.
 3. Model **user actions**, not setters. `click()`, `selectItem(…)`,
    `expand(…)`, `clickClearButton()`. A read-only accessor keeps the
-   component's name: `getText()`, `isOpened()`.
+   component's name: `getText()`, `isOpened()`. Each action fires the
+   browser's events and checks that the part it targets is reachable — see
+   [Every interaction, not only field values](#every-interaction-not-only-field-values)
+   and [Parts of a component](#parts-of-a-component).
 4. Add a typed `test(<Component>)` overload to `TesterWrappers` — or to
    `CommercialTesterWrappers` when the component is in the Charts, Dashboard or
    GridPro package — so tests get the specific tester type without a cast.

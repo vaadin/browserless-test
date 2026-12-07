@@ -40,6 +40,32 @@ component through its plain server-side setter from a tester — use the shared
 `ComponentTester` helpers (`setValueAsUser`, `setPropertyAsUser`,
 `clearAsUser`, `clickClearButtonAsUser`).
 
+This covers every state change a user can cause, not only field values:
+selection, sorting, tab switching, expanding, opening and closing. Use the
+path the component's own client listener takes (`selectFromClient(…)`, an
+overload with a `userOriginated` flag, `setPropertyAsUser`, `fireDomEvent`);
+when none is reachable on a Vaadin component, add it upstream instead of
+calling the public setter. Only a field the framework cannot reach the client
+path of, such as an application's own `HasValue`, falls back to `setValue`
+(`canSetValueAsUser`).
+
+One gesture fires the same events as in the browser — the same ones, the same
+number, in the same order. Do not compose a gesture from several server-side
+calls that each fire their own programmatic event.
+
+A gesture aimed at a part of a component — an item, a row, a tab, a menu
+item, a column header — is refused only when the user could not perform it.
+When the part exists but is hidden or disabled, throw `IllegalStateException`
+naming the part. When the argument names no part at all (no such item or
+column), throw `IllegalArgumentException`. Otherwise perform the gesture and
+let the component and the application react; do not refuse it because the
+tester predicts it will have no effect.
+
+A public tester method is a user action. Setup only the application can do,
+such as opening an overlay, stays in the test, calling the component's API.
+Where neighbouring tester code breaks these rules, follow the rules; removing
+a public tester method is still a Public API change.
+
 Call `ensureComponentIsUsable()` first in every tester method that changes
 state. A value change that claims to come from the client is silently dropped
 on a read-only field, so without the check the call quietly does nothing
@@ -58,6 +84,11 @@ does not match, so `TextFieldTester` and `TextAreaTester` reject a value that
 breaks either one. `minLength`, `pattern` and required are validation-only and
 keep committing an invalid value. Structural refusals stay too, such as `null`
 on a field whose empty value is not `null`.
+
+Usability describes the whole component. Override `isUsable()` /
+`notUsableReasons()` only for state that blocks every interaction; state that
+blocks one action or part (a disabled item, a disabled submit) is checked in
+that action's method and throws `IllegalStateException` naming the reason.
 
 Read-only state counts towards usability. `isUsable()` is enabled + attached +
 effectively visible + not inert + not read-only, and effective visibility walks
@@ -229,7 +260,9 @@ outputs, not just "not null".
 
 Assert that an interaction reached the application as a user action
 (`isFromClient() == true`) and that it is refused on a component that is not
-usable. Those two are the cases a tester regresses on silently.
+usable. Those two are the cases a tester regresses on silently. Record every
+event the gesture fires and assert the whole list, not only the last event,
+so an extra programmatic event fired along the way fails the test.
 
 Add a test to the existing test class for the component under change rather
 than creating a near-duplicate class.
@@ -272,5 +305,8 @@ this order, omitting the ones that do not apply:
 - `## API Changes` — the public/protected delta, for a change that has one
 - `## Test summary` — what each test pins down and why it matters
 
-Wrap lines at about 75 characters, and keep the description readable as a
-commit message — that is what it becomes on `main`.
+Keep the description readable as a commit message — that is what it becomes
+on `main`. Write each paragraph and each bullet as one line; do not wrap lines
+by hand. GitHub renders every newline in a description as a line break, so
+wrapped text looks broken on the pull request page, while `git log` and
+terminals wrap long lines on their own.

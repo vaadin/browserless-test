@@ -46,6 +46,8 @@ import java.util.stream.Collectors;
  * might expect to find later.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockResponse implements HttpServletResponse {
 

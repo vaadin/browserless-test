@@ -47,6 +47,8 @@ import com.vaadin.flow.server.WebBrowser;
  * {@link com.vaadin.browserless.internal.MockVaadin#setup}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public class MockVaadinServlet extends VaadinServlet {
 

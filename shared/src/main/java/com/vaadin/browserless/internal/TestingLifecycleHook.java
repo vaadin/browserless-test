@@ -47,6 +47,8 @@ import com.vaadin.flow.component.UI;
  * called from {@link #awaitBeforeLookup()} by default.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public interface TestingLifecycleHook {
 
