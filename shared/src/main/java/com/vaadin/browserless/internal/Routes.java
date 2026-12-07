@@ -238,19 +238,18 @@ public final class Routes implements Serializable {
         try (ScanResult scanResult = classGraph.scan()) {
             for (ClassInfo info : scanResult
                     .getClassesWithAnnotation(Route.class.getName())) {
-                routes.add(scanResult.loadClass(info.getName(), Component.class,
-                        false));
+                routes.add(Utils.loadClass(info.getName(), Component.class));
             }
             for (ClassInfo info : scanResult.getClassesImplementing(
                     HasErrorParameter.class.getName())) {
-                errorRoutes.add((Class) scanResult.loadClass(info.getName(),
-                        HasErrorParameter.class, false));
+                errorRoutes.add((Class) Utils.loadClass(info.getName(),
+                        HasErrorParameter.class));
             }
             for (ClassInfo info : scanResult
                     .getClassesWithAnnotation(Layout.class.getName())) {
                 if (info.implementsInterface(RouterLayout.class.getName())) {
-                    layouts.add(scanResult.loadClass(info.getName(),
-                            RouterLayout.class, false));
+                    layouts.add(Utils.loadClass(info.getName(),
+                            RouterLayout.class));
                 }
             }
         }
