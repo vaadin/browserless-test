@@ -93,15 +93,15 @@ data class Routes(
                 .acceptPackages(*(packageNames.map { it ?: "" }.toTypedArray()))
         classGraph.scan().use { scanResult: ScanResult ->
             scanResult.getClassesWithAnnotation(Route::class.java.name).mapTo(routes) { info: ClassInfo ->
-                scanResult.loadClass(info.name,Component::class.java, false)
+                loadClass(info.name, Component::class.java)
             }
             scanResult.getClassesImplementing(HasErrorParameter::class.java.name).mapTo(errorRoutes) { info: ClassInfo ->
-                scanResult.loadClass(info.name,HasErrorParameter::class.java, false)
+                loadClass(info.name, HasErrorParameter::class.java)
             }
             scanResult.getClassesWithAnnotation(Layout::class.java.name)
                     .filter { it.implementsInterface(RouterLayout::class.java.name) }
                     .mapTo(layouts) { info: ClassInfo ->
-                        scanResult.loadClass(info.name,RouterLayout::class.java, false)
+                        loadClass(info.name, RouterLayout::class.java)
                     }
         }
 
