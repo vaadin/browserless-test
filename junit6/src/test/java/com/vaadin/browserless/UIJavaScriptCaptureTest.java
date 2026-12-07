@@ -113,9 +113,10 @@ class UIJavaScriptCaptureTest {
 
     private static List<Element> findTimeZoneRequests(
             ExecutedJavaScript executed) {
-        return executed.getExecutions().stream()
-                .filter(execution -> execution.getExpression()
-                        .contains(ScheduleView.TIME_ZONE_EXPRESSION))
-                .map(ExecutedJavaScript.Execution::getElement).toList();
+        return executed
+                .getExecutions(ScheduleView.TimeZoneJs.class,
+                        ScheduleView.TimeZoneJs::timeZone)
+                .stream().map(ExecutedJavaScript.Execution::getElement)
+                .toList();
     }
 }
