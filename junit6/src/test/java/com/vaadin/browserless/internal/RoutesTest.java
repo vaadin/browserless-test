@@ -180,7 +180,7 @@ class RoutesTest {
     }
 
     @Test
-    void autoDiscoverViews_classesOnlyInContextClassLoader_areLoadedThroughItWithoutInitializing()
+    void autoDiscoverViews_contextClassLoaderDefinesOwnCopy_classesAreLoadedThroughItWithoutInitializing()
             throws Exception {
         try (URLClassLoader fixture = compileContextLoaderFixture()) {
             Thread thread = Thread.currentThread();
@@ -218,8 +218,9 @@ class RoutesTest {
     }
 
     /**
-     * Compiles a route view, a layout and an error view into a package that
-     * only the returned class loader can see.
+     * Compiles a route view, a layout and an error view into a package that the
+     * returned class loader and its parent can both see. The returned class
+     * loader defines its own copy of these classes.
      */
     private URLClassLoader compileContextLoaderFixture() throws IOException {
         Path sources = Files.createDirectories(classes.resolve("src"));
@@ -261,7 +262,50 @@ class RoutesTest {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         assertEquals(0, compiler.run(null, null, null, args),
                 "Compiling the fixture failed");
-        return new URLClassLoader(new URL[] { out.toUri().toURL() },
-                getClass().getClassLoader());
+        URL[] urls = { out.toUri().toURL() };
+        return new ChildFirstClassLoader(urls,
+                new URLClassLoader(urls, getClass().getClassLoader()));
+    }
+
+    /**
+     * Defines its own copy of the fixture classes even though its parent can
+     * load them too, like the Quarkus class loader does for application
+     * classes.
+     */
+    private static class ChildFirstClassLoader extends URLClassLoader {
+
+        private final URLClassLoader parent;
+
+        ChildFirstClassLoader(URL[] urls, URLClassLoader parent) {
+            super(urls, parent);
+            this.parent = parent;
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve)
+                throws ClassNotFoundException {
+            if (!name.startsWith(CONTEXT_LOADER_PACKAGE + ".")) {
+                return super.loadClass(name, resolve);
+            }
+            synchronized (getClassLoadingLock(name)) {
+                Class<?> clazz = findLoadedClass(name);
+                if (clazz == null) {
+                    clazz = findClass(name);
+                }
+                if (resolve) {
+                    resolveClass(clazz);
+                }
+                return clazz;
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                super.close();
+            } finally {
+                parent.close();
+            }
+        }
     }
 }
