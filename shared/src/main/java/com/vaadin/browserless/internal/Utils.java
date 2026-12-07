@@ -423,6 +423,61 @@ public final class Utils {
     }
 
     /**
+     * Loads a class found by a classpath scan without initializing it, through
+     * the thread context class loader and then the class loader of this class,
+     * and checks that it is assignable to the given type. Unlike
+     * {@link #findClass(String)}, the context class loader is asked first, so
+     * that an application class is loaded by the application's class loader.
+     *
+     * @param <T>
+     *            the type the class must be assignable to
+     * @param className
+     *            the fully qualified name of the class, not null.
+     * @param superType
+     *            the type the class must be assignable to, not null.
+     * @return the loaded class, not null.
+     * @throws IllegalArgumentException
+     *             if the class cannot be loaded or is not assignable to the
+     *             given type.
+     */
+    public static <T> Class<? extends T> loadClass(String className,
+            Class<T> superType) {
+        Class<?> clazz = null;
+        // Kept so that a class the context class loader found but could not
+        // link is not reported only as missing
+        LinkageError contextLoaderLinkageError = null;
+        ClassLoader contextClassLoader = Thread.currentThread()
+                .getContextClassLoader();
+        if (contextClassLoader != null) {
+            try {
+                clazz = Class.forName(className, false, contextClassLoader);
+            } catch (ClassNotFoundException e) {
+                // fall back to the class loader of this class
+            } catch (LinkageError e) {
+                contextLoaderLinkageError = e;
+            }
+        }
+        if (clazz == null) {
+            try {
+                clazz = Class.forName(className, false,
+                        Utils.class.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError e) {
+                IllegalArgumentException failure = new IllegalArgumentException(
+                        "Could not load class " + className, e);
+                if (contextLoaderLinkageError != null) {
+                    failure.addSuppressed(contextLoaderLinkageError);
+                }
+                throw failure;
+            }
+        }
+        if (!superType.isAssignableFrom(clazz)) {
+            throw new IllegalArgumentException("Class " + className
+                    + " is not assignable to " + superType.getName());
+        }
+        return clazz.asSubclass(superType);
+    }
+
+    /**
      * Checks whether given component is a {@code PolymerTemplate}.
      */
     static boolean isPolymerTemplate(Component component) {
