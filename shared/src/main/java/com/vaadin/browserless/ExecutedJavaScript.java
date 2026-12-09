@@ -17,7 +17,6 @@ package com.vaadin.browserless;
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -34,6 +33,7 @@ import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
+import com.vaadin.flow.internal.ReflectTools;
 import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
@@ -377,7 +377,8 @@ public final class ExecutedJavaScript implements Serializable {
         List<String> called = new ArrayList<>();
         // Element.executeJs refuses a method annotated with @OptionalElement,
         // so such a definition is only used through the page
-        JsDefinitionProxy.Role role = Arrays.stream(definitionType.getMethods())
+        JsDefinitionProxy.Role role = ReflectTools
+                .getCurrentPublicMethods(definitionType).stream()
                 .anyMatch(m -> m.isAnnotationPresent(OptionalElement.class))
                         ? JsDefinitionProxy.Role.PAGE
                         : JsDefinitionProxy.Role.ELEMENT;
