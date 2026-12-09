@@ -17,6 +17,7 @@ package com.vaadin.browserless;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -32,13 +33,13 @@ import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
-import com.vaadin.flow.function.SerializableFunction;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.js.JsInvokers;
+import com.vaadin.flow.js.OptionalElement;
 import com.vaadin.flow.js.internal.JsDefinitionProxy;
 import com.vaadin.flow.shared.Registration;
 
@@ -374,26 +375,16 @@ public final class ExecutedJavaScript implements Serializable {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
         List<String> called = new ArrayList<>();
-        SerializableFunction<JsCall, PendingJavaScriptResult> recorder = call -> {
+        // Element.executeJs refuses a method annotated with @OptionalElement,
+        // so such a definition is only used through the page
+        JsDefinitionProxy.Role role = Arrays.stream(definitionType.getMethods())
+                .anyMatch(m -> m.isAnnotationPresent(OptionalElement.class))
+                        ? JsDefinitionProxy.Role.PAGE
+                        : JsDefinitionProxy.Role.ELEMENT;
+        method.accept(JsDefinitionProxy.create(definitionType, role, call -> {
             called.add(call.methodName());
             return null;
-        };
-        T recording;
-        try {
-            recording = JsDefinitionProxy.create(definitionType,
-                    JsDefinitionProxy.Role.ELEMENT, recorder);
-        } catch (IllegalArgumentException elementRefused) {
-            // A definition used through the page may not fit the checks of one
-            // used on an element, such as a method with @OptionalElement
-            try {
-                recording = JsDefinitionProxy.create(definitionType,
-                        JsDefinitionProxy.Role.PAGE, recorder);
-            } catch (IllegalArgumentException pageRefused) {
-                elementRefused.addSuppressed(pageRefused);
-                throw elementRefused;
-            }
-        }
-        method.accept(recording);
+        }));
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
