@@ -46,6 +46,7 @@ import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.js.JsSnippets;
+import com.vaadin.flow.js.OptionalElement;
 
 class ExecutedJavaScriptTest extends BrowserlessTest {
 
@@ -562,6 +563,25 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
 
         @JsExpression("return screen.orientation.unlock()")
         PendingJavaScriptResult unlock();
+    }
+
+    @Test
+    void getCallsByMethod_findsCallsThroughThePage_ofAMethodThatWaitsForNoElement() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        UI.getCurrent().getPage().executeJs(TitleJs.class).setTitle("Week");
+
+        Assertions.assertEquals(
+                List.of(new JsCall(TitleJs.class, "setTitle", List.of("Week"))),
+                executed.getCalls(TitleJs.class, js -> js.setTitle(null)));
+    }
+
+    // Can only be called through the page, as Element.executeJs refuses a
+    // method annotated with @OptionalElement
+    @JsDefinition
+    public interface TitleJs extends JsInvokers {
+        @OptionalElement
+        @JsExpression("document.title = $0")
+        void setTitle(String title);
     }
 
     @Test

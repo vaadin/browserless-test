@@ -32,6 +32,7 @@ import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.function.SerializableFunction;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
@@ -288,10 +289,10 @@ public final class ExecutedJavaScript implements Serializable {
     /**
      * Gets what was sent to the browser for the calls of one method of a
      * JavaScript definition, the interface that
-     * {@code Element.executeJs(Class)} is called with, in the order the browser
-     * received it. Each execution has the call itself
-     * ({@link Execution#getJsCall()}) and can be answered the way the browser
-     * would, with {@link Execution#resolve(Object)} or
+     * {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, in the order the browser received it. Each execution has the
+     * call itself ({@link Execution#getJsCall()}) and can be answered the way
+     * the browser would, with {@link Execution#resolve(Object)} or
      * {@link Execution#reject(String)}, for a call whose result the application
      * waits for. Unlike {@link #getExecutions()}, everything else is left out.
      * The method is named by calling it, the way the application calls it, so
@@ -333,12 +334,12 @@ public final class ExecutedJavaScript implements Serializable {
 
     /**
      * Gets the calls of one method of a JavaScript definition, the interface
-     * that {@code Element.executeJs(Class)} is called with, that were sent to
-     * the browser, in the order the browser received them. To answer a call,
-     * use {@link #getExecutions(Class, Consumer)} instead. The method is named
-     * by calling it, the way the application calls it, so that renaming it
-     * updates the test and a method that the definition does not have fails to
-     * compile:
+     * that {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, that were sent to the browser, in the order the browser
+     * received them. To answer a call, use
+     * {@link #getExecutions(Class, Consumer)} instead. The method is named by
+     * calling it, the way the application calls it, so that renaming it updates
+     * the test and a method that the definition does not have fails to compile:
      *
      * <pre>
      * executed.getCalls(WakeLockJs.class, WakeLockJs::request);
@@ -373,10 +374,26 @@ public final class ExecutedJavaScript implements Serializable {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
         List<String> called = new ArrayList<>();
-        method.accept(JsDefinitionProxy.create(definitionType, call -> {
+        SerializableFunction<JsCall, PendingJavaScriptResult> recorder = call -> {
             called.add(call.methodName());
             return null;
-        }));
+        };
+        T recording;
+        try {
+            recording = JsDefinitionProxy.create(definitionType,
+                    JsDefinitionProxy.Role.ELEMENT, recorder);
+        } catch (IllegalArgumentException elementRefused) {
+            // A definition used through the page may not fit the checks of one
+            // used on an element, such as a method with @OptionalElement
+            try {
+                recording = JsDefinitionProxy.create(definitionType,
+                        JsDefinitionProxy.Role.PAGE, recorder);
+            } catch (IllegalArgumentException pageRefused) {
+                elementRefused.addSuppressed(pageRefused);
+                throw elementRefused;
+            }
+        }
+        method.accept(recording);
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
