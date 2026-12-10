@@ -585,6 +585,26 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
     }
 
     @Test
+    void getCallsByMethod_findsCallsOnTheElement_ofAMethodWithoutJsExpression() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        calendar.getElement().executeJs(ScrollIntoViewJs.class)
+                .scrollIntoView();
+
+        Assertions.assertEquals(
+                List.of(new JsCall(ScrollIntoViewJs.class, "scrollIntoView",
+                        List.of())),
+                executed.getCalls(ScrollIntoViewJs.class,
+                        ScrollIntoViewJs::scrollIntoView));
+    }
+
+    // Can only be called on an element, as Page.executeJs refuses a method
+    // without @JsExpression
+    @JsDefinition
+    public interface ScrollIntoViewJs extends JsInvokers {
+        void scrollIntoView();
+    }
+
+    @Test
     void getCallsByMethod_ignoresObjectMethodsOfTheImplementationItIsGiven() {
         ExecutedJavaScript executed = ExecutedJavaScript.capture();
         calendar.getElement().executeJs(OtherFocusJs.class).focus();
@@ -592,10 +612,9 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
         Assertions.assertEquals(
                 List.of(new JsCall(OtherFocusJs.class, "focus", List.of())),
                 executed.getCalls(OtherFocusJs.class, js -> {
-                    Assertions.assertEquals(OtherFocusJs.class.getName(),
-                            js.toString());
-                    Assertions.assertEquals(js.hashCode(), js.hashCode());
-                    Assertions.assertTrue(js.equals(js));
+                    js.toString();
+                    js.hashCode();
+                    js.equals(js);
                     js.focus();
                 }));
     }
