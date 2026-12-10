@@ -16,8 +16,6 @@
 package com.vaadin.browserless;
 
 import java.io.Serializable;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -374,25 +372,14 @@ public final class ExecutedJavaScript implements Serializable {
             Class<T> definitionType, Consumer<T> method) {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
-        JsDefinitionProxy.checkDefinition(definitionType);
         List<String> called = new ArrayList<>();
-        // Only the name of the called method is needed: the calls being
-        // queried already passed Flow's checks for where they were run
-        InvocationHandler recordName = (proxy, calledMethod, args) -> {
-            if (calledMethod.getDeclaringClass() == Object.class) {
-                return switch (calledMethod.getName()) {
-                case "equals" -> proxy == args[0];
-                case "hashCode" -> System.identityHashCode(proxy);
-                default -> definitionType.getName();
-                };
-            }
-            called.add(calledMethod.getName());
-            return null;
-        };
-        T recorder = definitionType
-                .cast(Proxy.newProxyInstance(definitionType.getClassLoader(),
-                        new Class<?>[] { definitionType }, recordName));
-        method.accept(recorder);
+        // The test role, as a test can't know whether the application used
+        // the definition on an element or through the page
+        method.accept(JsDefinitionProxy.create(definitionType,
+                JsDefinitionProxy.Role.TEST, call -> {
+                    called.add(call.methodName());
+                    return null;
+                }));
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
