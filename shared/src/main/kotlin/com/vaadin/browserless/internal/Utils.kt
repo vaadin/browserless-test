@@ -169,3 +169,51 @@ internal fun findClassOrThrow(className: String): Class<*>{
     }
     return clazz
 }
+
+/**
+ * Loads a class found by a classpath scan without initializing it, through
+ * the thread context class loader and then the class loader of this library,
+ * and checks that it is assignable to the given type. Unlike [findClass], the
+ * context class loader is asked first, so that an application class is loaded
+ * by the application's class loader.
+ *
+ * @param className the fully qualified name of the class, not null.
+ * @param superType the type the class must be assignable to, not null.
+ * @return the loaded class, not null.
+ * @throws IllegalArgumentException if the class cannot be loaded or is not
+ * assignable to the given type.
+ */
+internal fun <T> loadClass(className: String, superType: Class<T>): Class<out T> {
+    var clazz: Class<*>? = null
+    // Kept so that a class the context class loader found but could not
+    // link is not reported only as missing
+    var contextLoaderLinkageError: LinkageError? = null
+    val contextClassLoader: ClassLoader? = Thread.currentThread().contextClassLoader
+    if (contextClassLoader != null) {
+        try {
+            clazz = Class.forName(className, false, contextClassLoader)
+        } catch (e: ClassNotFoundException) {
+            // fall back to the class loader of this library
+        } catch (e: LinkageError) {
+            contextLoaderLinkageError = e
+        }
+    }
+    if (clazz == null) {
+        try {
+            clazz = Class.forName(className, false, Routes::class.java.classLoader)
+        } catch (e: Throwable) {
+            if (e !is ClassNotFoundException && e !is LinkageError) {
+                throw e
+            }
+            val failure = IllegalArgumentException("Could not load class $className", e)
+            if (contextLoaderLinkageError != null) {
+                failure.addSuppressed(contextLoaderLinkageError)
+            }
+            throw failure
+        }
+    }
+    require(superType.isAssignableFrom(clazz)) {
+        "Class $className is not assignable to ${superType.name}"
+    }
+    return clazz.asSubclass(superType)
+}
