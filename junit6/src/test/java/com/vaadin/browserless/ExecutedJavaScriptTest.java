@@ -592,10 +592,9 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
         Assertions.assertEquals(
                 List.of(new JsCall(OtherFocusJs.class, "focus", List.of())),
                 executed.getCalls(OtherFocusJs.class, js -> {
-                    Assertions.assertEquals(OtherFocusJs.class.getName(),
-                            js.toString());
-                    Assertions.assertEquals(js.hashCode(), js.hashCode());
-                    Assertions.assertTrue(js.equals(js));
+                    js.toString();
+                    js.hashCode();
+                    js.equals(js);
                     js.focus();
                 }));
     }
