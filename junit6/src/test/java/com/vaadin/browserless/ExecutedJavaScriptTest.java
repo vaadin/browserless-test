@@ -585,6 +585,22 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
     }
 
     @Test
+    void getCallsByMethod_ignoresObjectMethodsOfTheImplementationItIsGiven() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        calendar.getElement().executeJs(OtherFocusJs.class).focus();
+
+        Assertions.assertEquals(
+                List.of(new JsCall(OtherFocusJs.class, "focus", List.of())),
+                executed.getCalls(OtherFocusJs.class, js -> {
+                    Assertions.assertEquals(OtherFocusJs.class.getName(),
+                            js.toString());
+                    Assertions.assertEquals(js.hashCode(), js.hashCode());
+                    Assertions.assertTrue(js.equals(js));
+                    js.focus();
+                }));
+    }
+
+    @Test
     void getCallsByMethod_refusesAnythingButOneCallOfADefinition() {
         ExecutedJavaScript executed = ExecutedJavaScript.capture();
 
