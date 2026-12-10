@@ -16,6 +16,8 @@
 package com.vaadin.browserless;
 
 import java.io.Serializable;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -288,10 +290,10 @@ public final class ExecutedJavaScript implements Serializable {
     /**
      * Gets what was sent to the browser for the calls of one method of a
      * JavaScript definition, the interface that
-     * {@code Element.executeJs(Class)} is called with, in the order the browser
-     * received it. Each execution has the call itself
-     * ({@link Execution#getJsCall()}) and can be answered the way the browser
-     * would, with {@link Execution#resolve(Object)} or
+     * {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, in the order the browser received it. Each execution has the
+     * call itself ({@link Execution#getJsCall()}) and can be answered the way
+     * the browser would, with {@link Execution#resolve(Object)} or
      * {@link Execution#reject(String)}, for a call whose result the application
      * waits for. Unlike {@link #getExecutions()}, everything else is left out.
      * The method is named by calling it, the way the application calls it, so
@@ -333,12 +335,12 @@ public final class ExecutedJavaScript implements Serializable {
 
     /**
      * Gets the calls of one method of a JavaScript definition, the interface
-     * that {@code Element.executeJs(Class)} is called with, that were sent to
-     * the browser, in the order the browser received them. To answer a call,
-     * use {@link #getExecutions(Class, Consumer)} instead. The method is named
-     * by calling it, the way the application calls it, so that renaming it
-     * updates the test and a method that the definition does not have fails to
-     * compile:
+     * that {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, that were sent to the browser, in the order the browser
+     * received them. To answer a call, use
+     * {@link #getExecutions(Class, Consumer)} instead. The method is named by
+     * calling it, the way the application calls it, so that renaming it updates
+     * the test and a method that the definition does not have fails to compile:
      *
      * <pre>
      * executed.getCalls(WakeLockJs.class, WakeLockJs::request);
@@ -372,11 +374,25 @@ public final class ExecutedJavaScript implements Serializable {
             Class<T> definitionType, Consumer<T> method) {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
+        JsDefinitionProxy.checkDefinition(definitionType);
         List<String> called = new ArrayList<>();
-        method.accept(JsDefinitionProxy.create(definitionType, call -> {
-            called.add(call.methodName());
+        // Only the name of the called method is needed: the calls being
+        // queried already passed Flow's checks for where they were run
+        InvocationHandler recordName = (proxy, calledMethod, args) -> {
+            if (calledMethod.getDeclaringClass() == Object.class) {
+                return switch (calledMethod.getName()) {
+                case "equals" -> proxy == args[0];
+                case "hashCode" -> System.identityHashCode(proxy);
+                default -> definitionType.getName();
+                };
+            }
+            called.add(calledMethod.getName());
             return null;
-        }));
+        };
+        T recorder = definitionType
+                .cast(Proxy.newProxyInstance(definitionType.getClassLoader(),
+                        new Class<?>[] { definitionType }, recordName));
+        method.accept(recorder);
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
