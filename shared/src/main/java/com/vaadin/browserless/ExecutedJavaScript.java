@@ -16,6 +16,8 @@
 package com.vaadin.browserless;
 
 import java.io.Serializable;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -33,13 +35,11 @@ import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.dom.DisabledUpdateMode;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
-import com.vaadin.flow.internal.ReflectTools;
 import com.vaadin.flow.internal.StateNode;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
 import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.js.JsInvokers;
-import com.vaadin.flow.js.OptionalElement;
 import com.vaadin.flow.js.internal.JsDefinitionProxy;
 import com.vaadin.flow.shared.Registration;
 
@@ -374,18 +374,25 @@ public final class ExecutedJavaScript implements Serializable {
             Class<T> definitionType, Consumer<T> method) {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
+        JsDefinitionProxy.checkDefinition(definitionType);
         List<String> called = new ArrayList<>();
-        // Element.executeJs refuses a method annotated with @OptionalElement,
-        // so such a definition is only used through the page
-        JsDefinitionProxy.Role role = ReflectTools
-                .getCurrentPublicMethods(definitionType).stream()
-                .anyMatch(m -> m.isAnnotationPresent(OptionalElement.class))
-                        ? JsDefinitionProxy.Role.PAGE
-                        : JsDefinitionProxy.Role.ELEMENT;
-        method.accept(JsDefinitionProxy.create(definitionType, role, call -> {
-            called.add(call.methodName());
+        // Only the name of the called method is needed: the calls being
+        // queried already passed Flow's checks for where they were run
+        InvocationHandler recordName = (proxy, calledMethod, args) -> {
+            if (calledMethod.getDeclaringClass() == Object.class) {
+                return switch (calledMethod.getName()) {
+                case "equals" -> proxy == args[0];
+                case "hashCode" -> System.identityHashCode(proxy);
+                default -> definitionType.getName();
+                };
+            }
+            called.add(calledMethod.getName());
             return null;
-        }));
+        };
+        T recorder = definitionType
+                .cast(Proxy.newProxyInstance(definitionType.getClassLoader(),
+                        new Class<?>[] { definitionType }, recordName));
+        method.accept(recorder);
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
