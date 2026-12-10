@@ -585,6 +585,26 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
     }
 
     @Test
+    void getCallsByMethod_findsCallsOnTheElement_ofAMethodWithoutJsExpression() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        calendar.getElement().executeJs(ScrollIntoViewJs.class)
+                .scrollIntoView();
+
+        Assertions.assertEquals(
+                List.of(new JsCall(ScrollIntoViewJs.class, "scrollIntoView",
+                        List.of())),
+                executed.getCalls(ScrollIntoViewJs.class,
+                        ScrollIntoViewJs::scrollIntoView));
+    }
+
+    // Can only be called on an element, as Page.executeJs refuses a method
+    // without @JsExpression
+    @JsDefinition
+    public interface ScrollIntoViewJs extends JsInvokers {
+        void scrollIntoView();
+    }
+
+    @Test
     void getCallsByMethod_ignoresObjectMethodsOfTheImplementationItIsGiven() {
         ExecutedJavaScript executed = ExecutedJavaScript.capture();
         calendar.getElement().executeJs(OtherFocusJs.class).focus();
