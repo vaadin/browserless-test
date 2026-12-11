@@ -24,8 +24,11 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import com.vaadin.browserless.mocks.MockHttpSession;
@@ -57,6 +60,11 @@ import com.vaadin.flow.server.WrappedHttpSession;
 public final class Utils {
 
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
+
+    // A URL with a scheme (https:, mailto:) or a protocol-relative one
+    // (//host/path)
+    private static final Pattern ABSOLUTE_URL = Pattern
+            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:|//");
 
     private static final Class<?> POLYMER_TEMPLATE_CLASS = findClass(
             "com.vaadin.flow.component.polymertemplate.PolymerTemplate");
@@ -177,6 +185,114 @@ public final class Utils {
             }
         }
         return false;
+    }
+
+    /**
+     * Resolves given link the way the browser does against the application's
+     * base URL, i.e. the current request's origin and context path, and returns
+     * the location within the application that it points to.
+     * <p>
+     * A relative link such as {@code view?a=b}, a root-relative one such as
+     * {@code /view} and an absolute URL with the application's own origin all
+     * stay in the application. The request's own URL and its scheme, server
+     * name and server port both count as that origin. A link to another origin,
+     * such as {@code https://example.com/view} or {@code //example.com/view}, a
+     * link with another scheme, such as {@code mailto:...}, and a link outside
+     * the context path leave it. A link that is not a valid URI is returned as
+     * is if it is relative, and leaves the application if it has a scheme or
+     * starts with {@code //}.
+     *
+     * @param url
+     *            the link to resolve, not null.
+     * @return the location relative to the application root, with the query
+     *         string and the fragment (dropped for a link to the root that is
+     *         not fragment-only), or an empty optional if following the link
+     *         leaves the application.
+     */
+    public static Optional<String> toApplicationLocation(String url) {
+        VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
+        URI requestUrl = URI.create(request.getRequestURL().toString());
+        String basePath = request.getContextPath() + "/";
+        URI target;
+        try {
+            target = requestUrl.resolve(basePath).resolve(new URI(url));
+        } catch (URISyntaxException e) {
+            return ABSOLUTE_URL.matcher(url).lookingAt() ? Optional.empty()
+                    : Optional.of(url);
+        }
+        String path = target.getRawPath();
+        // The mocked request reports its origin both as the request URL and
+        // as scheme, server name and port, which differ: either one is the
+        // application's own origin
+        boolean sameOrigin = hasOrigin(target, requestUrl.getScheme(),
+                requestUrl.getHost(), getPort(requestUrl))
+                || hasOrigin(target, request.getScheme(),
+                        request.getServerName(), request.getServerPort());
+        if (!sameOrigin || path == null || !(path + "/").startsWith(basePath)) {
+            return Optional.empty();
+        }
+        String location = path.length() > basePath.length()
+                ? path.substring(basePath.length())
+                : "";
+        if (target.getRawQuery() != null) {
+            location += "?" + target.getRawQuery();
+        }
+        // An empty path with a fragment means "stay on the current view" to
+        // the router, so keep the fragment of a link to the root only when the
+        // link itself is fragment-only
+        if (target.getRawFragment() != null
+                && (!location.isEmpty() || url.startsWith("#"))) {
+            location += "#" + target.getRawFragment();
+        }
+        return Optional.of(location);
+    }
+
+    /**
+     * Performs the external navigation for a link that the client-side router
+     * does not handle, the way the browser does, and tells whether the link was
+     * one.
+     * <p>
+     * A link that opens in another window, i.e. with a target other than
+     * {@code _self}, is opened there. A router-ignored link, or one that leaves
+     * the application (see {@link #toApplicationLocation(String)}), is loaded
+     * as a full page. {@link MockPage} records both as an external navigation,
+     * and the current view stays as it is. Any other link is left to the
+     * router, and this method does nothing.
+     *
+     * @param url
+     *            the link to follow, not null.
+     * @param target
+     *            the window the link opens in, or null for the current one.
+     * @param routerIgnore
+     *            whether the link is marked to be ignored by the router.
+     * @return true if the link was an external navigation and has been
+     *         performed, false if the router has to handle it.
+     */
+    public static boolean handleExternalNavigation(String url, String target,
+            boolean routerIgnore) {
+        UI ui = getCurrentUI();
+        if (target != null && !target.isEmpty() && !"_self".equals(target)) {
+            ui.getPage().open(url, target);
+            return true;
+        }
+        if (routerIgnore || toApplicationLocation(url).isEmpty()) {
+            ui.getPage().setLocation(url);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean hasOrigin(URI uri, String scheme, String host,
+            int port) {
+        return scheme.equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getHost().equalsIgnoreCase(host) && getPort(uri) == port;
+    }
+
+    private static int getPort(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     /**

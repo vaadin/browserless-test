@@ -17,11 +17,11 @@ package com.vaadin.flow.component.sidenav;
 
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.UI;
 
 /**
@@ -40,11 +40,6 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
             "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
             false);
-
-    // An absolute URL, i.e. one with a scheme. SideNavItem strips the leading
-    // slashes of a path, so a protocol-relative URL cannot occur.
-    private static final Pattern EXTERNAL_URL = Pattern
-            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:");
 
     /**
      * Wrap given component for testing.
@@ -72,7 +67,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * the item, so its click listeners run. Then, as in the browser, an item
      * without a path is expanded or collapsed, and an item with a path
      * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path is an absolute URL, navigates
+     * router-ignored item, or one whose path leaves the application, navigates
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
@@ -124,7 +119,7 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * the item, so its click listeners run. Then, as in the browser, an item
      * without a path is expanded or collapsed, and an item with a path
      * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path is an absolute URL, navigates
+     * router-ignored item, or one whose path leaves the application, navigates
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
@@ -280,13 +275,9 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
     // current window. Anything else is left to the browser.
     private static void followLink(String path, String target,
             boolean routerIgnore) {
-        UI ui = UI.getCurrent();
-        if (target != null && !target.isEmpty() && !"_self".equals(target)) {
-            ui.getPage().open(path, target);
-        } else if (routerIgnore || EXTERNAL_URL.matcher(path).lookingAt()) {
-            ui.getPage().setLocation(path);
-        } else {
-            ui.navigate(path);
+        if (!Utils.handleExternalNavigation(path, target, routerIgnore)) {
+            UI.getCurrent()
+                    .navigate(Utils.toApplicationLocation(path).orElseThrow());
         }
     }
 
