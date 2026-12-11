@@ -15,13 +15,26 @@
  */
 package com.vaadin.flow.component.masterdetaillayout;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.ComponentEvent;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.RouteConfiguration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -147,5 +160,146 @@ class MasterDetailLayoutTesterTest extends BrowserlessTest {
         view.layout.setVisible(false);
         assertThrows(IllegalStateException.class,
                 test(view.layout)::isDetailPlaceholderVisible);
+    }
+
+    @Test
+    void pressEscapeOnDetail_detailSet_firesClientEvent() {
+        List<ComponentEvent<?>> events = new ArrayList<>();
+        view.layout.addDetailEscapePressListener(events::add);
+        view.layout.setDetail(view.detail);
+
+        test(view.layout).pressEscapeOnDetail();
+
+        assertEquals(1, events.size(), "One escape press event expected");
+        assertTrue(events.get(0).isFromClient(),
+                "Escape press should be reported as a user action");
+        assertSame(view.detail, test(view.layout).getDetail(),
+                "Closing the detail is left to the application");
+    }
+
+    @Test
+    void clickBackdrop_detailSet_firesClientEvent() {
+        List<ComponentEvent<?>> events = new ArrayList<>();
+        view.layout.addBackdropClickListener(events::add);
+        List<ComponentEvent<?>> clicks = new ArrayList<>();
+        ComponentUtil.addListener(view.layout, ClickEvent.class,
+                (ComponentEventListener) clicks::add);
+        view.layout.setForceOverlay(true);
+        view.layout.setDetail(view.detail);
+
+        test(view.layout).clickBackdrop();
+
+        assertEquals(1, events.size(), "One backdrop click event expected");
+        assertTrue(events.get(0).isFromClient(),
+                "Backdrop click should be reported as a user action");
+        // The backdrop is inside the layout, so the click reaches it too
+        assertEquals(1, clicks.size(), "One click on the layout expected");
+        assertSame(view.detail, test(view.layout).getDetail(),
+                "Closing the detail is left to the application");
+    }
+
+    @Test
+    void dismissDetail_listenerFocusesMaster_focusMovesWithinAction() {
+        // A typical listener closes the detail and returns focus to the master
+        TextField search = new TextField();
+        TextField filter = new TextField();
+        view.layout.setMaster(new Div(search, filter));
+        List<String> focused = new ArrayList<>();
+        search.addFocusListener(e -> focused.add("search"));
+        filter.addFocusListener(e -> focused.add("filter"));
+        view.layout.addDetailEscapePressListener(e -> {
+            view.layout.setDetail(null);
+            search.focus();
+        });
+        view.layout.addBackdropClickListener(e -> {
+            view.layout.setDetail(null);
+            filter.focus();
+        });
+
+        view.layout.setDetail(view.detail);
+        test(view.layout).pressEscapeOnDetail();
+        assertEquals(List.of("search"), focused,
+                "Focus requested by the escape listener should move before the action returns");
+
+        view.layout.setDetail(view.detail);
+        test(view.layout).clickBackdrop();
+        assertEquals(List.of("search", "filter"), focused,
+                "Focus requested by the backdrop listener should move before the action returns");
+    }
+
+    @ParameterizedTest(name = "readOnly={0}")
+    @ValueSource(booleans = { false, true })
+    void dismissDetail_fieldInDetailFocused_onlyBackdropClickBlurs(
+            boolean readOnly) {
+        TextField name = new TextField();
+        // A read-only field can still take focus, so it is blurred too
+        name.setReadOnly(readOnly);
+        List<String> events = new ArrayList<>();
+        name.addBlurListener(e -> events.add("blur"));
+        view.layout.addDetailEscapePressListener(e -> events.add("escape"));
+        view.layout.addBackdropClickListener(e -> events.add("backdrop-click"));
+        view.layout.setDetail(name);
+        test(name).focus();
+
+        test(view.layout).pressEscapeOnDetail();
+
+        assertEquals(List.of("escape"), events,
+                "Pressing Escape should not blur the focused detail field");
+        assertTrue(test(name).isFocused(),
+                "The detail field should keep focus after pressing Escape");
+
+        test(view.layout).clickBackdrop();
+
+        assertEquals(List.of("escape", "blur", "backdrop-click"), events,
+                "The click should blur the detail field before it is handled");
+        assertFalse(test(name).isFocused(),
+                "Nothing should be focused after clicking the backdrop");
+    }
+
+    @Test
+    void clickBackdrop_focusedFieldBehindModal_firesClientEvent() {
+        TextField name = new TextField();
+        List<String> events = new ArrayList<>();
+        name.addBlurListener(e -> events.add("blur"));
+        view.layout.setDetail(name);
+        test(name).focus();
+        // The focused field becomes inert, so its blur is not delivered
+        MasterDetailLayout layout = new MasterDetailLayout();
+        layout.setDetail(new Div());
+        UI.getCurrent().addModal(new Div(layout));
+        layout.addBackdropClickListener(e -> events.add("backdrop-click"));
+
+        test(layout).clickBackdrop();
+
+        assertEquals(List.of("backdrop-click"), events,
+                "The field gets no blur, but the click is still handled");
+    }
+
+    @Test
+    void dismissDetail_noDetailSet_throws() {
+        List<ComponentEvent<?>> events = new ArrayList<>();
+        view.layout.addDetailEscapePressListener(events::add);
+        view.layout.addBackdropClickListener(events::add);
+
+        assertThrows(IllegalStateException.class,
+                test(view.layout)::pressEscapeOnDetail);
+        assertThrows(IllegalStateException.class,
+                test(view.layout)::clickBackdrop);
+        assertTrue(events.isEmpty(), "No event should reach the application");
+    }
+
+    @Test
+    void dismissDetail_layoutNotUsable_throws() {
+        List<ComponentEvent<?>> events = new ArrayList<>();
+        view.layout.addDetailEscapePressListener(events::add);
+        view.layout.addBackdropClickListener(events::add);
+        view.layout.setDetail(view.detail);
+        view.layout.setVisible(false);
+
+        assertThrows(IllegalStateException.class,
+                test(view.layout)::pressEscapeOnDetail);
+        assertThrows(IllegalStateException.class,
+                test(view.layout)::clickBackdrop);
+        assertTrue(events.isEmpty(), "No event should reach the application");
     }
 }
