@@ -29,8 +29,10 @@ use the shared `ComponentTester` helpers.
   `setValue`.
 - **`setPropertyAsUser(property, value)`** — for state a component exposes as
   a synchronized element property rather than as a field value, such as the
-  `opened` property of `Details` and `Accordion`. It pushes the update
-  through `ElementPropertyMap.deferredUpdateFromClient` and then round-trips,
+  `opened` property of `Details` and `Accordion`. It first sends the
+  simulated client the changes made since its last response, pushes the
+  update through `ElementPropertyMap.deferredUpdateFromClient` and then
+  round-trips,
   so the derived event (`OpenedChangeEvent`) reports
   `isFromClient() == true`. The property has to be `@Synchronize`d, or the
   call throws.

@@ -25,6 +25,8 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -44,8 +46,8 @@ class AccordionTesterTest extends BrowserlessTest {
         final AccordionTester<Accordion> wrap = test(view.accordion);
         wrap.openDetails("Red");
         Assertions.assertSame(view.redPanel, wrap.getPanel("Red"));
-        wrap.openDetails("Disabled");
-        Assertions.assertSame(view.disabledPanel, wrap.getPanel("Disabled"));
+        wrap.openDetails("Green");
+        Assertions.assertSame(view.greenPanel, wrap.getPanel("Green"));
     }
 
     @Test
@@ -81,8 +83,22 @@ class AccordionTesterTest extends BrowserlessTest {
     void openDetails_viaTester_eventFiredWithFromClientTrue() {
         final List<Accordion.OpenedChangeEvent> events = new ArrayList<>();
         view.accordion.addOpenedChangeListener(events::add);
+        final List<Details.OpenedChangeEvent> panelEvents = new ArrayList<>();
+        view.redPanel.addOpenedChangeListener(panelEvents::add);
+        view.greenPanel.addOpenedChangeListener(panelEvents::add);
 
         test(view.accordion).openDetails("Green");
+
+        Assertions.assertTrue(view.greenPanel.isOpened(),
+                "The opened panel should follow the accordion");
+        Assertions.assertFalse(view.redPanel.isOpened(),
+                "The previously open panel should follow the accordion");
+        Assertions.assertEquals(2, panelEvents.size(),
+                "Both panels whose state changed should fire an event");
+        Assertions.assertTrue(
+                panelEvents.stream()
+                        .allMatch(Details.OpenedChangeEvent::isFromClient),
+                "The browser updates the panels, so their events should report isFromClient() == true");
 
         Assertions.assertEquals(1, events.size(),
                 "Opening a panel should fire a single OpenedChangeEvent");
@@ -228,6 +244,263 @@ class AccordionTesterTest extends BrowserlessTest {
         Assertions.assertThrows(IllegalStateException.class,
                 () -> wrap.toggleDetails("Green"),
                 "Toggling a disabled accordion should throw");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(view.redPanel),
+                "Opening a disabled accordion by panel should throw");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(0),
+                "Opening a disabled accordion by index should throw");
+    }
+
+    @Test
+    void attach_firstPanelOpenedByDefault() {
+        Assertions.assertTrue(view.redPanel.isOpened(),
+                "The accordion opens its first panel by default, and the panel should follow it");
+        Assertions.assertFalse(view.greenPanel.isOpened(),
+                "Only the first panel should be open");
+    }
+
+    @Test
+    void disabledPanel_openCloseAndToggle_throw() {
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+        final List<Accordion.OpenedChangeEvent> events = new ArrayList<>();
+        view.accordion.addOpenedChangeListener(events::add);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails("Disabled"),
+                "The user cannot click a disabled panel");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(view.disabledPanel));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.toggleDetails(2));
+
+        view.accordion.open(view.disabledPanel);
+        events.clear();
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.closeDetails(),
+                "The user cannot click a disabled open panel");
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.closeDetails("Disabled"));
+        Assertions.assertEquals(List.of(), events,
+                "A refused gesture should not reach the application");
+    }
+
+    @Test
+    void disabledPanel_openedOnServer_panelStaysClosedOnServer() {
+        view.accordion.open(view.disabledPanel);
+
+        Assertions.assertFalse(view.disabledPanel.isOpened(),
+                "The server drops a client update of a disabled panel");
+        Assertions.assertFalse(view.redPanel.isOpened(),
+                "The previously open panel should close");
+    }
+
+    @Test
+    void hiddenPanel_refusedAndSkippedByIndex() {
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+        view.redPanel.setVisible(false);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.openDetails(view.redPanel),
+                "The user cannot click a hidden panel");
+
+        wrap.openDetails(0);
+        Assertions.assertTrue(view.greenPanel.isOpened(),
+                "Index 0 is the first panel the user sees");
+        Assertions.assertTrue(wrap.isOpen(0));
+    }
+
+    @Test
+    void accordionInVirtualChild_firstPanelOpen() {
+        final Accordion accordion = new Accordion();
+        final AccordionPanel first = accordion.add("First", new Div());
+        view.getElement().appendVirtualChild(accordion.getElement());
+
+        roundTrip();
+
+        Assertions.assertTrue(first.isOpened(),
+                "An accordion outside the regular child tree should be in step too");
+    }
+
+    @Test
+    void panelOpenedViaDetailsTester_accordionFollows() {
+        final List<Accordion.OpenedChangeEvent> events = new ArrayList<>();
+        view.accordion.addOpenedChangeListener(events::add);
+
+        test(view.greenPanel).openDetails();
+
+        Assertions.assertEquals(OptionalInt.of(1),
+                view.accordion.getOpenedIndex(),
+                "Opening a panel should update the accordion's index");
+        Assertions.assertFalse(view.redPanel.isOpened(),
+                "Opening a panel should close the previously open one");
+        Assertions.assertEquals(1, events.size());
+        Assertions.assertTrue(events.get(0).isFromClient(),
+                "The browser updates the accordion, so its event should report isFromClient() == true");
+    }
+
+    @Test
+    void openPanelClosedOnServer_accordionCloses() {
+        view.redPanel.setOpened(false);
+
+        Assertions.assertTrue(view.accordion.getOpenedIndex().isEmpty(),
+                "Closing the only open panel should close the accordion");
+    }
+
+    @Test
+    void duplicateSummary_lookupBySummaryThrows_panelAndIndexWork() {
+        final AccordionPanel secondGreen = view.accordion.add("Green",
+                new Div());
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.openDetails("Green"),
+                "An ambiguous summary should not silently pick a panel");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.isOpen("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.getPanel("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.closeDetails("Green"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.toggleDetails("Green"));
+        Assertions.assertTrue(wrap.hasPanel("Green"));
+
+        wrap.openDetails(secondGreen);
+        Assertions.assertTrue(secondGreen.isOpened());
+        Assertions.assertTrue(wrap.isOpen(secondGreen));
+        Assertions.assertTrue(wrap.isOpen(3));
+        Assertions.assertFalse(wrap.isOpen(view.greenPanel));
+
+        wrap.openDetails(1);
+        Assertions.assertTrue(view.greenPanel.isOpened());
+        Assertions.assertFalse(secondGreen.isOpened());
+
+        wrap.toggleDetails(view.greenPanel);
+        Assertions.assertTrue(view.accordion.getOpenedIndex().isEmpty());
+        wrap.toggleDetails(3);
+        Assertions.assertTrue(secondGreen.isOpened());
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> wrap.closeDetails(1),
+                "Closing a panel that is not the open one should throw");
+        wrap.closeDetails(secondGreen);
+        Assertions.assertFalse(secondGreen.isOpened());
+    }
+
+    @Test
+    void panelAddedAfterResponse_openedViaDetailsTester_accordionFollows() {
+        final AccordionPanel bluePanel = view.accordion.add("Blue", new Div());
+
+        test(bluePanel).openDetails();
+
+        Assertions.assertTrue(bluePanel.isOpened(),
+                "The new panel should stay open");
+        Assertions.assertEquals(OptionalInt.of(3),
+                view.accordion.getOpenedIndex(),
+                "Opening a new panel should update the accordion's index");
+        Assertions.assertFalse(view.redPanel.isOpened());
+    }
+
+    @Test
+    void accordionAddedInTest_detailsTesterSeesFirstPanelOpen() {
+        Assertions.assertTrue(test(addAccordionInTest()).isOpen(),
+                "The browser opens the first panel before the user can act");
+
+        AccordionPanel closed = addAccordionInTest();
+        test(closed).closeDetails();
+        Assertions.assertFalse(closed.isOpened(),
+                "Closing the first panel should close it");
+
+        AccordionPanel toggled = addAccordionInTest();
+        test(toggled).toggleDetails();
+        Assertions.assertFalse(toggled.isOpened(),
+                "Toggling the open first panel should close it");
+
+        AccordionPanel opened = addAccordionInTest();
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> test(opened).openDetails(),
+                "The first panel is already open");
+    }
+
+    @Test
+    void accordionAddedInTest_openDetailsViaAccordionTester_firstPanelOpensThenCloses() {
+        final AccordionPanel first = addAccordionInTest();
+        final Accordion accordion = (Accordion) first.getParent().orElseThrow();
+        final List<Details.OpenedChangeEvent> events = new ArrayList<>();
+        first.addOpenedChangeListener(events::add);
+
+        test(accordion).openDetails("Second");
+
+        Assertions.assertEquals(List.of(true, false),
+                events.stream().map(Details.OpenedChangeEvent::isOpened)
+                        .toList(),
+                "The browser shows the first panel open before the user opens another one");
+    }
+
+    /**
+     * Adds a new accordion to the view without a response in between, and
+     * returns its first panel.
+     */
+    private AccordionPanel addAccordionInTest() {
+        final Accordion accordion = new Accordion();
+        final AccordionPanel first = accordion.add("First", new Div());
+        accordion.add("Second", new Div());
+        view.add(accordion);
+        return first;
+    }
+
+    @Test
+    void disabledPanelOpenedOnServer_accordionKeepsItsIndex() {
+        view.disabledPanel.setOpened(true);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex(),
+                "The browser accordion ignores a disabled panel that opens");
+        Assertions.assertTrue(view.openedChangeEvents.isEmpty());
+        Assertions.assertTrue(view.disabledPanel.isOpened(),
+                "The disabled panel stays open, as in a browser");
+        Assertions.assertTrue(view.redPanel.isOpened(),
+                "The panel at the index stays open, as in a browser");
+
+        view.redPanel.setOpened(false);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex(),
+                "The browser accordion only clears its index once no panel is open");
+    }
+
+    @Test
+    void panelMovedOutOfAccordion_openedOnServer_accordionUnaffected() {
+        view.accordion.remove(view.greenPanel);
+        view.add(view.greenPanel);
+
+        view.greenPanel.setOpened(true);
+
+        Assertions.assertEquals(OptionalInt.of(0),
+                view.accordion.getOpenedIndex());
+        Assertions.assertTrue(view.redPanel.isOpened());
+    }
+
+    @Test
+    void unknownPanelOrIndex_throws() {
+        final AccordionTester<Accordion> wrap = test(view.accordion);
+        final AccordionPanel otherPanel = new AccordionPanel("Other",
+                new Div());
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.openDetails(otherPanel));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.isOpen(otherPanel));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.openDetails(3));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.closeDetails(-1));
+
+        view.accordion.getElement().appendChild(new Div().getElement());
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> wrap.openDetails(3),
+                "A child that is not a panel cannot be opened");
     }
 
     @Test
@@ -249,8 +522,15 @@ class AccordionTesterTest extends BrowserlessTest {
                 "Server-side open should report isFromClient() == false");
         Assertions.assertEquals(OptionalInt.of(1),
                 openedEvent.getOpenedIndex());
+        Assertions.assertTrue(view.greenPanel.isOpened(),
+                "The panels should follow a server-side open");
+        Assertions.assertFalse(view.redPanel.isOpened(),
+                "The panels should follow a server-side open");
 
         view.accordion.close();
+
+        Assertions.assertFalse(view.greenPanel.isOpened(),
+                "The panels should follow a server-side close");
 
         Assertions.assertEquals(2, view.openedChangeEvents.size(),
                 "Closing the accordion should fire an OpenedChangeEvent");
