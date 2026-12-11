@@ -284,6 +284,34 @@ class ElementConditionsTest {
                 () -> hasNotAttribute("attr", null));
     }
 
+    @Test
+    void containsText_hiddenDescendant_skipsHiddenText() {
+        NonTextComponent invisible = new NonTextComponent("(away)");
+        invisible.setVisible(false);
+        NonTextComponent nonText = new NonTextComponent(
+                new NonTextComponent("Ada"), invisible);
+        Assertions.assertTrue(containsText("Ada").test(nonText));
+        Assertions.assertFalse(containsText("(away)").test(nonText));
+
+        NonTextComponent invisibleInArticle = new NonTextComponent("(away)");
+        invisibleInArticle.setVisible(false);
+        Article article = new Article(new NonTextComponent("Ada"),
+                invisibleInArticle);
+        Assertions.assertTrue(containsText("Ada").test(article));
+        Assertions.assertFalse(containsText("(away)").test(article));
+
+        Html html = new Html(
+                "<p>Ada <b hidden>(away)</b><i style='display:none'>[none]</i></p>");
+        Assertions.assertTrue(containsText("Ada").test(html));
+        Assertions.assertFalse(containsText("(away)").test(html));
+        Assertions.assertFalse(containsText("[none]").test(html));
+
+        Html details = new Html(
+                "<details><summary>Ada</summary>[closed]</details>");
+        Assertions.assertTrue(containsText("Ada").test(details));
+        Assertions.assertFalse(containsText("[closed]").test(details));
+    }
+
     @Tag("span")
     static class NonTextComponent extends Component implements HasComponents {
         public NonTextComponent(String text) {
