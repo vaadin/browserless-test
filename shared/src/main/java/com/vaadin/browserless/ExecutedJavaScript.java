@@ -288,10 +288,10 @@ public final class ExecutedJavaScript implements Serializable {
     /**
      * Gets what was sent to the browser for the calls of one method of a
      * JavaScript definition, the interface that
-     * {@code Element.executeJs(Class)} is called with, in the order the browser
-     * received it. Each execution has the call itself
-     * ({@link Execution#getJsCall()}) and can be answered the way the browser
-     * would, with {@link Execution#resolve(Object)} or
+     * {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, in the order the browser received it. Each execution has the
+     * call itself ({@link Execution#getJsCall()}) and can be answered the way
+     * the browser would, with {@link Execution#resolve(Object)} or
      * {@link Execution#reject(String)}, for a call whose result the application
      * waits for. Unlike {@link #getExecutions()}, everything else is left out.
      * The method is named by calling it, the way the application calls it, so
@@ -333,12 +333,12 @@ public final class ExecutedJavaScript implements Serializable {
 
     /**
      * Gets the calls of one method of a JavaScript definition, the interface
-     * that {@code Element.executeJs(Class)} is called with, that were sent to
-     * the browser, in the order the browser received them. To answer a call,
-     * use {@link #getExecutions(Class, Consumer)} instead. The method is named
-     * by calling it, the way the application calls it, so that renaming it
-     * updates the test and a method that the definition does not have fails to
-     * compile:
+     * that {@code Element.executeJs(Class)} or {@code Page.executeJs(Class)} is
+     * called with, that were sent to the browser, in the order the browser
+     * received them. To answer a call, use
+     * {@link #getExecutions(Class, Consumer)} instead. The method is named by
+     * calling it, the way the application calls it, so that renaming it updates
+     * the test and a method that the definition does not have fails to compile:
      *
      * <pre>
      * executed.getCalls(WakeLockJs.class, WakeLockJs::request);
@@ -373,10 +373,13 @@ public final class ExecutedJavaScript implements Serializable {
         Objects.requireNonNull(definitionType, "definitionType");
         Objects.requireNonNull(method, "method");
         List<String> called = new ArrayList<>();
-        method.accept(JsDefinitionProxy.create(definitionType, call -> {
-            called.add(call.methodName());
-            return null;
-        }));
+        // The test role, as a test can't know whether the application used
+        // the definition on an element or through the page
+        method.accept(JsDefinitionProxy.create(definitionType,
+                JsDefinitionProxy.Role.TEST, call -> {
+                    called.add(call.methodName());
+                    return null;
+                }));
         if (called.size() != 1) {
             throw new IllegalArgumentException(
                     "The method should call exactly one method of "
@@ -470,8 +473,7 @@ public final class ExecutedJavaScript implements Serializable {
         }
 
         /**
-         * Gets the JavaScript expression of this execution, in the form Flow
-         * sends it.
+         * Gets the JavaScript expression of this execution.
          * <ul>
          * <li>For a string run on the page with
          * {@code Page.executeJs(String, Object...)}, it is the expression as

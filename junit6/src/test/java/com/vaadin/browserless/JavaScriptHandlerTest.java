@@ -26,6 +26,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelMap;
 import com.vaadin.flow.internal.nodefeature.ReturnChannelRegistration;
+import com.vaadin.flow.js.JsCall;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 
 /**
  * A view reads the user's time zone from the browser while it is built. A
@@ -43,18 +47,25 @@ class JavaScriptHandlerTest extends BrowserlessTest {
     public static class BrowserInHelsinki implements JavaScriptHandler {
         @Override
         public void handle(ExecutedJavaScript.Execution execution) {
-            if (execution.isWaitingForResult() && execution.getExpression()
-                    .contains(ScheduleView.TIME_ZONE_EXPRESSION)) {
+            if (execution.isWaitingForResult()
+                    && execution.getJsCall().map(JsCall::definitionType)
+                            .orElse(null) == ScheduleView.TimeZoneJs.class) {
                 execution.resolve("Europe/Helsinki");
             }
         }
     }
 
+    @JsDefinition
+    public interface ClipboardJs extends JsInvokers {
+        @JsExpression("navigator.clipboard.writeText($0).then(() => $1(true))")
+        void writeText(String text, ReturnChannelRegistration done);
+    }
+
     public static class ClipboardAllowed implements JavaScriptHandler {
         @Override
         public void handle(ExecutedJavaScript.Execution execution) {
-            if (execution.getExpression()
-                    .contains("navigator.clipboard.writeText")) {
+            if (execution.getJsCall().map(JsCall::definitionType)
+                    .orElse(null) == ClipboardJs.class) {
                 execution.invokeReturnChannel(true);
             }
         }
@@ -91,15 +102,18 @@ class JavaScriptHandlerTest extends BrowserlessTest {
                 });
         ExecutedJavaScript executed = ExecutedJavaScript.capture();
 
-        copy.getElement().executeJs(
-                "navigator.clipboard.writeText($0).then(() => $1(true))",
-                "text", channel);
+        copy.getElement().executeJs(ClipboardJs.class).writeText("text",
+                channel);
         roundTrip();
 
         Assertions.assertEquals(List.of("[true]"), received);
         List<ExecutedJavaScript.Execution> sent = executed.getExecutions();
         Assertions.assertEquals(2, sent.size(), sent.toString());
-        Assertions.assertTrue(sent.get(0).getExpression().contains("clipboard"),
+        Assertions.assertEquals(
+                List.of(new JsCall(ClipboardJs.class, "writeText",
+                        List.of("text", channel))),
+                executed.getCalls(ClipboardJs.class,
+                        js -> js.writeText(null, null)),
                 sent.toString());
         Assertions.assertEquals(List.of(List.of()),
                 executed.getFunctionCalls(copy, "showCopied"));
