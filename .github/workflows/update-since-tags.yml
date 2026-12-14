@@ -49,7 +49,7 @@ jobs:
           cache: maven
 
       - id: since
-        uses: vaadin/github-actions/reconcile-since-tags@1a69994dd537ba87cbc3f4aec208e49278e48638
+        uses: vaadin/github-actions/reconcile-since-tags@50becefeadbf6cd361a210bdd76bb261b6b2d583
         with:
           group-id: com.vaadin
           version: ${{ inputs.dev }}
