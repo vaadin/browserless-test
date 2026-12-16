@@ -318,6 +318,31 @@ class ClientDomEventTest {
     }
 
     @Test
+    void dispatch_builtInFilters_onlyMatchingListenersRun() {
+        List<String> runs = new ArrayList<>();
+        Map<String, DomEventFilter> filters = Map.of("primaryButton",
+                DomEventFilter.isPrimaryButton(), "secondaryButton",
+                DomEventFilter.isButton(2), "enterKey",
+                DomEventFilter.isKey("Escape", "Enter"), "escapeKey",
+                DomEventFilter.isKey("Escape"), "enterCode",
+                DomEventFilter.isCode("Enter"), "keyA",
+                DomEventFilter.isCode("KeyA"), "targetSelf",
+                DomEventFilter.isTargetSelf());
+        filters.forEach((name, filter) -> element
+                .addEventListener("click", event -> runs.add(name))
+                .setFilterExpression(filter));
+
+        ClientDomEvent
+                .dispatch(element, "click",
+                        Map.of("button", 0, "key", "Enter", "code", "Enter"))
+                .fire();
+
+        assertEquals(
+                List.of("enterCode", "enterKey", "primaryButton", "targetSelf"),
+                runs.stream().sorted().toList());
+    }
+
+    @Test
     void dispatch_clickCountFilter_undefinedDetail_noMatch() {
         ClickableDiv div = new ClickableDiv();
         List<String> runs = new ArrayList<>();

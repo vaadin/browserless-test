@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -63,7 +64,9 @@ import com.vaadin.flow.shared.JsonConstants;
  * <p>
  * Filters and event data declared as JavaScript functions of the bundle, rather
  * than as expressions, are run by a {@link DeclaredFunctionSimulation} of the
- * declared function, registered by its {@code @JsDefinition} interface. Event
+ * declared function, registered by its {@code @JsDefinition} interface. The
+ * filters built into Flow, created by the static factories of
+ * {@code DomEventFilter}, are run by a {@link BuiltInFilterSimulation}. Event
  * data declared by a function without a simulation is left out, like an
  * unsupported expression. A filter declared by a function without a simulation
  * does not match, and as its body cannot be inspected, whether it prevented the
@@ -240,10 +243,14 @@ public final class ClientDomEvent {
 
     private void run(SnippetEntry snippet) {
         JsCall call = snippet.call();
+        BiPredicate<ClientDomEvent, List<Object>> builtInFilter = BuiltInFilterSimulation
+                .findFilter(call);
         Function<ClientDomEvent, DeclaredFunctionSimulation> simulationFactory = SIMULATIONS
                 .get(call.definitionType());
         Object value;
-        if (simulationFactory != null) {
+        if (builtInFilter != null) {
+            value = builtInFilter.test(this, call.arguments());
+        } else if (simulationFactory != null) {
             DeclaredFunctionSimulation simulation = simulationFactory
                     .apply(this);
             call.invokeOn(simulation);
