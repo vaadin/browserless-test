@@ -24,6 +24,9 @@ env:
   PR_NUMBER: ${{ github.event.number }}
   JAVA_VERSION: 21
   VAADIN_PRO_KEY: ${{ secrets.VAADIN_PRO_KEY }}
+  # Read by every mvn call: resolves Maven Central artifacts from Google's
+  # mirror, falling back to Maven Central, see maven-settings.xml
+  MAVEN_ARGS: --settings ${{ github.workspace }}/.github/maven-settings.xml
 
 jobs:
   format-check:
