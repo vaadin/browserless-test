@@ -15,8 +15,15 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import java.util.Optional;
+
 import com.vaadin.flow.dom.DomEventData;
 import com.vaadin.flow.dom.DomEventFilter;
+import com.vaadin.flow.js.JsCall;
 
 /**
  * A Java simulation of a JavaScript function that a {@code @JsDefinition}
@@ -36,8 +43,12 @@ import com.vaadin.flow.dom.DomEventFilter;
  * }
  * </pre>
  * <p>
+ * A definition interface that is not public cannot be implemented. A simulation
+ * of it declares public methods with the same names and parameters instead, see
+ * {@link #run(JsCall)}.
+ * <p>
  * Simulations are registered in {@link ClientDomEvent}, by the definition
- * interface they implement.
+ * interface they simulate.
  * <p>
  * For internal use only.
  */
@@ -78,6 +89,44 @@ abstract class DeclaredFunctionSimulation {
     protected final <T> T answer(Object value) {
         this.value = value;
         return null;
+    }
+
+    /**
+     * Runs a call of the simulated definition interface on this simulation. A
+     * simulation that implements the interface runs the called method. Any
+     * other simulation runs its public method that has the name and the
+     * parameter count of the called method, if it has one.
+     *
+     * @param call
+     *            the call of the declared function, not {@code null}
+     * @return {@code true} if the call was run, {@code false} if this
+     *         simulation has no method for it
+     */
+    final boolean run(JsCall call) {
+        if (call.definitionType().isInstance(this)) {
+            call.invokeOn(this);
+            return true;
+        }
+        Optional<Method> method = Arrays.stream(getClass().getMethods()).filter(
+                candidate -> candidate.getName().equals(call.methodName())
+                        && candidate.getParameterCount() == call.arguments()
+                                .size()
+                        && !Modifier.isStatic(candidate.getModifiers()))
+                .findFirst();
+        if (method.isEmpty()) {
+            return false;
+        }
+        try {
+            method.get().invoke(this, call.arguments().toArray());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw new IllegalStateException(e.getCause());
+        }
+        return true;
     }
 
     /**

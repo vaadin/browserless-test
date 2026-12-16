@@ -27,11 +27,11 @@ import java.util.stream.Collectors;
 
 import tools.jackson.databind.node.ObjectNode;
 
-import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
 import com.vaadin.flow.component.ShortcutRegistration.ShortcutFilterJs;
 import com.vaadin.flow.dom.DomEvent;
+import com.vaadin.flow.dom.DomEventFilter;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.JavaScriptSemantics;
@@ -81,7 +81,8 @@ public final class ClientDomEvent {
      */
     private static final Map<Class<?>, Function<ClientDomEvent, DeclaredFunctionSimulation>> SIMULATIONS = Map
             .of(ShortcutFilterJs.class, KeydownFilterSimulation::new,
-                    ClickFiltersJs.class, ClickFilterSimulation::new);
+                    definitionType(BuiltInFilterSimulation.DEFINITION_TYPE),
+                    BuiltInFilterSimulation::new);
 
     /**
      * The properties of the event object that report a modifier, by the name
@@ -242,11 +243,11 @@ public final class ClientDomEvent {
         JsCall call = snippet.call();
         Function<ClientDomEvent, DeclaredFunctionSimulation> simulationFactory = SIMULATIONS
                 .get(call.definitionType());
+        DeclaredFunctionSimulation simulation = simulationFactory != null
+                ? simulationFactory.apply(this)
+                : null;
         Object value;
-        if (simulationFactory != null) {
-            DeclaredFunctionSimulation simulation = simulationFactory
-                    .apply(this);
-            call.invokeOn(simulation);
+        if (simulation != null && simulation.run(call)) {
             value = simulation.value();
         } else if (snippet.filter()) {
             // The declared body may prevent the default action, also through
@@ -342,6 +343,21 @@ public final class ClientDomEvent {
         }
         Object value = properties.get(property);
         return value instanceof Number number ? number.doubleValue() : value;
+    }
+
+    /**
+     * Loads a definition interface of Flow that is not public, through the
+     * class loader of Flow.
+     */
+    private static Class<?> definitionType(String name) {
+        try {
+            return Class.forName(name, false,
+                    DomEventFilter.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(
+                    "The JavaScript definition " + name + " of Flow is missing",
+                    e);
+        }
     }
 
     private static UnsupportedExpressionException unsupported(

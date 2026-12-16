@@ -26,7 +26,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 
 import com.vaadin.flow.component.ClickNotifier;
-import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
@@ -290,8 +289,8 @@ class ClientDomEventTest {
     @CsvSource({ "1,true", "2,false" })
     void dispatch_simulatedFilterWithPreventDefault_onlyWhenFilterMatches(
             int detail, boolean prevented) {
-        element.addEventListener("click", fired::add).setFilterExpression(
-                JsSnippets.of(ClickFiltersJs.class).isClickCountBetween(1, 1))
+        element.addEventListener("click", fired::add)
+                .setFilterExpression(DomEventFilter.isClickCountBetween(1, 1))
                 .preventDefault();
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
@@ -315,6 +314,44 @@ class ClientDomEventTest {
                 Map.of("button", 0, "detail", detail)).fire();
 
         assertEquals(expected.isEmpty() ? List.of() : List.of(expected), runs);
+    }
+
+    @Test
+    void dispatch_builtInFilters_onlyMatchingListenerRuns() {
+        List<String> runs = new ArrayList<>();
+        element.addEventListener("keydown", event -> runs.add("button"))
+                .setFilterExpression(DomEventFilter.isButton(1));
+        element.addEventListener("keydown", event -> runs.add("otherButton"))
+                .setFilterExpression(DomEventFilter.isPrimaryButton());
+        element.addEventListener("keydown", event -> runs.add("key"))
+                .setFilterExpression(DomEventFilter.isKey("Escape", "Enter"));
+        element.addEventListener("keydown", event -> runs.add("otherKey"))
+                .setFilterExpression(DomEventFilter.isKey("a"));
+        element.addEventListener("keydown", event -> runs.add("code"))
+                .setFilterExpression(DomEventFilter.isCode("Enter"));
+        element.addEventListener("keydown", event -> runs.add("otherCode"))
+                .setFilterExpression(DomEventFilter.isCode("KeyA"));
+        element.addEventListener("keydown", event -> runs.add("self"))
+                .setFilterExpression(DomEventFilter.isTargetSelf());
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "keydown",
+                Map.of("button", 1, "key", "Enter", "code", "Enter"));
+        event.fire();
+
+        assertEquals(List.of("button", "key", "code", "self"), runs);
+        assertFalse(event.isDefaultPrevented());
+    }
+
+    @Test
+    void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows() {
+        element.addEventListener("click", fired::add)
+                .setFilterExpression(DomEventFilter.isTargetMatching("div"));
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+        event.fire();
+
+        assertTrue(fired.isEmpty());
+        assertThrows(IllegalStateException.class, event::isDefaultPrevented);
     }
 
     @Test
