@@ -322,8 +322,12 @@ public final class GridUtils {
 
     /**
      * Simulates a user clicking on given row of given grid. Selects the item in
-     * single selection mode (or deselects it when it is already selected), then
-     * fires an {@link ItemClickEvent}.
+     * single selection mode (or deselects it when it is already selected). In
+     * multi selection mode with
+     * {@link GridMultiSelectionModel#isSelectOnItemClick() select on item
+     * click} turned on, toggles the selection of the item through the
+     * client-side selection, so as in the browser, a row that is not selectable
+     * is not selected. Then fires an {@link ItemClickEvent}.
      *
      * @param <T>
      *            the item type
@@ -336,7 +340,9 @@ public final class GridUtils {
      * @param ctrlKey
      *            whether the control key was pressed
      * @param shiftKey
-     *            whether the shift key was pressed
+     *            whether the shift key was pressed; only reported through the
+     *            {@link ItemClickEvent}, the client item toggle event of a
+     *            multi selection reports {@code false}
      * @param altKey
      *            whether the alt key was pressed
      * @param metaKey
@@ -359,6 +365,16 @@ public final class GridUtils {
             } else {
                 // clicking on a selected item will de-select it.
                 grid.deselectAll();
+            }
+        } else if (grid
+                .getSelectionModel() instanceof AbstractGridMultiSelectionModel<T> multiSelectionModel
+                && multiSelectionModel.isSelectOnItemClick()) {
+            // checked on the concrete model: a custom GridMultiSelectionModel
+            // inherits an isSelectOnItemClick that throws
+            if (multiSelectionModel.isSelected(item)) {
+                multiSelectionModel.deselectFromClient(item);
+            } else {
+                multiSelectionModel.selectFromClient(item);
             }
         }
         String itemKey = grid.getDataCommunicator().getKeyMapper().key(item);
