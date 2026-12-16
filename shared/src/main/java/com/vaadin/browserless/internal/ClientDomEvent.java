@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 
 import tools.jackson.databind.node.ObjectNode;
 
+import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
 import com.vaadin.flow.component.ShortcutRegistration.ShortcutFilterJs;
@@ -82,6 +83,7 @@ public final class ClientDomEvent {
     private static final Map<Class<?>, Function<ClientDomEvent, DeclaredFunctionSimulation>> SIMULATIONS = Map
             .of(ShortcutFilterJs.class, KeydownFilterSimulation::new,
                     definitionType(BuiltInFilterSimulation.DEFINITION_TYPE),
+                    BuiltInFilterSimulation::new, ClickFiltersJs.class,
                     BuiltInFilterSimulation::new);
 
     /**

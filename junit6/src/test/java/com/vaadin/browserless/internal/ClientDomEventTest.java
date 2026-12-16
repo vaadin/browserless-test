@@ -15,6 +15,8 @@
  */
 package com.vaadin.browserless.internal;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -26,6 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 
 import com.vaadin.flow.component.ClickNotifier;
+import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
@@ -39,6 +42,7 @@ import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsSnippets;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -289,8 +293,8 @@ class ClientDomEventTest {
     @CsvSource({ "1,true", "2,false" })
     void dispatch_simulatedFilterWithPreventDefault_onlyWhenFilterMatches(
             int detail, boolean prevented) {
-        element.addEventListener("click", fired::add)
-                .setFilterExpression(DomEventFilter.isClickCountBetween(1, 1))
+        element.addEventListener("click", fired::add).setFilterExpression(
+                JsSnippets.of(ClickFiltersJs.class).isClickCountBetween(1, 1))
                 .preventDefault();
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
@@ -351,7 +355,24 @@ class ClientDomEventTest {
         event.fire();
 
         assertTrue(fired.isEmpty());
-        assertThrows(IllegalStateException.class, event::isDefaultPrevented);
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                event::isDefaultPrevented);
+        assertTrue(e.getMessage().contains("isTargetMatching()"),
+                e.getMessage());
+    }
+
+    @Test
+    void builtInFilterSimulation_methodsMatchFlowDefinition()
+            throws ClassNotFoundException {
+        Class<?> definition = Class
+                .forName(BuiltInFilterSimulation.DEFINITION_TYPE);
+        for (Method method : BuiltInFilterSimulation.class
+                .getDeclaredMethods()) {
+            if (Modifier.isPublic(method.getModifiers())) {
+                assertDoesNotThrow(() -> definition.getMethod(method.getName(),
+                        method.getParameterTypes()), method.toString());
+            }
+        }
     }
 
     @Test

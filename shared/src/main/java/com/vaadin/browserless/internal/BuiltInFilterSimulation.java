@@ -25,11 +25,17 @@ import com.vaadin.flow.dom.DomEventFilter;
  * {@link DomEventFilter#isClickCountBetween(int, int)} that the single click
  * and double click listeners of {@code ClickNotifier} use.
  * <p>
- * The filters are declared by an interface of Flow that is not public, so this
- * class cannot implement it. It declares public methods with the same names and
- * parameters instead, which {@link DeclaredFunctionSimulation#run} finds by
- * name. A built-in filter without such a method, such as
- * {@link DomEventFilter#isTargetMatching(String)}, is not simulated.
+ * The filters are declared by {@code BuiltInDomEventJs}, an interface of Flow
+ * that is not public, so this class cannot implement it. It declares public
+ * methods with the same names and parameters instead, which
+ * {@link DeclaredFunctionSimulation#run} finds by name. Once that interface is
+ * public in {@code vaadin/flow}, this class should implement it, so that a
+ * changed method fails to compile here. A built-in filter without such a
+ * method, such as {@link DomEventFilter#isTargetMatching(String)}, is not
+ * simulated.
+ * <p>
+ * The deprecated {@code ClickNotifier.ClickFiltersJs} declares the same
+ * {@code isClickCountBetween} method, so this class simulates it too.
  * <p>
  * For internal use only.
  */
