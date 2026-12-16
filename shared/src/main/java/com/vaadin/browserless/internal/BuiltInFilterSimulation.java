@@ -42,8 +42,9 @@ import com.vaadin.flow.dom.DomEventFilter;
 final class BuiltInFilterSimulation extends DeclaredFunctionSimulation {
 
     /**
-     * The Flow interface that declares the built-in filters, taken from a
-     * filter it declared as it is not public.
+     * The Flow interface that declares the built-in filters. It is not public,
+     * so it is taken from the filter that {@link DomEventFilter#isTargetSelf()}
+     * creates.
      */
     static final Class<?> DEFINITION_TYPE = DomEventFilter.isTargetSelf()
             .getDeclaredCall().definitionType();

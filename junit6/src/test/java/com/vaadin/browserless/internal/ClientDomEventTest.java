@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -371,16 +372,18 @@ class ClientDomEventTest {
                 "return $0.includes(event.code);", "isClickCountBetween",
                 "return event.detail >= $0 && event.detail <= $1;",
                 "isTargetSelf", "return event.composedPath()[0] === element;");
-        for (Method method : BuiltInFilterSimulation.class
-                .getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                Method declared = BuiltInFilterSimulation.DEFINITION_TYPE
-                        .getMethod(method.getName(),
-                                method.getParameterTypes());
-                assertEquals(simulated.get(method.getName()),
-                        declared.getAnnotation(JsExpression.class).value(),
-                        method.getName());
-            }
+        List<Method> methods = Arrays
+                .stream(BuiltInFilterSimulation.class.getDeclaredMethods())
+                .filter(method -> Modifier.isPublic(method.getModifiers()))
+                .toList();
+        assertEquals(simulated.keySet(), methods.stream().map(Method::getName)
+                .collect(Collectors.toSet()));
+        for (Method method : methods) {
+            Method declared = BuiltInFilterSimulation.DEFINITION_TYPE
+                    .getMethod(method.getName(), method.getParameterTypes());
+            assertEquals(simulated.get(method.getName()),
+                    declared.getAnnotation(JsExpression.class).value(),
+                    method.getName());
         }
     }
 
