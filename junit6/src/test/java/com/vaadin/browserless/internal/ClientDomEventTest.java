@@ -42,7 +42,6 @@ import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsSnippets;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -362,15 +361,25 @@ class ClientDomEventTest {
     }
 
     @Test
-    void builtInFilterSimulation_methodsMatchFlowDefinition()
-            throws ClassNotFoundException {
-        Class<?> definition = Class
-                .forName(BuiltInFilterSimulation.DEFINITION_TYPE);
+    void builtInFilterSimulation_mirrorsFlowExpressions()
+            throws NoSuchMethodException {
+        // The JavaScript each simulated method reimplements, so that a change
+        // of it in Flow fails here instead of silently diverging
+        Map<String, String> simulated = Map.of("isButton",
+                "return event.button === $0;", "isKey",
+                "return $0.includes(event.key);", "isCode",
+                "return $0.includes(event.code);", "isClickCountBetween",
+                "return event.detail >= $0 && event.detail <= $1;",
+                "isTargetSelf", "return event.composedPath()[0] === element;");
         for (Method method : BuiltInFilterSimulation.class
                 .getDeclaredMethods()) {
             if (Modifier.isPublic(method.getModifiers())) {
-                assertDoesNotThrow(() -> definition.getMethod(method.getName(),
-                        method.getParameterTypes()), method.toString());
+                Method declared = BuiltInFilterSimulation.DEFINITION_TYPE
+                        .getMethod(method.getName(),
+                                method.getParameterTypes());
+                assertEquals(simulated.get(method.getName()),
+                        declared.getAnnotation(JsExpression.class).value(),
+                        method.getName());
             }
         }
     }
