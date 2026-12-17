@@ -23,6 +23,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
 import com.vaadin.flow.component.ClickNotifier;
@@ -343,10 +344,15 @@ class ClientDomEventTest {
         assertFalse(event.isDefaultPrevented());
     }
 
-    @Test
-    void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows() {
+    @ParameterizedTest
+    @ValueSource(strings = { "isTargetMatching", "isOutsideEditableField" })
+    void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows(
+            String method) {
+        DomEventFilter filter = "isTargetMatching".equals(method)
+                ? DomEventFilter.isTargetMatching("div")
+                : DomEventFilter.isOutsideEditableField();
         element.addEventListener("click", fired::add)
-                .setFilterExpression(DomEventFilter.isTargetMatching("div"));
+                .setFilterExpression(filter);
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
         event.fire();
@@ -354,8 +360,21 @@ class ClientDomEventTest {
         assertTrue(fired.isEmpty());
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 event::isDefaultPrevented);
-        assertTrue(e.getMessage().contains("isTargetMatching()"),
-                e.getMessage());
+        assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+    }
+
+    @Test
+    void dispatch_builtInEventData_leftOut() {
+        element.addEventListener("click", fired::add)
+                .addEventData(DomEventData.closestAttribute("div", "id"))
+                .addEventData(DomEventData.clipboardData("text/plain"));
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+        event.fire();
+
+        assertEquals(1, fired.size());
+        assertTrue(eventData().isEmpty());
+        assertFalse(event.isDefaultPrevented());
     }
 
     @Test
