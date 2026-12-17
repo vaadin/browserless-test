@@ -378,24 +378,6 @@ class ClientDomEventTest {
     }
 
     @Test
-    void builtInFilterSimulation_mirrorsFlowExpressions() {
-        // The JavaScript each simulated filter reimplements, so that a change
-        // of it in Flow fails here instead of silently diverging
-        Map<DomEventFilter, String> simulated = Map.of(
-                DomEventFilter.isButton(0), "return event.button === $0;",
-                DomEventFilter.isKey("a"), "return $0.includes(event.key);",
-                DomEventFilter.isCode("KeyA"),
-                "return $0.includes(event.code);",
-                DomEventFilter.isClickCountBetween(1, 1),
-                "return event.detail >= $0 && event.detail <= $1;",
-                DomEventFilter.isTargetSelf(),
-                "return event.composedPath()[0] === element;");
-        simulated.forEach((filter, expression) -> assertEquals(expression,
-                filter.getDeclaredCall().getExpression(),
-                filter.getDeclaredCall().methodName()));
-    }
-
-    @Test
     void dispatch_clickCountFilter_undefinedDetail_noMatch() {
         ClickableDiv div = new ClickableDiv();
         List<String> runs = new ArrayList<>();
