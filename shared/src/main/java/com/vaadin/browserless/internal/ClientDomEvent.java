@@ -31,6 +31,7 @@ import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
 import com.vaadin.flow.component.ShortcutRegistration.ShortcutFilterJs;
+import com.vaadin.flow.dom.BuiltInDomEventJs;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
@@ -81,9 +82,8 @@ public final class ClientDomEvent {
      */
     private static final Map<Class<?>, Function<ClientDomEvent, DeclaredFunctionSimulation>> SIMULATIONS = Map
             .of(ShortcutFilterJs.class, KeydownFilterSimulation::new,
-                    BuiltInFilterSimulation.DEFINITION_TYPE,
-                    BuiltInFilterSimulation::new, ClickFiltersJs.class,
-                    BuiltInFilterSimulation::new);
+                    BuiltInDomEventJs.class, BuiltInFilterSimulation::new,
+                    ClickFiltersJs.class, BuiltInFilterSimulation::new);
 
     /**
      * The properties of the event object that report a modifier, by the name

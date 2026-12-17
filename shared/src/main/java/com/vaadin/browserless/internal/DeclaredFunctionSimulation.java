@@ -15,12 +15,6 @@
  */
 package com.vaadin.browserless.internal;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
-import java.util.Optional;
-
 import com.vaadin.flow.dom.DomEventData;
 import com.vaadin.flow.dom.DomEventFilter;
 import com.vaadin.flow.js.JsCall;
@@ -43,9 +37,8 @@ import com.vaadin.flow.js.JsCall;
  * }
  * </pre>
  * <p>
- * A definition interface that is not public cannot be implemented. A simulation
- * of it declares public methods with the same names and parameters instead, see
- * {@link #run(JsCall)}.
+ * A method whose function cannot be simulated without a browser returns
+ * {@link #unsupported()} instead.
  * <p>
  * Simulations are registered in {@link ClientDomEvent}, by the definition
  * interface they simulate.
@@ -56,6 +49,7 @@ abstract class DeclaredFunctionSimulation {
 
     private final ClientDomEvent event;
     private Object value;
+    private boolean unsupported;
 
     /**
      * Creates a simulation that runs against the given event.
@@ -92,41 +86,30 @@ abstract class DeclaredFunctionSimulation {
     }
 
     /**
-     * Runs a call of the simulated definition interface on this simulation. A
-     * simulation that implements the interface runs the called method. Any
-     * other simulation runs its public method that has the name and the
-     * parameter count of the called method, if it has one.
+     * Marks the called function as one that cannot be simulated without a
+     * browser. A method of the definition interface that this simulation does
+     * not support returns what this returns.
+     *
+     * @param <T>
+     *            the return type of the simulated method
+     * @return {@code null}, to be returned by the simulated method
+     */
+    protected final <T> T unsupported() {
+        this.unsupported = true;
+        return null;
+    }
+
+    /**
+     * Runs a call of the simulated definition interface on this simulation.
      *
      * @param call
      *            the call of the declared function, not {@code null}
-     * @return {@code true} if the call was run, {@code false} if this
-     *         simulation has no method for it
+     * @return {@code true} if the call was simulated, {@code false} if the
+     *         called method is {@link #unsupported()}
      */
     final boolean run(JsCall call) {
-        if (call.definitionType().isInstance(this)) {
-            call.invokeOn(this);
-            return true;
-        }
-        Optional<Method> method = Arrays.stream(getClass().getMethods()).filter(
-                candidate -> candidate.getName().equals(call.methodName())
-                        && candidate.getParameterCount() == call.arguments()
-                                .size()
-                        && !Modifier.isStatic(candidate.getModifiers()))
-                .findFirst();
-        if (method.isEmpty()) {
-            return false;
-        }
-        try {
-            method.get().invoke(this, call.arguments().toArray());
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        } catch (InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw new IllegalStateException(e.getCause());
-        }
-        return true;
+        call.invokeOn(this);
+        return !unsupported;
     }
 
     /**

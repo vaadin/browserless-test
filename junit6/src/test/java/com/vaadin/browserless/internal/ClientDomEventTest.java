@@ -15,13 +15,10 @@
  */
 package com.vaadin.browserless.internal;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -362,29 +359,21 @@ class ClientDomEventTest {
     }
 
     @Test
-    void builtInFilterSimulation_mirrorsFlowExpressions()
-            throws NoSuchMethodException {
-        // The JavaScript each simulated method reimplements, so that a change
+    void builtInFilterSimulation_mirrorsFlowExpressions() {
+        // The JavaScript each simulated filter reimplements, so that a change
         // of it in Flow fails here instead of silently diverging
-        Map<String, String> simulated = Map.of("isButton",
-                "return event.button === $0;", "isKey",
-                "return $0.includes(event.key);", "isCode",
-                "return $0.includes(event.code);", "isClickCountBetween",
+        Map<DomEventFilter, String> simulated = Map.of(
+                DomEventFilter.isButton(0), "return event.button === $0;",
+                DomEventFilter.isKey("a"), "return $0.includes(event.key);",
+                DomEventFilter.isCode("KeyA"),
+                "return $0.includes(event.code);",
+                DomEventFilter.isClickCountBetween(1, 1),
                 "return event.detail >= $0 && event.detail <= $1;",
-                "isTargetSelf", "return event.composedPath()[0] === element;");
-        List<Method> methods = Arrays
-                .stream(BuiltInFilterSimulation.class.getDeclaredMethods())
-                .filter(method -> Modifier.isPublic(method.getModifiers()))
-                .toList();
-        assertEquals(simulated.keySet(), methods.stream().map(Method::getName)
-                .collect(Collectors.toSet()));
-        for (Method method : methods) {
-            Method declared = BuiltInFilterSimulation.DEFINITION_TYPE
-                    .getMethod(method.getName(), method.getParameterTypes());
-            assertEquals(simulated.get(method.getName()),
-                    declared.getAnnotation(JsExpression.class).value(),
-                    method.getName());
-        }
+                DomEventFilter.isTargetSelf(),
+                "return event.composedPath()[0] === element;");
+        simulated.forEach((filter, expression) -> assertEquals(expression,
+                filter.getDeclaredCall().getExpression(),
+                filter.getDeclaredCall().methodName()));
     }
 
     @Test
