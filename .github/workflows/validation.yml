@@ -25,8 +25,14 @@ env:
   JAVA_VERSION: 21
   VAADIN_PRO_KEY: ${{ secrets.VAADIN_PRO_KEY }}
   # Read by every mvn call: resolves Maven Central artifacts from Google's
-  # mirror, falling back to Maven Central, see maven-settings.xml
-  MAVEN_ARGS: --settings ${{ github.workspace }}/.github/maven-settings.xml
+  # mirror, falling back to Maven Central for Vaadin's own groups, see
+  # .github/maven/settings.xml. A 429 or 5xx answer is retried rather than
+  # failing the build outright.
+  MAVEN_ARGS: >-
+    -gs ${{ github.workspace }}/.github/maven/settings.xml
+    -Daether.connector.http.retryHandler.count=3
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504,403
+    -Daether.connector.http.connectionMaxTtl=25
 
 jobs:
   format-check:
