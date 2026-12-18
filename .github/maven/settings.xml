@@ -10,8 +10,9 @@
      Google syncs from Central with a delay, so an artifact released minutes
      ago can be missing there. The active profile therefore redefines the
      repository central with the mirror's URL and adds Central itself after
-     it as central-direct. Maven asks the mirror first and falls back to
-     Central when the mirror answers 404.
+     it as central-direct. Maven asks the mirror first. When the mirror
+     answers 404, it falls back to Central for the groups listed in
+     remote-repository-filters/groupId-central-direct.txt.
 
      The mirror keeps the id central because Maven records in
      _remote.repositories which repository id each cached file came from, and
@@ -20,14 +21,13 @@
      ~/.m2/repository stays valid for builds that do not read this file.
 
      Maven reads BOMs imported by other BOMs, such as the ones
-     spring-boot-dependencies imports, through the super POM's central, which
-     points at Central itself, and places it behind central-direct. The
-     <mirror> of central sends that repository to the mirror too, and the
-     groupId filter lets central-direct serve only the groups listed in
-     remote-repository-filters/groupId-central-direct.txt, so those BOMs are
-     not read from Central ahead of the mirror. Only the listed groups, the
-     ones released together with this project, can fall back to Central.
-     Keep the file to plain groupIds while CI runs Maven 3.9.
+     spring-boot-dependencies imports, through the super POM's central. That
+     repository points at Central itself and comes after central-direct.
+     The <mirror> of central sends it to the mirror too. The groupId filter
+     lets central-direct serve only the listed groups, so these BOMs are not
+     read from Central before the mirror. The listed groups are the ones
+     released together with this project. Keep the file to plain groupIds
+     while CI runs Maven 3.9.
 
      The resolver silently skips the filter when it finds no file for a
      repository. If the file or directory is renamed, or the id central-direct
