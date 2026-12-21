@@ -16,6 +16,7 @@
 package com.vaadin.flow.component.details;
 
 import com.vaadin.browserless.ComponentTester;
+import com.vaadin.browserless.JavaScriptDispatcher;
 import com.vaadin.browserless.Tests;
 
 /**
@@ -48,6 +49,7 @@ public class DetailsTester<T extends Details> extends ComponentTester<T> {
      *             open.
      */
     public void openDetails() {
+        applyPendingResponse();
         ensureComponentIsUsable();
         setOpened(true);
     }
@@ -62,6 +64,7 @@ public class DetailsTester<T extends Details> extends ComponentTester<T> {
      *             open.
      */
     public void closeDetails() {
+        applyPendingResponse();
         ensureComponentIsUsable();
         setOpened(false);
     }
@@ -70,6 +73,7 @@ public class DetailsTester<T extends Details> extends ComponentTester<T> {
      * Toggles details visibility, as if the summary is clicked on the browser.
      */
     public void toggleDetails() {
+        applyPendingResponse();
         ensureComponentIsUsable();
         setOpened(!getComponent().isOpened());
     }
@@ -81,8 +85,18 @@ public class DetailsTester<T extends Details> extends ComponentTester<T> {
      *         {@literal false}.
      */
     public boolean isOpen() {
+        applyPendingResponse();
         ensureComponentIsUsable();
         return getComponent().isOpened();
+    }
+
+    /**
+     * The user sees the details as the last response left them, and the
+     * client-side component may change the opened state when it applies a
+     * response, as an accordion does for its panels.
+     */
+    private void applyPendingResponse() {
+        getComponent().getUI().ifPresent(JavaScriptDispatcher::dispatch);
     }
 
     private void setOpened(boolean opened) {
