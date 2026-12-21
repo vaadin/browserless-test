@@ -53,10 +53,37 @@ import com.vaadin.flow.dom.Element;
  */
 public class FlowComponentsSupport implements ComponentSupport {
 
+    // A presence check, not a version check: an application that uses Flow
+    // without the Vaadin components has none of the classes this support
+    // refers to, and SlotUtils is in vaadin-flow-components-base, which every
+    // component depends on.
+    private static final boolean COMPONENTS_PRESENT = isPresent(
+            "com.vaadin.flow.component.shared.SlotUtils");
+
     /**
      * Creates the support; looked up through the service loader.
      */
     public FlowComponentsSupport() {
+    }
+
+    /**
+     * Available only when the Vaadin components are on the classpath.
+     *
+     * @return true if the Vaadin components are on the classpath
+     */
+    @Override
+    public boolean isAvailable() {
+        return COMPONENTS_PRESENT;
+    }
+
+    private static boolean isPresent(String className) {
+        try {
+            Class.forName(className, false,
+                    FlowComponentsSupport.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
     @Override

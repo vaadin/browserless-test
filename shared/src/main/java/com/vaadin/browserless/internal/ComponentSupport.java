@@ -53,6 +53,18 @@ import com.vaadin.flow.data.provider.DataProvider;
 public interface ComponentSupport {
 
     /**
+     * Checks whether the components this implementation handles are on the
+     * classpath. An implementation that is not available is never asked
+     * anything, so that it does not fail with a {@link NoClassDefFoundError}
+     * for a component class the application does not have.
+     *
+     * @return true if the implementation can be used, false otherwise.
+     */
+    default boolean isAvailable() {
+        return true;
+    }
+
+    /**
      * Returns all children of the component as seen by component lookups,
      * including the ones that are not part of the regular component hierarchy,
      * such as a Grid's header components.

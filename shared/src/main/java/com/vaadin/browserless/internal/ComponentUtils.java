@@ -45,7 +45,11 @@ public final class ComponentUtils {
         ServiceLoader
                 .load(ComponentSupport.class,
                         ComponentSupport.class.getClassLoader())
-                .forEach(supports::add);
+                .forEach(support -> {
+                    if (support.isAvailable()) {
+                        supports.add(support);
+                    }
+                });
         return List.copyOf(supports);
     }
 

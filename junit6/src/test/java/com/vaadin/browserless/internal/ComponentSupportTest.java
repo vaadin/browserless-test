@@ -68,6 +68,17 @@ class ComponentSupportTest {
     }
 
     @Test
+    void unavailableSupport_isNotAsked() {
+        UnsupportedPanel panel = new UnsupportedPanel();
+        UI.getCurrent().add(panel);
+
+        Assertions.assertEquals("", ComponentUtils.getLabel(panel));
+        Assertions.assertFalse(
+                PrettyPrintTree.toPrettyString(panel).contains("unavailable"),
+                PrettyPrintTree.toPrettyString(panel));
+    }
+
+    @Test
     void label_ofHasLabelComponent_isNotAskedFromSupport() {
         LabelledPanel panel = new LabelledPanel();
         Assertions.assertEquals("", ComponentUtils.getLabel(panel));
@@ -163,6 +174,35 @@ class ComponentSupportTest {
 
         CaptionedPanel() {
             getElement().setProperty("label", "label");
+        }
+    }
+
+    @Tag("test-unsupported-panel")
+    static class UnsupportedPanel extends Component {
+    }
+
+    /**
+     * Stands in for a support whose components are not on the classpath: it
+     * would fail if asked anything.
+     */
+    public static class UnavailableComponentSupport
+            implements ComponentSupport {
+
+        @Override
+        public boolean isAvailable() {
+            return false;
+        }
+
+        @Override
+        public String getLabel(Component component) {
+            return component instanceof UnsupportedPanel ? "unavailable" : null;
+        }
+
+        @Override
+        public void describe(Component component, List<String> description) {
+            if (component instanceof UnsupportedPanel) {
+                description.add("unavailable");
+            }
         }
     }
 
