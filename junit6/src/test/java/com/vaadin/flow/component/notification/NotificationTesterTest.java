@@ -203,6 +203,18 @@ class NotificationTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void getText_notificationWithHiddenComponent_hiddenTextLeftOut() {
+        Span details = new Span(" (details)");
+        details.setVisible(false);
+        Notification notification = new Notification(new Span("Saved"),
+                details);
+        notification.open();
+        roundTrip();
+
+        Assertions.assertEquals("Saved", test(notification).getText());
+    }
+
+    @Test
     void getText_notificationWithoutTextOrComponents_emptyStringReturned() {
         Notification notification = new Notification();
         notification.open();
