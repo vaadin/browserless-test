@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import com.vaadin.browserless.internal.BrowserlessDSL;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.dom.Element;
 

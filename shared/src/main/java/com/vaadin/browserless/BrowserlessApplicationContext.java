@@ -29,7 +29,9 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 import com.vaadin.browserless.internal.MockVaadin;
+import com.vaadin.browserless.internal.RouteDiscovery;
 import com.vaadin.browserless.internal.Routes;
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.browserless.internal.UIFactory;
 import com.vaadin.browserless.mocks.MockVaadinServlet;
 import com.vaadin.browserless.mocks.MockedUI;

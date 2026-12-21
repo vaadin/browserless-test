@@ -36,7 +36,7 @@ modules that declare testers.
   That is deliberate — the tester reads as part of the component's own testing
   surface, and the generated locator is emitted as its sibling.
 - **Framework classes** live in `com.vaadin.browserless` in `shared`:
-  `ComponentTester`, `ComponentQuery`, `TesterRegistry`, `TesterWrappers`,
+  `ComponentTester`, `ComponentQuery`, `TesterWrappers`,
   `BrowserlessApplicationContext` / `…UserContext` / `…UIContext`,
   `TestSignalEnvironment`.
 - **Locator plumbing** lives in `com.vaadin.browserless.locator`:
@@ -47,7 +47,16 @@ modules that declare testers.
   `MockService`, `MockVaadinServlet`, `MockRequest`, `MockResponse`,
   `MockHttpSession`, `MockedUI`.
 - **Internal helpers** live in `com.vaadin.browserless.internal` (Java):
-  `MockVaadin`, `Routes`, `Locator`, `PrettyPrintTree`, `Shortcuts`.
+  `MockVaadin`, `Routes`, `RouteDiscovery`, `TesterRegistry`,
+  `BrowserlessDSL`, `Locator`, `PrettyPrintTree`, `Shortcuts`.
+- **No package access from `junit6` to `shared`.** `junit6` declares classes
+  in `com.vaadin.browserless` too, but uses only public members of `shared`.
+  Quarkus can load `shared` and `junit6` with different class loaders, and a
+  package-private call between two class loaders fails with
+  `IllegalAccessError` — so does a `protected` call that relies on package
+  access rather than on subclassing. A helper `junit6` needs goes in
+  `internal`; a member of a class in `com.vaadin.browserless` that must stay
+  out of the API is reached through `BrowserlessInternals`.
 - **Tests** live in `junit6/src/test/java`, mirroring the package of the code
   they cover. See [Testing](testing.md).
 

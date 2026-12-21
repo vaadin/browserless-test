@@ -35,6 +35,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.event.Level;
 
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.browserless.logging.LogCapture;
 import com.vaadin.browserless.logging.LogCapture.CapturedEvent;
 import com.vaadin.flow.component.Component;

@@ -27,6 +27,8 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.platform.commons.support.AnnotationSupport;
 import org.junit.platform.commons.support.HierarchyTraversalMode;
 
+import com.vaadin.browserless.internal.BrowserlessInternals;
+
 /**
  * JUnit extension resolving the {@link BrowserlessTestConfig} annotations
  * declared by a test, and making the resulting configuration available to the
@@ -49,14 +51,15 @@ public class BrowserlessTestConfigExtension
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        browserlessTest(context).ifPresent(test -> test
-                .setResolvedConfiguration(resolveConfiguration(context)));
+        browserlessTest(context).ifPresent(
+                test -> BrowserlessInternals.access().setResolvedConfiguration(
+                        test, resolveConfiguration(context), false));
     }
 
     @Override
     public void afterEach(ExtensionContext context) {
-        browserlessTest(context)
-                .ifPresent(test -> test.setResolvedConfiguration(null));
+        browserlessTest(context).ifPresent(test -> BrowserlessInternals.access()
+                .setResolvedConfiguration(test, null, false));
     }
 
     private static Optional<BaseBrowserlessTest> browserlessTest(
