@@ -20,11 +20,15 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import com.example.base.HelloWorldView;
 import com.example.initfailure.InitFailureTester;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import com.vaadin.browserless.mocks.MockHttpEnvironment;
 import com.vaadin.flow.component.Component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,6 +65,44 @@ class UtilsTest {
     void trim_nonBreakingSpace_isRemoved() {
         assertEquals("a b", Utils.trim(NBSP + " a b\t" + NBSP));
         assertEquals("", Utils.trim(NBSP));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "docs, docs", "/docs, docs", "'docs?a=b', 'docs?a=b'",
+            "'docs?next=https://vaadin.com', 'docs?next=https://vaadin.com'",
+            "docs/a:b, docs/a:b", "http://localhost:8080/docs, docs",
+            "//localhost:8080/docs, docs", "https://vaadin.com/docs,",
+            "//vaadin.com/docs,", "http://localhost:9090/docs,",
+            "https://localhost:8080/docs,", "http://localhost/docs,",
+            "mailto:info@vaadin.com,", "'docs?a=b#top', 'docs?a=b#top'",
+            "'#top', '#top'", "'/#top', ''", "'http://localhost:8080/#top', ''",
+            "'docs?a=b c', 'docs?a=b c'", "'http://localhost:8080/a b'," })
+    void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
+            String expectedLocation) {
+        MockVaadin.setup();
+        try {
+            assertEquals(Optional.ofNullable(expectedLocation),
+                    Utils.toApplicationLocation(url));
+        } finally {
+            MockVaadin.tearDown();
+        }
+    }
+
+    @Test
+    void toApplicationLocation_followsConfiguredServerPort() {
+        MockHttpEnvironment.setServerPort(9090);
+        MockVaadin.setup();
+        try {
+            assertEquals(Optional.of("docs"),
+                    Utils.toApplicationLocation("http://127.0.0.1:9090/docs"));
+            assertEquals(Optional.of("docs"),
+                    Utils.toApplicationLocation("http://localhost:8080/docs"));
+            assertEquals(Optional.empty(),
+                    Utils.toApplicationLocation("http://localhost:9090/docs"));
+        } finally {
+            MockVaadin.tearDown();
+            MockHttpEnvironment.setServerPort(8080);
+        }
     }
 
     @Test
