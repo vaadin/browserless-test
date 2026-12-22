@@ -86,6 +86,7 @@ public class LocatorProcessor extends AbstractProcessor {
     private static final String TESTS_FQN = "com.vaadin.browserless.Tests";
     private static final String COMPONENT_TESTER_FQN = "com.vaadin.browserless.ComponentTester";
     private static final String LOCATOR_FQN = "com.vaadin.browserless.locator.Locator";
+    private static final String LOCATOR_CONTEXT_FQN = "com.vaadin.browserless.locator.LocatorContext";
     private static final String CLICKABLE_FQN = "com.vaadin.browserless.Clickable";
     private static final String HAS_CLEAR_BUTTON_FQN = "com.vaadin.flow.component.shared.HasClearButton";
     private static final String COMPONENT_QUERY_FQN = "com.vaadin.browserless.ComponentQuery";
@@ -1397,22 +1398,13 @@ public class LocatorProcessor extends AbstractProcessor {
                 out.println(
                         " * {@code *Locator} type, so chaining further filter steps and action methods");
                 out.println(" * works identically.");
-                out.println(" *");
-                out.println(
-                        " * <p>Not consumed directly — extend it from your locator context mixin");
-                out.println(
-                        " * (the one that implements {@link #activateLocatorContext()}).");
                 out.println(" */");
                 out.println("@javax.annotation.processing.Generated(\""
                         + LocatorProcessor.class.getName() + "\")");
-                out.println("public interface " + simpleName + " {");
-                out.println();
-                out.println("    /**");
-                out.println(
-                        "     * Hook for context-bound implementations to install Vaadin thread-locals");
-                out.println("     * before a locator is built.");
-                out.println("     */");
-                out.println("    void activateLocatorContext();");
+                // The hook comes from the common parent, so that a class can
+                // implement several generated interfaces without a conflict.
+                out.println("public interface " + simpleName + " extends "
+                        + LOCATOR_CONTEXT_FQN + " {");
                 out.println();
                 // Detect collisions on the bare entry-method name. The name
                 // is derived from the target component's simple name, so a

@@ -21,6 +21,11 @@ and emits, into `target/generated-sources/annotations`:
 tests mix in. `BrowserlessUIContext` and the JUnit extensions implement
 `Locators`, which is how `window.findButton()` exists at all.
 
+Every generated interface extends `LocatorContext`, which holds the
+`activateLocatorContext()` hook, so a test can mix in several of them. Flow
+generates `HtmlLocators` for its HTML components this way, in
+`flow-html-components-browserless`.
+
 So: **do not hand-write a `*Locator` for a built-in tester.** Add the tester
 method and the locator method appears. Hand-written `Locator<C, SELF>`
 subclasses are for application-level composites — see the custom-locator

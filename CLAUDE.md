@@ -23,7 +23,7 @@ each Vaadin component in a *tester* that drives it the way a browser would.
 
 ### Key Modules
 
-- `shared`: the framework itself — mocked Vaadin environment, the 80 component
+- `shared`: the framework itself — mocked Vaadin environment, the 57 component
   testers, `ComponentQuery`, the multi-user/multi-window contexts
 - `junit6`: JUnit 6 integration (`BrowserlessTest`, `BrowserlessExtension`) and
   the bulk of this repository's tests

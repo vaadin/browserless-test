@@ -149,7 +149,7 @@ dropped silently on a read-only field.
 
 Read accessors are a judgement call and the existing testers go three ways:
 `NumberFieldTester.isValid()` reads a component in any state;
-`HtmlComponentTester.getText()` only needs the component to be on screen and
+`HtmlComponentTester.getText()`, in Flow, only needs the component to be on screen and
 calls `ensureVisible()`, which applies the same visibility rule as
 `ensureComponentIsUsable()` — attached, and the whole parent chain visible;
 `GridTester.getSelected()` and `DetailsTester.isOpen()` check usability first,
@@ -181,8 +181,8 @@ therefore *asserted* — the number field and picker testers expose `isValid()`
 for it — not enforced at set time.
 
 The exception is a control that physically cannot produce the value: a slider
-clamps to its range and snaps to its step, so `RangeInputTester` and
-`NumberSliderTester` do refuse out-of-range and off-step values. A text input
+clamps to its range and snaps to its step, so `NumberSliderTester` does refuse
+out-of-range and off-step values. A text input
 truncates what is over `maxLength` and filters out the keystrokes
 `allowedCharPattern` does not match, so `TextFieldTester` and `TextAreaTester`
 refuse a value that breaks either one — while `minLength`, `pattern` and
@@ -206,11 +206,13 @@ the one the old hand-rolled check never covered).
 
 1. Put it in the component's own package,
    `shared/src/main/java/com/vaadin/flow/component/<component>/<Component>Tester.java`,
-   extending `ComponentTester<T>` (or `HtmlComponentTester` /
-   `HtmlContainerTester` for an HTML element component), with
-   `@Tests(<Component>.class)` — or `@Tests(fqn = "…")`, which is what the
-   generic and multi-target testers use (`GridTester`, `ComboBoxTester`,
-   `NumberFieldTester` for both `NumberField` and `IntegerField`).
+   extending `ComponentTester<T>`, with `@Tests(<Component>.class)` — or
+   `@Tests(fqn = "…")`, which is what the generic and multi-target testers use
+   (`GridTester`, `ComboBoxTester`, `NumberFieldTester` for both `NumberField`
+   and `IntegerField`). A tester for an HTML component goes to
+   `flow-html-components-browserless` in `vaadin/flow` instead, extending
+   `HtmlComponentTester` / `HtmlContainerTester`; steps 4 and 7 do not apply
+   to it, because its tests live in Flow too.
 2. Keep the type parameter (`<T extends Button>`), so a tester for a component
    subclass can extend it.
 3. Model **user actions**, not setters. `click()`, `selectItem(…)`,

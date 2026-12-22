@@ -56,11 +56,8 @@ class LocatorApiOnExtensionTest {
             ext.findTextField().withId("name").setValue("World");
             ext.findButton().withText("Save").click();
 
-            // getText() is inherited via SpanTester -> HtmlClickContainer ->
-            // HtmlContainerTester. The processor walks the supertype chain, so
-            // inherited tester methods become locator delegates too.
             Assertions.assertEquals("Saved: World",
-                    ext.findSpan().withId("echo").getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test
@@ -154,7 +151,7 @@ class LocatorApiOnExtensionTest {
             save.invalidate().click();
 
             Assertions.assertEquals("Saved: second",
-                    ext.findSpan().withId("echo").getComponent().getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test
@@ -165,7 +162,7 @@ class LocatorApiOnExtensionTest {
             ext.find(PersonFormLocator::new).submit();
 
             Assertions.assertEquals("Submitted: Ada <ada@example.com>",
-                    ext.findSpan().withId("echo").getComponent().getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test
@@ -214,7 +211,7 @@ class LocatorApiOnExtensionTest {
             // Component#setTestId.
             ext.findButton().withTestId("save-button").click();
             Assertions.assertEquals("Saved: Ada",
-                    ext.findSpan().withId("echo").component().getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test
@@ -230,7 +227,7 @@ class LocatorApiOnExtensionTest {
             ext.findButton().withCondition(b -> "Save".equals(b.getText()))
                     .click();
             Assertions.assertEquals("Saved: ",
-                    ext.findSpan().withId("echo").component().getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test
@@ -368,7 +365,7 @@ class LocatorApiOnExtensionTest {
             ext.use(form.submit).click();
 
             Assertions.assertEquals("Submitted: Ada <ada@example.com>",
-                    ext.findSpan().withId("echo").getText());
+                    ext.find(Span.class).withId("echo").single().getText());
         }
 
         @Test

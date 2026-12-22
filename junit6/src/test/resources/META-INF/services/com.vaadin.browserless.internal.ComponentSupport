@@ -1,1 +1,2 @@
 com.vaadin.browserless.internal.ComponentSupportTest$TestComponentSupport
+com.vaadin.browserless.internal.ComponentSupportTest$UnavailableComponentSupport

@@ -13,24 +13,22 @@
  * License for the specific language governing permissions and limitations under
  * the License.
  */
-package com.vaadin.flow.component.html;
-
-import com.vaadin.browserless.Tests;
+package com.vaadin.browserless.locator;
 
 /**
- * Tester for Image components.
- *
- * @since 1.0
+ * Common parent of the locator entry-point interfaces, which the locator
+ * annotation processor generates.
+ * <p>
+ * All of them inherit the hook from here, so a test can mix in several, such as
+ * {@link Locators} and one generated for another module, without having to
+ * resolve a conflict between them.
  */
-@Tests(Image.class)
-public class ImageTester extends HtmlComponentTester<Image> {
+public interface LocatorContext {
+
     /**
-     * Wrap given component for testing.
-     *
-     * @param component
-     *            target component
+     * Hook for context-bound implementations to install Vaadin thread-locals
+     * before a locator is built. Default is a no-op.
      */
-    public ImageTester(Image component) {
-        super(component);
+    default void activateLocatorContext() {
     }
 }

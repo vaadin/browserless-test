@@ -83,7 +83,7 @@ class ComponentRendererVirtualListTesterTest extends BrowserlessTest {
         var $firstNameSpan = test(
                 $itemComponent.find(Span.class).withId("first-name").single());
         Assertions.assertThrows(IllegalStateException.class,
-                $firstNameSpan::getText,
+                $firstNameSpan::click,
                 "Component is a copy and not usable via a ComponentTester");
         var firstNameSpan = $firstNameSpan.getComponent();
         Assertions.assertEquals(user.getFirstName(), firstNameSpan.getText());
@@ -91,15 +91,14 @@ class ComponentRendererVirtualListTesterTest extends BrowserlessTest {
         var $lastNameSpan = test(
                 $itemComponent.find(Span.class).withId("last-name").single());
         Assertions.assertThrows(IllegalStateException.class,
-                $lastNameSpan::getText,
+                $lastNameSpan::click,
                 "Component is a copy and not usable via a ComponentTester");
         var lastNameSpan = $lastNameSpan.getComponent();
         Assertions.assertEquals(user.getLastName(), lastNameSpan.getText());
 
         var $activeSpan = test(
                 $itemComponent.find(Span.class).withId("active").single());
-        Assertions.assertThrows(IllegalStateException.class,
-                $activeSpan::getText,
+        Assertions.assertThrows(IllegalStateException.class, $activeSpan::click,
                 "Component is a copy and not usable via a ComponentTester");
         var activeSpan = $activeSpan.getComponent();
         Assertions.assertEquals(user.isActive() ? "Yes" : "No",

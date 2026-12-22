@@ -271,7 +271,7 @@ class GridProTesterTest extends BrowserlessTest {
 
     private void assertCellEditStarted(String itemName) {
         assertEquals("Cell edit: " + itemName,
-                test(find(Span.class).id(itemName)).getText());
+                find(Span.class).id(itemName).getText());
     }
 
     public static enum MaybeNo {

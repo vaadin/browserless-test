@@ -58,20 +58,18 @@ class SignalsContextTest {
     @Test
     void attachedComponent_triggerSignal_effectEvaluatedSynchronously() {
         var view = window.navigate(SignalsView.class);
-        var counterTester = window.test(view.counter);
-        Assertions.assertEquals("Counter: 0", counterTester.getText());
+        Assertions.assertEquals("Counter: 0", view.counter.getText());
 
         window.test(view.incrementButton).click();
-        Assertions.assertEquals("Counter: 1", counterTester.getText());
+        Assertions.assertEquals("Counter: 1", view.counter.getText());
     }
 
     @Test
     void detachedComponent_triggerSignal_effectEvaluatedOnAttach() {
         var view = window.navigate(SignalsView.class);
-        var counterTester = window.test(view.counter);
-        Assertions.assertEquals("Counter: 0", counterTester.getText());
+        Assertions.assertEquals("Counter: 0", view.counter.getText());
         view.counter.removeFromParent();
-        Assertions.assertFalse(counterTester.isUsable());
+        Assertions.assertFalse(window.test(view.counter).isUsable());
 
         window.test(view.incrementButton).click();
         Assertions.assertEquals("Counter: 0", view.counter.getText());
@@ -83,13 +81,12 @@ class SignalsContextTest {
     @Test
     void attachedComponent_triggerSignalFromNonUIThread_effectEvaluatedAsynchronously() {
         var view = window.navigate(SignalsView.class);
-        var counterTester = window.test(view.asyncCounter);
-        Assertions.assertEquals("Counter: 0", counterTester.getText());
+        Assertions.assertEquals("Counter: 0", view.asyncCounter.getText());
         CompletableFuture.runAsync(() -> {
             view.asyncNumberSignal.incrementBy(10.0);
         });
         window.runPendingSignalsTasks();
-        Assertions.assertEquals("Counter: 10", counterTester.getText());
+        Assertions.assertEquals("Counter: 10", view.asyncCounter.getText());
     }
 
     @Test
@@ -109,11 +106,10 @@ class SignalsContextTest {
     @Test
     void attachedComponent_triggerSignalFromNonUIThreadThroughComponentEffect_effectEvaluatedAsynchronously() {
         var view = window.navigate(SignalsView.class);
-        var counterTester = window.test(view.asyncCounter);
-        Assertions.assertEquals("Counter: 0", counterTester.getText());
+        Assertions.assertEquals("Counter: 0", view.asyncCounter.getText());
         window.test(view.quickBackgroundTaskButton).click();
         window.runPendingSignalsTasks(300, TimeUnit.MILLISECONDS);
-        Assertions.assertEquals("Counter: 10", counterTester.getText());
+        Assertions.assertEquals("Counter: 10", view.asyncCounter.getText());
     }
 
     @Test
@@ -143,15 +139,14 @@ class SignalsContextTest {
     @Test
     void attachedComponent_slowEffect_effectEvaluatedAsynchronously() {
         var view = window.navigate(SignalsView.class);
-        var counterTester = window.test(view.asyncWithDelayCounter);
         Assertions.assertEquals("Counter: 0 (delayed)",
-                counterTester.getText());
+                view.asyncWithDelayCounter.getText());
         window.test(view.slowBackgroundTaskButton).click();
         Assertions.assertTrue(
                 window.runPendingSignalsTasks(300, TimeUnit.MILLISECONDS),
                 "Expected pending signals tasks to be run");
         Assertions.assertEquals("Counter: 10 (delayed)",
-                counterTester.getText());
+                view.asyncWithDelayCounter.getText());
     }
 
     @Test
@@ -286,8 +281,7 @@ class SignalsContextTest {
         CompletableFuture
                 .runAsync(() -> view.asyncNumberSignal.incrementBy(7.0));
         window.runPendingSignalsTasks();
-        Assertions.assertEquals("Counter: 7",
-                window.test(view.asyncCounter).getText());
+        Assertions.assertEquals("Counter: 7", view.asyncCounter.getText());
     }
 
 }

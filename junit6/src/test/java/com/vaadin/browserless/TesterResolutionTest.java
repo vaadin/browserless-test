@@ -18,6 +18,7 @@ package com.vaadin.browserless;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dialog.DialogTester;

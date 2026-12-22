@@ -14,7 +14,7 @@ end-to-end testing) by covering the fast-feedback layer of the testing pyramid.
 
 ## Features
 
-- **70+ built-in component testers** — ready-made wrappers for Grid, Button,
+- **50+ built-in component testers** — ready-made wrappers for Grid, Button,
   TextField, ComboBox, Dialog, DatePicker, Upload, Charts, and many more
 - **View navigation** — navigate to `@Route`-annotated views with path, query,
   and template parameters
@@ -217,7 +217,8 @@ cached, so a locator can be reused (for example across a `roundTrip()`).
 ```java
 window.findTextField().withId("name").setValue("World");
 window.findButton().withText("Save").click();
-assertEquals("Saved: World", window.findSpan().withId("echo").getText());
+assertEquals("Saved: World",
+        window.find(Span.class).withId("echo").single().getText());
 ```
 
 ### Availability
@@ -241,7 +242,8 @@ class CartViewTest extends BrowserlessTest implements Locators {
     void addItemToCart() {
         navigate(CartView.class);
         findButton().withText("Add to cart").click();
-        assertEquals("1", findSpan().withId("cart-count").getText());
+        assertEquals("1",
+                find(Span.class).withId("cart-count").single().getText());
     }
 }
 ```
@@ -264,7 +266,8 @@ class CartViewTest {
         ext.findTextField().withId("quantity").setValue("3");
         ext.findButton().withId("add").click();
 
-        assertEquals("3", ext.findSpan().withId("cart-count").getText());
+        assertEquals("3",
+                ext.find(Span.class).withId("cart-count").single().getText());
     }
 }
 ```
@@ -273,6 +276,51 @@ Use `BrowserlessClassExtension` instead for a shared Vaadin environment
 across all tests in the class. Tests that depend on commercial Vaadin
 components (Charts, etc.) can mix in `CommercialLocators` on their own
 subclass to get the additional `find<Component>()` entries.
+
+### HTML components
+
+The testers and locators for Flow's HTML components (`Span`, `Div`, `Anchor`,
+`NativeButton`, …) ship with Flow. To use them, add
+`flow-html-components-browserless`, whose version is managed by `flow-bom`:
+
+```xml
+<dependency>
+    <groupId>com.vaadin</groupId>
+    <artifactId>flow-html-components-browserless</artifactId>
+    <scope>test</scope>
+</dependency>
+```
+
+Mix in `HtmlLocators` from that artifact, next to `Locators`, to get the typed
+`findXxx()` / `use(...)` entry points:
+
+```java
+import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.locator.Locators;
+import com.vaadin.flow.component.html.HtmlLocators;
+
+class CartViewTest extends BrowserlessTest implements Locators, HtmlLocators {
+
+    @Test
+    void addItemToCart() {
+        navigate(CartView.class);
+        findButton().withText("Add to cart").click();
+        assertEquals("1", findSpan().withId("cart-count").getText());
+    }
+}
+```
+
+A `BrowserlessUIContext` window has only the entry points of `Locators`, so
+name the locator class there. There is no typed `test(...)` overload for the
+HTML components either, so name the tester class:
+
+```java
+window.find(SpanLocator::new).withId("echo").getText();
+window.test(AnchorTester.class, view.homeLink).navigate();
+```
+
+Without the artifact, `test(component)` returns the base `ComponentTester`,
+which is enough to click an HTML component.
 
 ### Filters
 

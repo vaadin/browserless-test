@@ -13,7 +13,7 @@
  * License for the specific language governing permissions and limitations under
  * the License.
  */
-package com.vaadin.browserless;
+package com.vaadin.browserless.internal;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -33,7 +33,8 @@ import io.github.classgraph.ScanResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.vaadin.browserless.internal.Utils;
+import com.vaadin.browserless.ComponentTester;
+import com.vaadin.browserless.Tests;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.internal.ReflectTools;
 
@@ -54,7 +55,7 @@ import com.vaadin.flow.internal.ReflectTools;
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
-final class TesterRegistry {
+public final class TesterRegistry {
 
     private static final Logger LOGGER = LoggerFactory
             .getLogger(TesterRegistry.class);
@@ -77,7 +78,7 @@ final class TesterRegistry {
      * @param packages
      *            package names; may be empty
      */
-    static synchronized void registerPackages(String... packages) {
+    public static synchronized void registerPackages(String... packages) {
         Objects.requireNonNull(packages, "packages must not be null");
         if (packages.length == 0) {
             return;
@@ -193,12 +194,14 @@ final class TesterRegistry {
      * registered tester is returned, falling back to the base
      * {@link ComponentTester} when nothing matches.
      *
+     * @param <Y>
+     *            the component type
      * @param componentClass
      *            the component class to resolve a tester for
      * @return the matching tester class, never {@code null}
      */
     @SuppressWarnings("rawtypes")
-    static synchronized <Y extends Component> Class<? extends ComponentTester> resolve(
+    public static synchronized <Y extends Component> Class<? extends ComponentTester> resolve(
             Class<Y> componentClass) {
         Class<?> latest = componentClass;
         do {
@@ -215,11 +218,16 @@ final class TesterRegistry {
      * Resolves the best matching tester for the given component and returns an
      * initialized instance.
      *
+     * @param <T>
+     *            the tester type
+     * @param <Y>
+     *            the component type
      * @param component
      *            the component to wrap
+     * @return a tester wrapping the component
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    static <T extends ComponentTester<Y>, Y extends Component> T wrap(
+    public static <T extends ComponentTester<Y>, Y extends Component> T wrap(
             Y component) {
         Class<? extends ComponentTester> testerClass = resolve(
                 component.getClass());
@@ -230,12 +238,17 @@ final class TesterRegistry {
      * Initializes the given tester class with the given component, bypassing
      * the registry lookup.
      *
+     * @param <T>
+     *            the tester type
+     * @param <Y>
+     *            the component type
      * @param testerClass
      *            the tester class to instantiate
      * @param component
      *            the component the tester should wrap
+     * @return a tester of the given class wrapping the component
      */
-    static <T extends ComponentTester<Y>, Y extends Component> T instantiate(
+    public static <T extends ComponentTester<Y>, Y extends Component> T instantiate(
             Class<T> testerClass, Y component) {
         try {
             return findConstructor(testerClass, component.getClass())
@@ -308,7 +321,7 @@ final class TesterRegistry {
      * @return the component type the tester defines
      */
     @SuppressWarnings("rawtypes")
-    static Class<?> detectComponentType(
+    public static Class<?> detectComponentType(
             Class<? extends ComponentTester> testerType) {
         if (testerType == ComponentTester.class) {
             return Component.class;

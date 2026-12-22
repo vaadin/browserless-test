@@ -13,12 +13,10 @@
  * License for the specific language governing permissions and limitations under
  * the License.
  */
-package com.vaadin.browserless;
+package com.vaadin.browserless.internal;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-
-import com.vaadin.browserless.internal.Routes;
 
 /**
  * Process-wide cache of {@link Routes} discovered by classpath scan.
@@ -30,7 +28,7 @@ import com.vaadin.browserless.internal.Routes;
  * <p>
  * For internal use only. May be renamed or removed in a future release.
  */
-final class RouteDiscovery {
+public final class RouteDiscovery {
 
     private static final ConcurrentHashMap<String, Routes> CACHE = new ConcurrentHashMap<>();
 
@@ -47,7 +45,7 @@ final class RouteDiscovery {
      *            package names to scan; may be {@code null} or empty
      * @return the merged {@link Routes}
      */
-    static synchronized Routes discover(Set<String> packageNames) {
+    public static synchronized Routes discover(Set<String> packageNames) {
         Set<String> effective = packageNames == null || packageNames.isEmpty()
                 ? Set.of("")
                 : packageNames;

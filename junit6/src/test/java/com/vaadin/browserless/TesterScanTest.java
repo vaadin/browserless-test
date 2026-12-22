@@ -35,6 +35,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.event.Level;
 
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.browserless.logging.LogCapture;
 import com.vaadin.browserless.logging.LogCapture.CapturedEvent;
 import com.vaadin.flow.component.Component;
@@ -64,11 +65,11 @@ public class TesterScanTest {
             throws Exception {
         // Like GridProTester, the tester's type parameter is bound to the
         // component class, so loading the tester needs the missing class.
-        // The tester claims Span, so if it were loaded, replacing the Span
+        // The tester claims Button, so if it were loaded, replacing the Button
         // tester would log a warning.
         URLClassLoader fixture = compileWithMissingComponent("noclassdeffound",
                 """
-                        @Tests(fqn = "com.vaadin.flow.component.html.Span")
+                        @Tests(fqn = "com.vaadin.flow.component.button.Button")
                         public class MissingComponentTester<T extends MissingComponent>
                                 extends ComponentTester<T> {
                             public MissingComponentTester(T component) {

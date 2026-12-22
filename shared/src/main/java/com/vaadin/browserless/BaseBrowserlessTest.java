@@ -25,8 +25,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.vaadin.browserless.internal.BrowserlessDSL;
+import com.vaadin.browserless.internal.BrowserlessInternals;
 import com.vaadin.browserless.internal.MockVaadin;
+import com.vaadin.browserless.internal.RouteDiscovery;
 import com.vaadin.browserless.internal.Routes;
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.browserless.mocks.MockedUI;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
@@ -52,6 +56,10 @@ import com.vaadin.flow.server.VaadinSession;
  * @since 1.0
  */
 public abstract class BaseBrowserlessTest {
+
+    static {
+        BrowserlessInternals.install(new BrowserlessInternalsAccess());
+    }
 
     /**
      * Creates the test base; subclasses are instantiated by the test engine.
@@ -288,15 +296,8 @@ public abstract class BaseBrowserlessTest {
     /**
      * Sets the configuration resolved by the JUnit extension that handles
      * {@link BrowserlessTestConfig} annotations, so that annotations on the
-     * current test method are taken into account as well.
-     */
-    void setResolvedConfiguration(BrowserlessConfiguration configuration) {
-        setResolvedConfiguration(configuration, false);
-    }
-
-    /**
-     * Same as {@link #setResolvedConfiguration(BrowserlessConfiguration)}, but
-     * telling whether the configuration is scoped to the whole test class.
+     * current test method are taken into account as well. Called by the JUnit
+     * module through {@code BrowserlessInternals}.
      *
      * A class scoped configuration is installed once, before the shared Vaadin
      * environment is created, and owns the field until it is cleared. Per

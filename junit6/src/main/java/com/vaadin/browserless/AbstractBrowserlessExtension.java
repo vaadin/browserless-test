@@ -25,8 +25,12 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.extension.ExtensionContext;
 
+import com.vaadin.browserless.internal.BrowserlessDSL;
+import com.vaadin.browserless.internal.BrowserlessInternals;
 import com.vaadin.browserless.internal.MockVaadin;
+import com.vaadin.browserless.internal.RouteDiscovery;
 import com.vaadin.browserless.internal.Routes;
+import com.vaadin.browserless.internal.TesterRegistry;
 import com.vaadin.browserless.locator.Locators;
 import com.vaadin.browserless.mocks.MockedUI;
 import com.vaadin.experimental.Feature;
@@ -227,12 +231,15 @@ abstract class AbstractBrowserlessExtension
         // next test to trip over.
         if (testInstance instanceof BaseBrowserlessTest base) {
             boolean classScoped = isClassScoped();
+            BrowserlessInternals.Access internals = BrowserlessInternals
+                    .access();
             cleanupAction = () -> {
-                base.cleanVaadinEnvironment();
-                base.setResolvedConfiguration(null, classScoped);
+                internals.cleanVaadinEnvironment(base);
+                internals.setResolvedConfiguration(base, null, classScoped);
             };
-            base.setResolvedConfiguration(effectiveConfiguration, classScoped);
-            base.initVaadinEnvironment();
+            internals.setResolvedConfiguration(base, effectiveConfiguration,
+                    classScoped);
+            internals.initVaadinEnvironment(base);
         } else {
             cleanupAction = this::standaloneCleanup;
             standaloneInit(ctx.getRequiredTestClass(), effectiveConfiguration);
@@ -266,7 +273,8 @@ abstract class AbstractBrowserlessExtension
         try {
             // Pending effects run while the UI is still open
             if (signalsTestEnvironment != null) {
-                signalsTestEnvironment.runRemainingTasks();
+                BrowserlessInternals.access()
+                        .runRemainingTasks(signalsTestEnvironment);
             }
             MockVaadin.tearDown();
         } finally {
