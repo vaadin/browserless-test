@@ -54,8 +54,8 @@ apply — the compiler will ask you for the hooks.
 non-empty value; it is called once per test, and the contract marks the field
 required itself.
 
-Testers whose component has no clear button (`DateTimePicker`, the html
-`Input`) implement only the `clear()` side; the combo box testers model
+Testers whose component has no clear button (`DateTimePicker`) implement only
+the `clear()` side; the combo box testers model
 unconditional emptying as `selectItem(null)` / `deselectAll()` rather than
 `clear()`, so they implement only `ClearButtonContract`.
 

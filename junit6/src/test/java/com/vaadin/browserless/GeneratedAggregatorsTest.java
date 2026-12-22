@@ -20,9 +20,14 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.example.locator.AppLocators;
 import org.junit.jupiter.api.Test;
 
+import com.vaadin.browserless.locator.Locators;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -33,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * so loading it does not require commercial Vaadin classes on the classpath.
  * <li>{@code GeneratedCommercialLocators} carries the commercial entries.
  * <li>{@code CommercialLocators} unions both via interface inheritance.
+ * <li>Methods a tester inherits are delegated onto its locator.
  * <li>Internal tester helpers are not delegated onto the generated locators.
  * <li>Tester methods handing back a {@code ComponentQuery} are not delegated
  * either, so the locator chain is never dropped.
@@ -110,6 +116,43 @@ class GeneratedAggregatorsTest {
                         + methods);
         assertFalse(methods.contains("findChart"),
                 "downstream aggregator should not regenerate framework entries: "
+                        + methods);
+    }
+
+    // Compiles only while the generated interfaces share the
+    // activateLocatorContext() hook instead of each declaring it.
+    private static class CombinedLocators implements Locators, AppLocators {
+        int activations;
+
+        @Override
+        public void activateLocatorContext() {
+            activations++;
+        }
+    }
+
+    private static class CombinedLocatorsWithDefaultHook
+            implements Locators, AppLocators {
+    }
+
+    @Test
+    void generatedAggregators_mixedIntoOneClass_shareContextHook() {
+        CombinedLocators locators = new CombinedLocators();
+        locators.findButton();
+        locators.findTestComponent();
+        assertEquals(2, locators.activations);
+
+        assertNotNull(new CombinedLocatorsWithDefaultHook().findButton());
+    }
+
+    @Test
+    void locatorDelegatesInheritedTesterMethods() throws Exception {
+        // IntegerSliderTester inherits increment() from NumberSliderTester:
+        // the processor walks the tester's supertype chain.
+        Class<?> locator = Class.forName(
+                "com.vaadin.flow.component.slider.IntegerSliderLocator");
+        Set<String> methods = methodNames(locator.getDeclaredMethods());
+        assertTrue(methods.contains("increment"),
+                "IntegerSliderLocator should expose increment, was: "
                         + methods);
     }
 

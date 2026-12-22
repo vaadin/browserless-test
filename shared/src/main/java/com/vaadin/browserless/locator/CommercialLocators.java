@@ -31,12 +31,4 @@ package com.vaadin.browserless.locator;
  */
 public interface CommercialLocators
         extends Locators, GeneratedCommercialLocators {
-
-    // Locators provides a default no-op; GeneratedCommercialLocators
-    // re-declares the method as abstract. Java requires an explicit override
-    // to resolve the conflict; we forward to the Locators default.
-    @Override
-    default void activateLocatorContext() {
-        Locators.super.activateLocatorContext();
-    }
 }

@@ -76,7 +76,7 @@ import java.util.stream.Collectors;
  */
 @SupportedAnnotationTypes("com.vaadin.browserless.Tests")
 @SupportedOptions({ "locator.commercial.packages", "locator.entrypoint.fqn",
-        "locator.commercial.entrypoint.fqn", "locator.classpath.packages" })
+        "locator.commercial.entrypoint.fqn" })
 @SupportedSourceVersion(SourceVersion.RELEASE_21)
 public class LocatorProcessor extends AbstractProcessor {
 
@@ -86,6 +86,7 @@ public class LocatorProcessor extends AbstractProcessor {
     private static final String TESTS_FQN = "com.vaadin.browserless.Tests";
     private static final String COMPONENT_TESTER_FQN = "com.vaadin.browserless.ComponentTester";
     private static final String LOCATOR_FQN = "com.vaadin.browserless.locator.Locator";
+    private static final String LOCATOR_CONTEXT_FQN = "com.vaadin.browserless.locator.LocatorContext";
     private static final String CLICKABLE_FQN = "com.vaadin.browserless.Clickable";
     private static final String HAS_CLEAR_BUTTON_FQN = "com.vaadin.flow.component.shared.HasClearButton";
     private static final String COMPONENT_QUERY_FQN = "com.vaadin.browserless.ComponentQuery";
@@ -153,13 +154,6 @@ public class LocatorProcessor extends AbstractProcessor {
     private static final String OPT_COMMERCIAL_PACKAGES = "locator.commercial.packages";
     private static final String OPT_ENTRYPOINT_FQN = "locator.entrypoint.fqn";
     private static final String OPT_COMMERCIAL_ENTRYPOINT_FQN = "locator.commercial.entrypoint.fqn";
-    /**
-     * Packages whose testers are already compiled, together with their
-     * locators, into a jar on the classpath (such as the HTML component testers
-     * that ship with Flow). Their entry methods are added to the entry-point
-     * interfaces, but their locators are not generated again.
-     */
-    private static final String OPT_CLASSPATH_PACKAGES = "locator.classpath.packages";
     private static final String DEFAULT_ENTRYPOINT_FQN = "com.vaadin.browserless.locator.GeneratedLocators";
     private static final String DEFAULT_COMMERCIAL_ENTRYPOINT_FQN = "com.vaadin.browserless.locator.GeneratedCommercialLocators";
     private static final List<String> DEFAULT_COMMERCIAL_PACKAGES = List.of(
@@ -189,7 +183,6 @@ public class LocatorProcessor extends AbstractProcessor {
     /** Collected entries used to emit {@code GeneratedLocators}. */
     private final List<Entry> entries = new ArrayList<>();
     private boolean wroteEntryInterface = false;
-    private boolean scannedClasspathPackages = false;
 
     @Override
     public boolean process(Set<? extends TypeElement> annotations,
@@ -210,16 +203,11 @@ public class LocatorProcessor extends AbstractProcessor {
             }
             TypeElement tester = (TypeElement) e;
             try {
-                processTester(tester, true);
+                processTester(tester);
             } catch (Exception ex) {
                 note(Diagnostic.Kind.WARNING, "Locator generation skipped for "
                         + tester.getQualifiedName() + ": " + ex.getMessage());
             }
-        }
-
-        if (!scannedClasspathPackages) {
-            scannedClasspathPackages = true;
-            collectClasspathTesters(testsAnno);
         }
 
         // Emit the entry-point interface once we have collected entries. Doing
@@ -241,7 +229,7 @@ public class LocatorProcessor extends AbstractProcessor {
      * {@code TextField} (V=String) while still requiring a witness for
      * {@code Grid} (V free per use).
      */
-    private void processTester(TypeElement tester, boolean emitLocator) {
+    private void processTester(TypeElement tester) {
         if (!extendsComponentTester(tester)) {
             return;
         }
@@ -263,7 +251,7 @@ public class LocatorProcessor extends AbstractProcessor {
 
         for (TypeElement target : targets) {
             Entry entry = generateLocatorForTarget(tester, target,
-                    extraTypeParams, emitLocator);
+                    extraTypeParams);
             if (entry != null) {
                 entries.add(entry);
             }
@@ -277,8 +265,7 @@ public class LocatorProcessor extends AbstractProcessor {
      * in method signatures.
      */
     private Entry generateLocatorForTarget(TypeElement tester,
-            TypeElement target, List<TypeParameterElement> extraTypeParams,
-            boolean emitLocator) {
+            TypeElement target, List<TypeParameterElement> extraTypeParams) {
         String testerSimple = tester.getSimpleName().toString();
         String testerPkg = processingEnv.getElementUtils().getPackageOf(tester)
                 .getQualifiedName().toString();
@@ -317,17 +304,6 @@ public class LocatorProcessor extends AbstractProcessor {
         String locatorTypeParamDecl = renderTypeParamDecl(freeExtras);
         String locatorTypeParamUse = renderTypeParamUse(freeExtras);
         String selfType = locatorSimple + locatorTypeParamUse;
-
-        String entryMethodName = "find" + targetSimple;
-        boolean targetIsPublic = target.getModifiers()
-                .contains(Modifier.PUBLIC);
-        Entry entry = new Entry(testerPkg, targetPkg, locatorSimple,
-                locatorTypeParamDecl, locatorTypeParamUse, freeExtras,
-                entryMethodName, componentTypeExpr, targetIsPublic);
-        if (!emitLocator) {
-            // The locator was generated when the tester's own jar was built.
-            return entry;
-        }
 
         // Substitution map for pinned tester type variables. The first tester
         // variable (the component) maps to the target's parameterized form so
@@ -461,56 +437,12 @@ public class LocatorProcessor extends AbstractProcessor {
             return null;
         }
 
-        return entry;
-    }
-
-    /**
-     * Adds the entries of the testers in the packages named by
-     * {@value #OPT_CLASSPATH_PACKAGES}. These testers come from a jar on the
-     * classpath that was built with this processor, so their locators exist
-     * already and only their entry methods are collected.
-     */
-    private void collectClasspathTesters(TypeElement testsAnno) {
-        String opt = processingEnv.getOptions().get(OPT_CLASSPATH_PACKAGES);
-        if (opt == null || opt.isBlank()) {
-            return;
-        }
-        Types types = processingEnv.getTypeUtils();
-        for (String pkgName : opt.split(",")) {
-            pkgName = pkgName.trim();
-            if (pkgName.isEmpty()) {
-                continue;
-            }
-            var pkg = processingEnv.getElementUtils()
-                    .getPackageElement(pkgName);
-            if (pkg == null) {
-                note(Diagnostic.Kind.ERROR,
-                        "Package " + pkgName + " named by -A"
-                                + OPT_CLASSPATH_PACKAGES
-                                + " is not on the classpath.");
-                continue;
-            }
-            // Sort by name: the enclosed-element order of a classpath package
-            // is not specified, and the generated source has to be stable.
-            List<TypeElement> testers = pkg.getEnclosedElements().stream()
-                    .filter(e -> e.getKind() == ElementKind.CLASS)
-                    .map(TypeElement.class::cast)
-                    .filter(t -> t.getAnnotationMirrors().stream()
-                            .anyMatch(a -> types.isSameType(
-                                    a.getAnnotationType(), testsAnno.asType())))
-                    .sorted((a, b) -> a.getQualifiedName().toString()
-                            .compareTo(b.getQualifiedName().toString()))
-                    .collect(Collectors.toList());
-            if (testers.isEmpty()) {
-                note(Diagnostic.Kind.ERROR,
-                        "Package " + pkgName + " named by -A"
-                                + OPT_CLASSPATH_PACKAGES
-                                + " has no @Tests testers.");
-            }
-            for (TypeElement tester : testers) {
-                processTester(tester, false);
-            }
-        }
+        String entryMethodName = "find" + targetSimple;
+        boolean targetIsPublic = target.getModifiers()
+                .contains(Modifier.PUBLIC);
+        return new Entry(testerPkg, targetPkg, locatorSimple,
+                locatorTypeParamDecl, locatorTypeParamUse, freeExtras,
+                entryMethodName, componentTypeExpr, targetIsPublic);
     }
 
     /**
@@ -1466,22 +1398,13 @@ public class LocatorProcessor extends AbstractProcessor {
                 out.println(
                         " * {@code *Locator} type, so chaining further filter steps and action methods");
                 out.println(" * works identically.");
-                out.println(" *");
-                out.println(
-                        " * <p>Not consumed directly — extend it from your locator context mixin");
-                out.println(
-                        " * (the one that implements {@link #activateLocatorContext()}).");
                 out.println(" */");
                 out.println("@javax.annotation.processing.Generated(\""
                         + LocatorProcessor.class.getName() + "\")");
-                out.println("public interface " + simpleName + " {");
-                out.println();
-                out.println("    /**");
-                out.println(
-                        "     * Hook for context-bound implementations to install Vaadin thread-locals");
-                out.println("     * before a locator is built.");
-                out.println("     */");
-                out.println("    void activateLocatorContext();");
+                // The hook comes from the common parent, so that a class can
+                // implement several generated interfaces without a conflict.
+                out.println("public interface " + simpleName + " extends "
+                        + LOCATOR_CONTEXT_FQN + " {");
                 out.println();
                 // Detect collisions on the bare entry-method name. The name
                 // is derived from the target component's simple name, so a

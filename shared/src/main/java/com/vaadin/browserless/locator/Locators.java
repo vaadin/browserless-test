@@ -22,21 +22,13 @@ import java.util.function.Supplier;
  * <p>
  * Most entry points come from {@link GeneratedLocators}, which is emitted by
  * the locator annotation processor at build time. This interface adds the
- * generic {@link #find(Supplier)} for user-defined locators and the
- * {@link #activateLocatorContext()} hook that context-bound implementations
- * (e.g. {@code BrowserlessUIContext}) override.
+ * generic {@link #find(Supplier)} for user-defined locators. Context-bound
+ * implementations (e.g. {@code BrowserlessUIContext}) override the
+ * {@link #activateLocatorContext()} hook.
  *
  * @since 1.1
  */
 public interface Locators extends GeneratedLocators {
-
-    /**
-     * Hook for context-bound implementations to install Vaadin thread-locals
-     * before a locator is built. Default is a no-op.
-     */
-    @Override
-    default void activateLocatorContext() {
-    }
 
     /**
      * Generic entry point for user-defined locators. Activates the locator

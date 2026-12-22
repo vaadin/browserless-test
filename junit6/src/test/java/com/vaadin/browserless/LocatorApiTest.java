@@ -64,11 +64,8 @@ class LocatorApiTest {
             window.findTextField().withId("name").setValue("World");
             window.findButton().withText("Save").click();
 
-            // getText() is inherited via SpanTester -> HtmlClickContainer ->
-            // HtmlContainerTester. The processor walks the supertype chain, so
-            // inherited tester methods become locator delegates too.
             Assertions.assertEquals("Saved: World",
-                    window.findSpan().withId("echo").getText());
+                    window.find(Span.class).withId("echo").single().getText());
         }
     }
 
@@ -251,7 +248,7 @@ class LocatorApiTest {
             save.invalidate().click();
 
             Assertions.assertEquals("Saved: second",
-                    window.findSpan().withId("echo").getComponent().getText());
+                    window.find(Span.class).withId("echo").single().getText());
         }
     }
 
@@ -266,7 +263,7 @@ class LocatorApiTest {
             window.find(PersonFormLocator::new).submit();
 
             Assertions.assertEquals("Submitted: Ada <ada@example.com>",
-                    window.findSpan().withId("echo").getComponent().getText());
+                    window.find(Span.class).withId("echo").single().getText());
         }
     }
 
@@ -325,7 +322,7 @@ class LocatorApiTest {
             // Component#setTestId.
             window.findButton().withTestId("save-button").click();
             Assertions.assertEquals("Saved: Ada",
-                    window.findSpan().withId("echo").component().getText());
+                    window.find(Span.class).withId("echo").single().getText());
         }
     }
 
@@ -344,7 +341,7 @@ class LocatorApiTest {
             window.findButton().withCondition(b -> "Save".equals(b.getText()))
                     .click();
             Assertions.assertEquals("Saved: ",
-                    window.findSpan().withId("echo").component().getText());
+                    window.find(Span.class).withId("echo").single().getText());
 
             // withCondition with a description — named in the failure
             // message instead of the predicate's class name.
@@ -536,7 +533,7 @@ class LocatorApiTest {
             window.use(form.submit).click();
 
             Assertions.assertEquals("Submitted: Ada <ada@example.com>",
-                    window.findSpan().withId("echo").getText());
+                    window.find(Span.class).withId("echo").single().getText());
         }
     }
 

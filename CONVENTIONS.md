@@ -77,8 +77,8 @@ field invalid — that is the state a validation test needs to reach. Assert it
 with `isValid()` rather than refusing the value at set time.
 
 Refuse a value only when the real control physically cannot produce it: a
-slider clamps to its range and snaps to its step, so `RangeInputTester` and
-`NumberSliderTester` do reject out-of-range and off-step values, and a text
+slider clamps to its range and snaps to its step, so `NumberSliderTester` does
+reject out-of-range and off-step values, and a text
 input truncates at `maxLength` and filters the keystrokes `allowedCharPattern`
 does not match, so `TextFieldTester` and `TextAreaTester` reject a value that
 breaks either one. `minLength`, `pattern` and required are validation-only and

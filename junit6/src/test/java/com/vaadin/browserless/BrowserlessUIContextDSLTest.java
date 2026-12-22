@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.NativeButtonTester;
+import com.vaadin.flow.component.html.NativeButton;
 
 /**
  * Covers the {@link BrowserlessUIContext} DSL methods that mirror
@@ -68,7 +68,7 @@ class BrowserlessUIContextDSLTest {
     @Test
     void testWithExplicitTester_wrapsComponentWithGivenTester() {
         var view = window.navigate(SignalsView.class);
-        NativeButtonTester tester = window.test(NativeButtonTester.class,
+        CounterButtonTester tester = window.test(CounterButtonTester.class,
                 view.incrementButton);
         Assertions.assertNotNull(tester);
         tester.click();
@@ -88,6 +88,14 @@ class BrowserlessUIContextDSLTest {
 
         // Closed dialog cleanup only runs on the UI being round-tripped
         Assertions.assertFalse(closedDialog.isAttached());
+    }
+
+    /** Not annotated with {@code @Tests}, so only reachable explicitly. */
+    public static class CounterButtonTester
+            extends ComponentTester<NativeButton> {
+        public CounterButtonTester(NativeButton component) {
+            super(component);
+        }
     }
 
 }

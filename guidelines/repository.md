@@ -17,7 +17,7 @@
 
 | Module              | Artifact                               | Contents                                                                                     |
 | ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `shared`            | `browserless-test-shared`              | The framework: mocked Vaadin environment, 80 component testers, `ComponentQuery`, locators, the multi-user/multi-window contexts. |
+| `shared`            | `browserless-test-shared`              | The framework: mocked Vaadin environment, 57 component testers, `ComponentQuery`, locators, the multi-user/multi-window contexts. |
 | `junit6`            | `browserless-test-junit6`              | JUnit 6 integration (`BrowserlessTest`, `BrowserlessExtension`, `BrowserlessClassExtension`, `TreeOnFailureExtension`) — and most of this repository's tests. |
 | `spring`            | `browserless-test-spring`              | Spring / Spring Boot integration, `SpringBrowserlessTest`, Spring Security support.           |
 | `quarkus`           | `browserless-test-quarkus`             | Quarkus integration, `QuarkusBrowserlessTest`, CDI and Quarkus Security support.               |
@@ -35,6 +35,13 @@ modules that declare testers.
   `shared/src/main/java/com/vaadin/flow/component/<component>/<Component>Tester.java`.
   That is deliberate — the tester reads as part of the component's own testing
   surface, and the generated locator is emitted as its sibling.
+- **The HTML component testers** (`com.vaadin.flow.component.html`) live in
+  `vaadin/flow`, in `flow-html-components-browserless`, together with their
+  locators and their tests. That module depends on `shared`; nothing here
+  depends on it, so this repository has no typed `test(…)` or `findXxx()` for
+  HTML components; the latter are in Flow's generated `HtmlLocators`.
+  `TesterRegistry` finds the testers when an application has
+  the artifact on its classpath.
 - **Framework classes** live in `com.vaadin.browserless` in `shared`:
   `ComponentTester`, `ComponentQuery`, `TesterWrappers`,
   `BrowserlessApplicationContext` / `…UserContext` / `…UIContext`,
@@ -98,7 +105,7 @@ newline.
 
 The interesting changes in this repository are rarely local.
 
-- `ComponentTester` is the base class of all 80 testers and the source of every
+- `ComponentTester` is the base class of every tester and the source of every
   delegated method on the generated locators. A change to a `protected` helper
   there can change behavior in every tester at once — which is usually the
   point, and always worth a full `mvn test`.
