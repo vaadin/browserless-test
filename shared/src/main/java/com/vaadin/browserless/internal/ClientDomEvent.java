@@ -91,10 +91,11 @@ import com.vaadin.flow.shared.JsonConstants;
  * An expression may prevent the default action or stop the propagation if it
  * calls {@code preventDefault()} or {@code stopPropagation()}. A declared
  * filter may do either, as its body cannot be inspected. Flow's built-in
- * filters only decide whether the listener is called: only a
- * {@code preventDefault()} or {@code stopPropagation()} on the registration
- * makes that outcome unknown. A warning names the event type, the element, the
- * expression or filter and what is assumed.
+ * filters only decide whether the listener is called. A
+ * {@code preventDefault()} on the registration makes it unknown whether the
+ * default action is prevented. A {@code stopPropagation()} on it makes it
+ * unknown whether the propagation is stopped. A warning names the event type,
+ * the element, the expression or filter and what is assumed.
  * <p>
  * For internal use only.
  * 

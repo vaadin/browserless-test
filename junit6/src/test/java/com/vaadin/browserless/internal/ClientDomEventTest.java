@@ -235,6 +235,21 @@ class ClientDomEventTest {
         }
     }
 
+    @Test
+    void dispatch_unsupportedStopPropagationExpressionOnTopmostAncestor_noWarning() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add)
+                .addEventData("event.target.id && event.stopPropagation()");
+
+        List<String> warnings = warnings(
+                () -> ClientDomEvent.dispatch(element, "click", EVENT).fire());
+
+        assertEquals(List.of(parent),
+                fired.stream().map(DomEvent::getSource).toList());
+        assertEquals(List.of(), warnings);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "expression", "builtInFilter" })
     void dispatch_unknownPreventDefaultOnAncestor_assumedNotToPreventAndWarns(
@@ -249,22 +264,26 @@ class ClientDomEventTest {
         }
         registration.preventDefault();
 
-        List<String> warnings = warnings(() -> assertFalse(ClientDomEvent
-                .dispatch(element, "click", EVENT).isDefaultPrevented()));
+        List<String> warnings = warnings(() -> {
+            ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
+                    EVENT);
+            event.fire();
+            assertFalse(event.isDefaultPrevented());
+        });
 
-        // A filter that cannot be run also warns that its listener is not
-        // called
-        assertTrue(
-                warnings.stream()
-                        .anyMatch(warning -> warning
-                                .contains(source.equals("expression")
-                                        ? "event.target.id === 'x'"
-                                        : "isTargetMatching()")
-                                && warning.contains("'click'")
-                                && warning.contains("<span>")
-                                && warning.contains(
-                                        "assumed not to prevent the default action")),
+        assertEquals(List.of(), fired);
+        String filter = source.equals("expression") ? "event.target.id === 'x'"
+                : "isTargetMatching()";
+        // A declared filter has its own warning that its listener is not
+        // called, and the preventDefault() of its registration another one
+        assertEquals(source.equals("expression") ? 1 : 2, warnings.size(),
                 warnings.toString());
+        assertWarning(warnings.get(warnings.size() - 1), filter, "'click'",
+                "<span>", "assumed not to prevent the default action");
+        if (source.equals("builtInFilter")) {
+            assertWarning(warnings.get(0), filter,
+                    "the listener is not called");
+        }
     }
 
     @Test
@@ -521,18 +540,27 @@ class ClientDomEventTest {
             registration.stopPropagation();
         }
 
-        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        event.fire();
+        ClientDomEvent[] event = new ClientDomEvent[1];
+        List<String> warnings = warnings(() -> {
+            event[0] = ClientDomEvent.dispatch(element, "click", EVENT);
+            event[0].fire();
+        });
 
         // The propagation is assumed not to be stopped
         assertEquals(List.of(parent),
                 fired.stream().map(DomEvent::getSource).toList());
         if (sideEffect.equals("preventDefault")) {
             IllegalStateException e = assertThrows(IllegalStateException.class,
-                    event::isDefaultPrevented);
+                    event[0]::isDefaultPrevented);
             assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+            // On the target, the unknown default action throws instead
+            assertEquals(1, warnings.size(), warnings.toString());
+            assertWarning(warnings.get(0), "the listener is not called");
         } else {
-            assertFalse(event.isDefaultPrevented());
+            assertFalse(event[0].isDefaultPrevented());
+            assertEquals(2, warnings.size(), warnings.toString());
+            assertWarning(warnings.get(1), method + "()", "'click'", "<div>",
+                    "assumed not to stop the propagation");
         }
     }
 

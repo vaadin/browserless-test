@@ -149,9 +149,12 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * The click is fired as a DOM {@code click} event with the left button on
      * the anchor first. The event bubbles, so the click listeners of the anchor
      * run, then those of its ancestors. The link is not followed if one of them
-     * prevents the default action. The link is followed as it was when clicked,
-     * even if a click listener changes its href, target, router-ignore or
-     * download setting, or disables, hides or removes the anchor.
+     * prevents the default action. A listener on an ancestor that cannot be run
+     * without a browser is assumed not to prevent the default action or stop
+     * the propagation, and a warning is logged. The link is followed as it was
+     * when clicked, even if a click listener changes its href, target,
+     * router-ignore or download setting, or disables, hides or removes the
+     * anchor.
      * <p>
      * An anchor that links to a {@code StreamResource} or a
      * {@code DownloadHandler} fires the click event and does nothing else. Use
@@ -166,10 +169,8 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * @throws IllegalStateException
      *             if the anchor is not usable, if a click listener on the
      *             anchor has an expression or filter that may prevent the
-     *             default action and cannot be run without a browser (for a
-     *             listener on an ancestor, the tester assumes it doesn't and
-     *             logs a warning), or if the router has to handle it but it is
-     *             not a route
+     *             default action and cannot be run without a browser, or if the
+     *             router has to handle it but it is not a route
      * @throws IllegalArgumentException
      *             if the router has to handle the href and its query string has
      *             a {@code %} that does not start an escape, such as

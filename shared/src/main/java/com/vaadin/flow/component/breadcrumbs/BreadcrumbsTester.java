@@ -76,9 +76,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
      * those of its ancestors. Then, as in the browser, the item navigates to
-     * its path unless one of them prevents the default action. The item is
-     * followed as it was when clicked, even if a click listener changes its
-     * path, or disables, hides or removes it. An item whose path leaves the
+     * its path unless one of them prevents the default action. A listener on an
+     * ancestor that cannot be run without a browser is assumed not to prevent
+     * the default action or stop the propagation, and a warning is logged. The
+     * item is followed as it was when clicked, even if a click listener changes
+     * its path, or disables, hides or removes it. An item whose path leaves the
      * application, such as {@code https://example.com/path}, navigates outside
      * the router, recorded as an external navigation. An item without a path,
      * such as the current-page item, fires the click event and does nothing
@@ -94,9 +96,7 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * @throws IllegalStateException
      *             if more than one item matches, or if a click listener on the
      *             item has an expression or filter that may prevent the default
-     *             action and cannot be run without a browser (for a listener on
-     *             an ancestor, the tester assumes it doesn't and logs a
-     *             warning)
+     *             action and cannot be run without a browser
      */
     public void clickItem(String text) {
         ensureComponentIsUsable();
@@ -109,9 +109,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
      * those of its ancestors. Then, as in the browser, the item navigates to
-     * its path unless one of them prevents the default action. The item is
-     * followed as it was when clicked, even if a click listener changes its
-     * path, or disables, hides or removes it. An item whose path leaves the
+     * its path unless one of them prevents the default action. A listener on an
+     * ancestor that cannot be run without a browser is assumed not to prevent
+     * the default action or stop the propagation, and a warning is logged. The
+     * item is followed as it was when clicked, even if a click listener changes
+     * its path, or disables, hides or removes it. An item whose path leaves the
      * application, such as {@code https://example.com/path}, navigates outside
      * the router, recorded as an external navigation. An item without a path,
      * such as the current-page item, fires the click event and does nothing
@@ -127,8 +129,7 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * @throws IllegalStateException
      *             if a click listener on the item has an expression or filter
      *             that may prevent the default action and cannot be run without
-     *             a browser (for a listener on an ancestor, the tester assumes
-     *             it doesn't and logs a warning)
+     *             a browser
      */
     public void clickItem(int index) {
         ensureComponentIsUsable();
