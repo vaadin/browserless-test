@@ -19,8 +19,6 @@ Layout inside `junit6/src/test`:
   `LocatorApiTest`, `SignalsTest`) and the shared test contracts.
 - `java/com/example/…` — views and fixtures that tests navigate to, kept out of
   the framework packages so route scanning stays predictable.
-- `kotlin/` — the remaining DynaTest/Karibu-style tests of the internals.
-  Do not add new ones; write new tests as JUnit 6 in Java.
 
 The Spring, Quarkus and CDI integrations have their own test sources, because
 each needs a different container on the classpath. `junit6-cdi-tests` exists
@@ -58,8 +56,8 @@ required itself.
 
 Testers whose component has no clear button (`DateTimePicker`, the html
 `Input`) implement only the `clear()` side; the combo box testers model
-unconditional emptying as `selectItem(null)` rather than `clear()`, so they
-implement only `ClearButtonContract`.
+unconditional emptying as `selectItem(null)` / `deselectAll()` rather than
+`clear()`, so they implement only `ClearButtonContract`.
 
 ## Writing tests
 
@@ -74,7 +72,16 @@ implement only `ClearButtonContract`.
   interaction arrived as a user action (`isFromClient() == true` on the event
   the application observes), and that the method refuses to run on a component
   that is not usable (disabled, hidden, read-only, inert). A tester that quietly
-  does nothing passes every other assertion.
+  does nothing passes every other assertion. This holds for every action, not
+  only value changes — selection, sorting, tab switching, expanding and
+  opening each report their own event.
+- **Record every event a gesture fires, not only the last one.** Collect them
+  in a list and assert the whole list: the expected events, in order, each
+  with `isFromClient() == true`. Checking only the last event misses an extra
+  programmatic event fired before it.
+- For a gesture aimed at a part of the component — an item, a row, a tab —
+  also assert that it throws when the user cannot reach that part, and that
+  no event reached the application. See [Parts of a component](testers.md#parts-of-a-component).
 - Add to the existing test class for the component under change rather than
   creating a near-duplicate class. New view fixtures go next to the test that
   needs them.
@@ -88,8 +95,10 @@ implement only `ClearButtonContract`.
 ## Signals in tests
 
 Signal effects and shared-signal confirmations run on the test thread when the
-queue is drained, not on a pool. A test that triggers one calls
-`runPendingSignalsTasks()` before asserting. Blocking on a `SignalOperation`
+queue is drained, not on a pool. Every round trip, such as a component lookup
+or `roundTrip()`, drains the tasks already queued; a test that waits for
+background work that may still be running calls `runPendingSignalsTasks()`
+before asserting. Blocking on a `SignalOperation`
 without draining first always times out — if a test hangs on
 `operation.result().get(…)`, the queue has not been drained, the write was not
 lost.

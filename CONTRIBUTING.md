@@ -75,7 +75,9 @@ A tester interaction has to be indistinguishable from the real one: the events
 an application observes must report `isFromClient() == true`. Never drive a
 component through its plain server-side setter from a tester — use the shared
 `ComponentTester` helpers, and call `ensureComponentIsUsable()` first in any
-method that changes state.
+method that changes state. This covers every user action, including selection,
+sorting and tab switching, and one gesture fires the same events, in the same
+order, as in a browser.
 
 The helpers, what a `setValue` may refuse, and the steps for adding a tester
 are documented in [Testers](guidelines/testers.md).

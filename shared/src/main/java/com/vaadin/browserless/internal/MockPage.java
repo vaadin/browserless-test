@@ -18,6 +18,7 @@ package com.vaadin.browserless.internal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -31,6 +32,8 @@ import com.vaadin.flow.server.VaadinSessionState;
  * {@link #reload()}, to simulate the browser's F5.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class MockPage extends Page {
 
@@ -109,6 +112,23 @@ public final class MockPage extends Page {
 
     @Override
     public void open(String url, String windowName) {
+        // Validates the URL before it is recorded
+        super.open(url, windowName);
+        record(url, windowName);
+    }
+
+    @Override
+    public void openUnsafe(String url) {
+        openUnsafe(url, "_blank");
+    }
+
+    @Override
+    public void openUnsafe(String url, String windowName) {
+        super.openUnsafe(url, windowName);
+        record(url, windowName);
+    }
+
+    private void record(String url, String windowName) {
         String normalized = normalizeWindowName(windowName);
         if (normalized.equals("_blank")) {
             navigations.computeIfAbsent(normalized, k -> new ArrayList<>())
@@ -118,7 +138,6 @@ public final class MockPage extends Page {
             urls.add(url);
             navigations.put(normalized, urls);
         }
-        super.open(url, windowName);
     }
 
     @Override
@@ -165,9 +184,16 @@ public final class MockPage extends Page {
         }
     }
 
+    // The browser matches the special window names ignoring case
     private static String normalizeWindowName(String windowName) {
-        return windowName == null || SELF_NAMES.contains(windowName) ? "_self"
-                : windowName;
+        if (windowName == null) {
+            return "_self";
+        }
+        String lowerCase = windowName.toLowerCase(Locale.ROOT);
+        if (SELF_NAMES.contains(lowerCase)) {
+            return "_self";
+        }
+        return lowerCase.equals("_blank") ? "_blank" : windowName;
     }
 
     private static String lastOrNull(List<String> list) {

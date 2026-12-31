@@ -48,6 +48,18 @@ class PopoverTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void openPopoverInHiddenParent_isNotUsable() {
+        view.add(view.popover);
+        popover_.open();
+        view.setVisible(false);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                popover_::ensureComponentIsUsable);
+        assertTrue(ex.getMessage().contains("part of a not visible subtree"),
+                ex.getMessage());
+    }
+
+    @Test
     void openAndClose_popoverIsUsableAndNotUsable() {
         popover_.open();
         assertTrue(popover_.isUsable(), "Popover should be usable when open");

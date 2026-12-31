@@ -15,6 +15,7 @@
  */
 package com.vaadin.flow.component.tabs;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -90,6 +91,19 @@ class TabSheetTesterTest extends BrowserlessTest {
 
         tabs_.select("Shipping");
         Assertions.assertEquals(view.shipping, selectedTab.get());
+    }
+
+    @Test
+    void select_firesSelectedChangeEventFromClient() {
+        List<String> events = new ArrayList<>();
+        view.tabs.addSelectedChangeListener(ev -> events
+                .add(ev.getSelectedTab().getLabel() + ":" + ev.isFromClient()));
+
+        tabs_.select("Payment");
+        tabs_.select(2);
+
+        Assertions.assertEquals(List.of("Payment:true", "Shipping:true"),
+                events);
     }
 
     @Test

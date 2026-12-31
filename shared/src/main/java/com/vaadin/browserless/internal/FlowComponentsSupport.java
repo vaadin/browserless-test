@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.vaadin.browserless.component.GridKt;
+import com.vaadin.browserless.component.GridUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.button.Button;
@@ -48,8 +48,16 @@ import com.vaadin.flow.dom.Element;
  * components whose structure Flow alone doesn't describe.
  * <p>
  * This is internal API and may change without notice.
+ * 
+ * @since 25.4
  */
 public class FlowComponentsSupport implements ComponentSupport {
+
+    /**
+     * Creates the support; looked up through the service loader.
+     */
+    public FlowComponentsSupport() {
+    }
 
     @Override
     public List<Component> getAllChildren(Component component) {
@@ -136,7 +144,7 @@ public class FlowComponentsSupport implements ComponentSupport {
 
     @Override
     public DataProvider<?, ?> getDataProvider(Component component) {
-        return GridKt.getDataProvider(component);
+        return GridUtils.getDataProvider(component);
     }
 
     @Override

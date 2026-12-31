@@ -183,6 +183,8 @@ public interface TesterWrappers {
      * before a component is wrapped in a tester. Called by every typed
      * {@code test(...)} and {@code popoverFor(...)} method of this interface
      * and of {@link CommercialTesterWrappers}. Default is a no-op.
+     * 
+     * @since 25.4
      */
     default void activateTesterContext() {
     }
@@ -216,6 +218,7 @@ public interface TesterWrappers {
      * @param breadcrumbs
      *            the component to wrap
      * @return a tester for the given component
+     * @since 1.1
      */
     default BreadcrumbsTester<Breadcrumbs> test(Breadcrumbs breadcrumbs) {
         return wrapInTester(BreadcrumbsTester.class, breadcrumbs);
@@ -291,6 +294,7 @@ public interface TesterWrappers {
      * @param field
      *            the component to wrap
      * @return a tester for the given component
+     * @since 25.3
      */
     default SwitchTester<Switch> test(Switch field) {
         return wrapInTester(SwitchTester.class, field);
@@ -537,6 +541,7 @@ public interface TesterWrappers {
      * @param markdown
      *            the component to wrap
      * @return a tester for the given component
+     * @since 1.1.2
      */
     default MarkdownTester<Markdown> test(Markdown markdown) {
         return wrapInTester(MarkdownTester.class, markdown);
@@ -548,6 +553,7 @@ public interface TesterWrappers {
      * @param masterDetailLayout
      *            the component to wrap
      * @return a tester for the given component
+     * @since 1.1
      */
     default MasterDetailLayoutTester<MasterDetailLayout> test(
             MasterDetailLayout masterDetailLayout) {
@@ -797,6 +803,7 @@ public interface TesterWrappers {
      * @param text
      *            the component to wrap
      * @return a tester for the given component
+     * @since 1.1.2
      */
     default TextTester<Text> test(Text text) {
         return wrapInTester(TextTester.class, text);
@@ -960,6 +967,7 @@ public interface TesterWrappers {
      * @param uploadButton
      *            the UploadButton instance to be tested
      * @return an UploadButtonTester instance wrapping the given UploadButton
+     * @since 25.4
      */
     default UploadButtonTester<UploadButton> test(UploadButton uploadButton) {
         return wrapInTester(UploadButtonTester.class, uploadButton);
@@ -971,6 +979,7 @@ public interface TesterWrappers {
      * @param uploadDropZone
      *            the component to wrap
      * @return a tester for the given component
+     * @since 25.4
      */
     default UploadDropZoneTester<UploadDropZone> test(
             UploadDropZone uploadDropZone) {
@@ -983,6 +992,7 @@ public interface TesterWrappers {
      * @param uploadFileList
      *            the component to wrap
      * @return a tester for the given component
+     * @since 25.4
      */
     default UploadFileListTester<UploadFileList> test(
             UploadFileList uploadFileList) {

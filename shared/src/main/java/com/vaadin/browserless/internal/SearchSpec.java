@@ -34,6 +34,7 @@ import com.vaadin.flow.component.HasValue;
  *
  * @param <T>
  *            the type of the component we are searching for.
+ * @since 25.4
  */
 public final class SearchSpec<T extends Component> {
 

@@ -29,6 +29,8 @@ import com.vaadin.flow.router.internal.DefaultErrorHandler;
  * they show up in the pretty-printed component tree.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 @DefaultErrorHandler
 public class MockInternalSeverError extends InternalServerError {

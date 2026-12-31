@@ -22,6 +22,8 @@ import com.vaadin.browserless.mocks.MockRequest;
  * Looked up from the Vaadin {@link com.vaadin.flow.di.Lookup}.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 @FunctionalInterface
 public interface MockRequestCustomizer {

@@ -49,6 +49,8 @@ import com.vaadin.flow.shared.Registration;
  * the simulation and any number of captures never take calls from each other.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class JavaScriptDispatcher implements Serializable {
 
@@ -98,6 +100,11 @@ public final class JavaScriptDispatcher implements Serializable {
      */
     private boolean simulatedClientSetUp;
 
+    /**
+     * The read-only capture started with the simulated client, which holds
+     * everything sent to the browser since the UI was created; null until the
+     * simulated client is set up.
+     */
     private @Nullable ExecutedJavaScript uiCapture;
 
     /**
@@ -298,6 +305,9 @@ public final class JavaScriptDispatcher implements Serializable {
             List<PendingJavaScriptInvocation> invocations = ui.getInternals()
                     .dumpPendingJavaScriptInvocations();
             lastTaken = ui.getInternals().getLastUpdateSentTimestamp();
+            // The browser applies the DOM changes of a response before its
+            // JavaScript, so a focus() call sees the element's new state
+            FocusTracker.applyResponse(ui);
             for (PendingJavaScriptInvocation invocation : invocations) {
                 for (Handler handler : List.copyOf(handlers)) {
                     handler.handle(invocation);

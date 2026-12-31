@@ -40,6 +40,8 @@ public class NativeDetailsTester extends HtmlComponentTester<NativeDetails> {
      * Get the summary component of this Details element.
      *
      * @return summary component
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public NativeDetails.Summary getSummary() {
         ensureVisible();
@@ -50,6 +52,8 @@ public class NativeDetailsTester extends HtmlComponentTester<NativeDetails> {
      * Get the summary text.
      *
      * @return text in the summary element
+     * @throws IllegalStateException
+     *             if the component is not visible to the user
      */
     public String getSummaryText() {
         ensureVisible();
@@ -61,7 +65,8 @@ public class NativeDetailsTester extends HtmlComponentTester<NativeDetails> {
      *
      * @return details content
      * @throws IllegalStateException
-     *             if content is not displayed
+     *             if the component is not visible to the user, or if content is
+     *             not displayed
      */
     public Component getContent() {
         ensureVisible();

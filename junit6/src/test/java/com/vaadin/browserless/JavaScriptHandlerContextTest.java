@@ -30,6 +30,7 @@ import com.vaadin.browserless.internal.Routes;
 import com.vaadin.browserless.internal.UIFactory;
 import com.vaadin.browserless.mocks.MockVaadinServlet;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.js.JsCall;
 import com.vaadin.flow.server.VaadinServlet;
 
 /**
@@ -52,8 +53,9 @@ class JavaScriptHandlerContextTest {
 
         @Override
         public void handle(ExecutedJavaScript.Execution execution) {
-            if (execution.isWaitingForResult() && execution.getExpression()
-                    .contains(ScheduleView.TIME_ZONE_EXPRESSION)) {
+            if (execution.isWaitingForResult()
+                    && execution.getJsCall().map(JsCall::definitionType)
+                            .orElse(null) == ScheduleView.TimeZoneJs.class) {
                 answeredFor.add(execution.getUI());
                 execution.resolve("Browser" + number);
             }

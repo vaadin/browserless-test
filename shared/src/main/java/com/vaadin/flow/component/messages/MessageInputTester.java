@@ -15,9 +15,11 @@
  */
 package com.vaadin.flow.component.messages;
 
+import tools.jackson.databind.node.ObjectNode;
+
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
-import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.internal.JacksonUtils;
 
 /**
  * Tester for MessageInput components.
@@ -41,16 +43,28 @@ public class MessageInputTester<T extends MessageInput>
 
     /**
      * Send an input message through the MessageInput component.
+     * <p>
+     * The message is submitted the same way the browser submits it, so the
+     * submit listeners receive an event that reports
+     * {@code isFromClient() == true}. An empty message is not sent.
      *
      * @param message
      *            message from component
+     * @throws IllegalStateException
+     *             if the component is not usable, or if submitting is disabled
+     *             with {@link MessageInput#setSubmitDisabled(boolean)}
      */
     public void send(String message) {
         ensureComponentIsUsable();
+        if (getComponent().isSubmitDisabled()) {
+            throw new IllegalStateException(
+                    "Cannot send a message because submitting is disabled");
+        }
         if (message == null || message.isEmpty()) {
             return;
         }
-        ComponentUtil.fireEvent(getComponent(),
-                new MessageInput.SubmitEvent(getComponent(), true, message));
+        ObjectNode eventData = JacksonUtils.createObjectNode();
+        eventData.put("event.detail.value", message);
+        fireDomEvent("submit", eventData);
     }
 }

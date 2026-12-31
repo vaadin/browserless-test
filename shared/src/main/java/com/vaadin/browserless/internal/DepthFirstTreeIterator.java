@@ -32,6 +32,7 @@ import com.vaadin.flow.component.Component;
  *
  * @param <T>
  *            the type of the tree nodes.
+ * @since 25.4
  */
 public final class DepthFirstTreeIterator<T> implements Iterator<T> {
 

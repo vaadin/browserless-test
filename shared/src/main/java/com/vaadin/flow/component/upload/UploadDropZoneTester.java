@@ -50,6 +50,7 @@ import com.vaadin.browserless.Tests;
  *
  * @param <T>
  *            the component type.
+ * @since 25.4
  */
 @Tests(UploadDropZone.class)
 public class UploadDropZoneTester<T extends UploadDropZone>

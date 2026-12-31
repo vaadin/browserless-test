@@ -15,19 +15,18 @@
  */
 package com.vaadin.flow.component;
 
-import java.util.function.Consumer;
-
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 
 /**
  * Tester for Text components.
  * <p>
- * {@link Text} renders as a text node rather than an HTML element, so it has no
- * visibility or enabled state of its own ({@link Text#isVisible()} throws, and
- * a text node cannot be disabled). Usability is therefore derived from the
- * component being attached and from the effective visibility of its parent
- * subtree.
+ * {@link Text} renders as a text node rather than an HTML element, so it can't
+ * be hidden or disabled on its own ({@link Text#setVisible(boolean)} throws).
+ * It takes both states from its parents: it is visible to the user when it is
+ * attached and its parent subtree is visible, and, like any component, it is
+ * usable only when it is also enabled (not inside a disabled container) and not
+ * behind a modal component.
  *
  * @param <T>
  *            component type
@@ -48,44 +47,18 @@ public class TextTester<T extends Text> extends ComponentTester<T> {
 
     /**
      * Gets the text of the component.
+     * <p>
+     * Like the other text readers, this only requires the text to be on screen,
+     * so it also works inside a disabled container or behind a modal component.
      *
      * @return the text, never {@code null}
      * @throws IllegalStateException
-     *             if the component is not usable
+     *             if the component is not attached, or one of its parents is
+     *             not visible
      */
     public String getText() {
-        ensureComponentIsUsable();
+        ensureVisible();
         return getComponent().getText();
-    }
-
-    // isUsable/notUsableReasons are overridden because the ComponentTester
-    // defaults call Element#isVisible() on the wrapped component (the former
-    // already from the constructor), which unconditionally throws for a text
-    // node. The parent subtree's effective visibility is used instead.
-    @Override
-    public boolean isUsable() {
-        T text = getComponent();
-        return text.isAttached() && isParentEffectivelyVisible(text)
-                && !text.getElement().getNode().isInert();
-    }
-
-    @Override
-    protected void notUsableReasons(Consumer<String> collector) {
-        T text = getComponent();
-        if (!text.isAttached()) {
-            collector.accept("not attached");
-        }
-        if (!isParentEffectivelyVisible(text)) {
-            collector.accept("part of a not visible subtree");
-        }
-        if (text.getElement().getNode().isInert()) {
-            collector.accept("behind a modality curtain");
-        }
-    }
-
-    private static boolean isParentEffectivelyVisible(Component component) {
-        return component.getParent().map(parent -> parent.isVisible()
-                && isParentEffectivelyVisible(parent)).orElse(true);
     }
 
 }

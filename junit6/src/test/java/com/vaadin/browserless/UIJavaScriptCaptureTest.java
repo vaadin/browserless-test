@@ -63,8 +63,8 @@ class UIJavaScriptCaptureTest {
 
             Assertions.assertEquals(List.of(view.getElement()),
                     findTimeZoneRequests(executed));
-            Assertions.assertTrue(executed.getAll().getLast().getExpression()
-                    .contains("this.print()"));
+            Assertions.assertTrue(executed.getExecutions().getLast()
+                    .getExpression().contains("this.print()"));
         }
     }
 
@@ -113,9 +113,10 @@ class UIJavaScriptCaptureTest {
 
     private static List<Element> findTimeZoneRequests(
             ExecutedJavaScript executed) {
-        return executed.getAll().stream()
-                .filter(execution -> execution.getExpression()
-                        .contains(ScheduleView.TIME_ZONE_EXPRESSION))
-                .map(ExecutedJavaScript.Execution::getElement).toList();
+        return executed
+                .getExecutions(ScheduleView.TimeZoneJs.class,
+                        ScheduleView.TimeZoneJs::timeZone)
+                .stream().map(ExecutedJavaScript.Execution::getElement)
+                .toList();
     }
 }

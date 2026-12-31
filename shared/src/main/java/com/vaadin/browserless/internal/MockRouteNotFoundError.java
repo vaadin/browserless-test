@@ -32,6 +32,8 @@ import com.vaadin.flow.router.internal.DefaultErrorHandler;
  * informative exception.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 @Tag(Tag.DIV)
 @DefaultErrorHandler

@@ -35,6 +35,8 @@ import com.vaadin.flow.component.UI;
  * implementation.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 @FunctionalInterface
 public interface UIFactory extends Serializable {

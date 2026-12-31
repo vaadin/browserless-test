@@ -59,4 +59,11 @@ class ImageTesterTest extends BrowserlessTest {
         Assertions.assertEquals("Vaadin logo", tester.getTitle());
     }
 
+    @Test
+    void getTitle_parentHidden_throws() {
+        view.setVisible(false);
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> tester.getTitle());
+    }
+
 }

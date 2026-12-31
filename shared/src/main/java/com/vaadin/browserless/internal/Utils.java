@@ -24,8 +24,11 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import com.vaadin.browserless.mocks.MockHttpSession;
@@ -51,10 +54,25 @@ import com.vaadin.flow.server.WrappedHttpSession;
  * accessors for the current request, response and UI.
  * <p>
  * For internal use only. May be renamed or removed in a future release.
+ * 
+ * @since 25.4
  */
 public final class Utils {
 
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
+
+    private static final Pattern URL_STRIPPED_CHARACTERS = Pattern
+            .compile("^[\\x00-\\x20]+|[\\x00-\\x20]+$|[\\t\\n\\r]");
+
+    // Characters the browser percent-encodes in a link but URI rejects, and
+    // a % that does not start an escape
+    private static final Pattern ILLEGAL_URI_CHARACTER = Pattern
+            .compile("[\\x00-\\x20\"<>\\\\^`{|}\\x7F]|%(?![0-9a-fA-F]{2})");
+
+    // A URL with a scheme (https:, mailto:) or a protocol-relative one
+    // (//host/path)
+    private static final Pattern ABSOLUTE_URL = Pattern
+            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:|//");
 
     private static final Class<?> POLYMER_TEMPLATE_CLASS = findClass(
             "com.vaadin.flow.component.polymertemplate.PolymerTemplate");
@@ -175,6 +193,128 @@ public final class Utils {
             }
         }
         return false;
+    }
+
+    /**
+     * Resolves given link the way the browser does against the application's
+     * base URL, i.e. the current request's origin and context path, and returns
+     * the location within the application that it points to.
+     * <p>
+     * A relative link such as {@code view?a=b}, a root-relative one such as
+     * {@code /view} and an absolute URL with the application's own origin all
+     * stay in the application. The request's own URL and its scheme, server
+     * name and server port both count as that origin. A link to another origin,
+     * such as {@code https://example.com/view} or {@code //example.com/view}, a
+     * link with another scheme, such as {@code mailto:...}, and a link outside
+     * the context path leave it. As in the browser, leading and trailing spaces
+     * and any tab or newline are dropped first, and other characters that are
+     * not allowed in a URI, such as a space, are percent-encoded. A link that
+     * is still not a valid URI is returned as is if it is relative, and leaves
+     * the application if it has a scheme or starts with {@code //}.
+     *
+     * @param url
+     *            the link to resolve, not null.
+     * @return the location relative to the application root, with the query
+     *         string and the fragment (dropped for a link to the root, which
+     *         includes a fragment-only link), or an empty optional if following
+     *         the link leaves the application.
+     */
+    public static Optional<String> toApplicationLocation(String url) {
+        VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
+        URI requestUrl = URI.create(request.getRequestURL().toString());
+        String basePath = request.getContextPath() + "/";
+        URI target;
+        try {
+            target = requestUrl.resolve(basePath)
+                    .resolve(new URI(encodeIllegalCharacters(url)));
+        } catch (URISyntaxException e) {
+            return ABSOLUTE_URL.matcher(url).lookingAt() ? Optional.empty()
+                    : Optional.of(url);
+        }
+        String path = target.getRawPath();
+        // The mocked request reports its origin both as the request URL and
+        // as scheme, server name and port, which differ: either one is the
+        // application's own origin
+        boolean sameOrigin = hasOrigin(target, requestUrl.getScheme(),
+                requestUrl.getHost(), getPort(requestUrl))
+                || hasOrigin(target, request.getScheme(),
+                        request.getServerName(), request.getServerPort());
+        if (!sameOrigin || path == null || !(path + "/").startsWith(basePath)) {
+            return Optional.empty();
+        }
+        String location = path.length() > basePath.length()
+                ? path.substring(basePath.length())
+                : "";
+        if (target.getRawQuery() != null) {
+            location += "?" + target.getRawQuery();
+        }
+        // The browser resolves a link against the base URL, so a
+        // fragment-only link goes to the root. MockedUI.navigate reads an
+        // empty path with a fragment as "stay on the current view", so a link
+        // to the root drops its fragment.
+        if (target.getRawFragment() != null && !location.isEmpty()) {
+            location += "#" + target.getRawFragment();
+        }
+        return Optional.of(location);
+    }
+
+    /**
+     * Performs the external navigation for a link that the client-side router
+     * does not handle, the way the browser does, and tells whether the link was
+     * one.
+     * <p>
+     * A link that opens in another window, i.e. with a target other than
+     * {@code _self}, is opened there. A router-ignored link, or one that leaves
+     * the application (see {@link #toApplicationLocation(String)}), is loaded
+     * as a full page. {@link MockPage} records both as an external navigation,
+     * and the current view stays as it is. The link's scheme is not checked
+     * against the schemes Flow considers safe, as the browser follows any href
+     * the component accepted. Any other link is left to the router, and this
+     * method does nothing.
+     *
+     * @param url
+     *            the link to follow, not null.
+     * @param target
+     *            the window the link opens in, or null for the current one.
+     * @param routerIgnore
+     *            whether the link is marked to be ignored by the router.
+     * @return true if the link was an external navigation and has been
+     *         performed, false if the router has to handle it.
+     */
+    public static boolean handleExternalNavigation(String url, String target,
+            boolean routerIgnore) {
+        UI ui = getCurrentUI();
+        if (target != null && !target.isEmpty()
+                && !"_self".equalsIgnoreCase(target)) {
+            ui.getPage().openUnsafe(url, target);
+            return true;
+        }
+        if (routerIgnore || toApplicationLocation(url).isEmpty()) {
+            ui.getPage().openUnsafe(url, "_self");
+            return true;
+        }
+        return false;
+    }
+
+    private static String encodeIllegalCharacters(String url) {
+        // As the browser's URL parser, drop leading and trailing spaces and
+        // control characters, and any tab or newline, before encoding
+        String stripped = URL_STRIPPED_CHARACTERS.matcher(url).replaceAll("");
+        return ILLEGAL_URI_CHARACTER.matcher(stripped).replaceAll(
+                match -> "%%%02X".formatted((int) match.group().charAt(0)));
+    }
+
+    private static boolean hasOrigin(URI uri, String scheme, String host,
+            int port) {
+        return scheme.equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getHost().equalsIgnoreCase(host) && getPort(uri) == port;
+    }
+
+    private static int getPort(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     /**
@@ -421,6 +561,61 @@ public final class Utils {
     }
 
     /**
+     * Loads a class found by a classpath scan without initializing it, through
+     * the thread context class loader and then the class loader of this class,
+     * and checks that it is assignable to the given type. Unlike
+     * {@link #findClass(String)}, the context class loader is asked first, so
+     * that an application class is loaded by the application's class loader.
+     *
+     * @param <T>
+     *            the type the class must be assignable to
+     * @param className
+     *            the fully qualified name of the class, not null.
+     * @param superType
+     *            the type the class must be assignable to, not null.
+     * @return the loaded class, not null.
+     * @throws IllegalArgumentException
+     *             if the class cannot be loaded or is not assignable to the
+     *             given type.
+     */
+    public static <T> Class<? extends T> loadClass(String className,
+            Class<T> superType) {
+        Class<?> clazz = null;
+        // Kept so that a class the context class loader found but could not
+        // link is not reported only as missing
+        LinkageError contextLoaderLinkageError = null;
+        ClassLoader contextClassLoader = Thread.currentThread()
+                .getContextClassLoader();
+        if (contextClassLoader != null) {
+            try {
+                clazz = Class.forName(className, false, contextClassLoader);
+            } catch (ClassNotFoundException e) {
+                // fall back to the class loader of this class
+            } catch (LinkageError e) {
+                contextLoaderLinkageError = e;
+            }
+        }
+        if (clazz == null) {
+            try {
+                clazz = Class.forName(className, false,
+                        Utils.class.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError e) {
+                IllegalArgumentException failure = new IllegalArgumentException(
+                        "Could not load class " + className, e);
+                if (contextLoaderLinkageError != null) {
+                    failure.addSuppressed(contextLoaderLinkageError);
+                }
+                throw failure;
+            }
+        }
+        if (!superType.isAssignableFrom(clazz)) {
+            throw new IllegalArgumentException("Class " + className
+                    + " is not assignable to " + superType.getName());
+        }
+        return clazz.asSubclass(superType);
+    }
+
+    /**
      * Checks whether given component is a {@code PolymerTemplate}.
      */
     static boolean isPolymerTemplate(Component component) {
@@ -478,10 +673,19 @@ public final class Utils {
     /**
      * Rethrows given checked exception without declaring it, the same way
      * Kotlin code propagates checked exceptions.
+     *
+     * @param e
+     *            the exception to rethrow
+     * @param <E>
+     *            the type the compiler is told is thrown
+     * @return never returns; declared so callers can write
+     *         {@code throw sneakyThrow(e)}
+     * @throws E
+     *             always, as {@code e}
      */
     @SuppressWarnings("unchecked")
-    static <E extends Throwable> RuntimeException sneakyThrow(Throwable e)
-            throws E {
+    public static <E extends Throwable> RuntimeException sneakyThrow(
+            Throwable e) throws E {
         throw (E) e;
     }
 }

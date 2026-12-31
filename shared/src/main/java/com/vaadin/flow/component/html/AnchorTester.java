@@ -18,15 +18,16 @@ package com.vaadin.flow.component.html;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
 
 import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.server.AbstractStreamResource;
@@ -89,54 +90,99 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     /**
      * Navigate to the anchor target if it's a registered route in the
      * application.
+     * <p>
+     * The href is resolved against the application's base URL, as in the
+     * browser. A relative link such as {@code ./view} or a fragment-only link
+     * such as {@code #section} navigates to the route the browser would. This
+     * always goes through the router: unlike {@link #click()}, it ignores the
+     * anchor's target, router-ignore and download setting.
      *
      * @return navigated view
      * @throws IllegalStateException
-     *             if anchor href is not a String or not a route
+     *             if the anchor is not usable, if anchor href is not a String
+     *             or not a route, or if it leaves the application, such as
+     *             {@code https://example.com/path} or {@code mailto:...}
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
-        final Field href = getField(Anchor.class, "href");
-        try {
-            if (href.get(getComponent()) instanceof String) {
-                if (RouteConfiguration.forSessionScope().getRoute(getPath())
-                        .isPresent()) {
-                    UI.getCurrent().navigate(getPath(), getQueryParameters());
-                    return UI.getCurrent().getInternals()
-                            .getActiveRouterTargetsChain().get(0);
-                } else {
-                    throw new IllegalStateException(
-                            "Anchor is not for an application route");
-                }
-            } else {
-                throw new IllegalStateException(
-                        "Anchor target seems to be a resource");
-            }
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
+        if (linksToResource()) {
+            throw new IllegalStateException(
+                    "Anchor target seems to be a resource");
         }
+        String location = Utils.toApplicationLocation(getHref())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Anchor leaves the application: " + getHref()));
+        if (RouteConfiguration.forSessionScope()
+                .getRoute(new Location(location).getPath()).isEmpty()) {
+            throw new IllegalStateException(
+                    "Anchor is not for an application route");
+        }
+        UI.getCurrent().navigate(location);
+        return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
+                .get(0);
     }
 
     /**
-     * Click the anchor for navigation if target is a registered route in the
-     * application. Navigates like {@link #navigate()}, but first runs the
-     * client-side click listeners of the anchor, such as a copy to the
-     * clipboard, as the browser does.
-     *
+     * Click the anchor like a user would in the browser.
+     * <p>
+     * An href that stays in the application navigates there if it is a
+     * registered route, as {@link #navigate()} does. The browser follows the
+     * other links itself, outside the router, recorded as an external
+     * navigation that leaves the current view as it is: an href that leaves the
+     * application, such as {@code https://example.com/path} or
+     * {@code mailto:...}, and a router-ignored anchor are loaded as a full
+     * page, and an anchor with a target other than {@code _self}, such as
+     * {@code _blank}, opens its href in that window. In the browser, an anchor
+     * with the download attribute and an in-app href downloads the file. The
+     * click keeps the current view and records no navigation.
+     * <p>
+     * Before any of this, the click runs the client-side click listeners of the
+     * anchor, such as a copy to the clipboard, as the browser does.
+     * <p>
      * For cases where you need to access the navigated view, use
-     * {@link #navigate()} instead as it returns the target view.
+     * {@link #navigate()} instead as it returns the target view. It ignores the
+     * target, router-ignore and download setting, so it routes an in-app href
+     * that a click would not route because of them.
      *
      * @throws IllegalStateException
-     *             if anchor href is not a String or not a route
+     *             if the anchor is not usable, if it links to a resource, or if
+     *             the router has to handle it but it is not a route
      */
     @Override
     public void click() {
         ensureComponentIsUsable();
+        Anchor anchor = getComponent();
         // Client-side click listeners, such as a copy to the clipboard, run
         // before the browser follows the link
-        ClientInitializers.fireDomEvent(getComponent().getUI().orElseThrow(),
-                getComponent(), "click").run();
-        navigate();
+        ClientInitializers
+                .fireDomEvent(anchor.getUI().orElseThrow(), anchor, "click")
+                .run();
+        if (linksToResource()) {
+            navigate();
+            return;
+        }
+        // The browser ignores the download attribute of a cross-origin link
+        // and follows it instead. A link outside the context path is
+        // followed as well, as the tester treats it like another origin.
+        if (anchor.isDownload()
+                && Utils.toApplicationLocation(getHref()).isPresent()) {
+            return;
+        }
+        if (!Utils.handleExternalNavigation(getHref(),
+                anchor.getTarget().orElse(null), anchor.isRouterIgnore())) {
+            navigate();
+        }
+    }
+
+    private boolean linksToResource() {
+        // Anchor exposes a resource href only as its generated URL, with no
+        // API telling it apart from a plain link
+        try {
+            return !(getField(Anchor.class, "href")
+                    .get(getComponent()) instanceof String);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**

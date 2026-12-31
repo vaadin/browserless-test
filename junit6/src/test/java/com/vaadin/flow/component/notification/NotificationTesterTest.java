@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.ListItem;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.UnorderedList;
@@ -101,6 +103,24 @@ class NotificationTesterTest extends BrowserlessTest {
 
         Assertions.assertFalse(test(notification).isUsable(),
                 "Hidden Notification should not be usable");
+    }
+
+    @Test
+    void notificationInHiddenParent_isNotUsable() {
+        Div parent = new Div();
+        UI.getCurrent().add(parent);
+        Notification notification = new Notification("In hidden parent");
+        parent.add(notification);
+        notification.open();
+        parent.setVisible(false);
+        roundTrip();
+
+        IllegalStateException ex = Assertions.assertThrows(
+                IllegalStateException.class,
+                test(notification)::ensureComponentIsUsable);
+        Assertions.assertTrue(
+                ex.getMessage().contains("part of a not visible subtree"),
+                ex.getMessage());
     }
 
     @Test
