@@ -43,8 +43,8 @@ import com.vaadin.flow.data.provider.DataProvider;
  * answers of all implementations: {@link #isClosedDialog(Component)} and
  * {@link #firesClosedEvent(Component)} apply if any implementation returns
  * true, {@link #getDialogTypes()} uses the types of all implementations
- * together, and {@link #describe(Component, List)} lets every implementation
- * add its details.
+ * together, and {@link #describe(Component, List)} and
+ * {@link #applyResponse(Component)} ask every implementation.
  * <p>
  * This is an internal extension point and may change without notice.
  * 
@@ -102,6 +102,19 @@ public interface ComponentSupport {
      */
     default boolean firesClosedEvent(Component component) {
         return false;
+    }
+
+    /**
+     * Does what the client-side part of the component does when the browser
+     * gets a response from the server, such as keeping the state of the
+     * component's parts in step. Called for every component attached to the UI
+     * each time the simulated client gets a response, before the JavaScript in
+     * the response runs. Every implementation is asked, in order.
+     *
+     * @param component
+     *            the component, not null.
+     */
+    default void applyResponse(Component component) {
     }
 
     /**

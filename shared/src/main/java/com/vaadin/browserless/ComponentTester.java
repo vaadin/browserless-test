@@ -766,7 +766,9 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
     /**
      * Updates an element property of the wrapped component as if the update was
      * sent by the browser, so that events derived from the property change
-     * report {@code isFromClient() == true}. Ends with a {@link #roundTrip()}.
+     * report {@code isFromClient() == true}. The simulated client first gets
+     * the changes made since its last response, as the user acts on what the
+     * browser shows. Ends with a {@link #roundTrip()}.
      * <p>
      * Use this for components that expose state as a synchronized element
      * property rather than as a field value, such as the {@code opened}
@@ -781,6 +783,9 @@ public class ComponentTester<T extends Component> implements Clickable<T> {
      * @since 25.3
      */
     protected void setPropertyAsUser(String property, Serializable value) {
+        // The user acts on what the last response showed, so the simulated
+        // client first gets the changes made since then
+        component.getUI().ifPresent(JavaScriptDispatcher::dispatch);
         try {
             component.getElement().getNode()
                     .getFeature(ElementPropertyMap.class)

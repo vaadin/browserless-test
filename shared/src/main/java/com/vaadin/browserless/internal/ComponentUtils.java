@@ -24,6 +24,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasPlaceholder;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.data.provider.DataProvider;
 
 /**
@@ -165,6 +166,23 @@ public final class ComponentUtils {
                             BasicUtils._fireDomEvent(component, "closed");
                         }
                     });
+        }
+    }
+
+    /**
+     * Lets the registered {@link ComponentSupport} implementations apply a
+     * response to the simulated client-side part of every component attached to
+     * the UI.
+     *
+     * @param ui
+     *            the UI that gets the response, not null.
+     * @see ComponentSupport#applyResponse(Component)
+     */
+    public static void applyResponse(UI ui) {
+        for (Component component : Locator._walkAll(ui)) {
+            for (ComponentSupport support : SUPPORTS) {
+                support.applyResponse(component);
+            }
         }
     }
 

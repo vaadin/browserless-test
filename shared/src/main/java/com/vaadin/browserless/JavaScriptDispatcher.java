@@ -26,6 +26,7 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import com.vaadin.browserless.internal.ComponentUtils;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
@@ -305,6 +306,7 @@ public final class JavaScriptDispatcher implements Serializable {
             lastTaken = ui.getInternals().getLastUpdateSentTimestamp();
             // The browser applies the DOM changes of a response before its
             // JavaScript, so a focus() call sees the element's new state
+            ComponentUtils.applyResponse(ui);
             FocusTracker.applyResponse(ui);
             for (PendingJavaScriptInvocation invocation : invocations) {
                 for (Handler handler : List.copyOf(handlers)) {
