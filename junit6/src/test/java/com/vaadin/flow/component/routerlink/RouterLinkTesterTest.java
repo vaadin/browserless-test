@@ -49,6 +49,8 @@ class RouterLinkTesterTest extends BrowserlessTest {
                 .setAnnotatedRoute(RouterLinkQueryParameterTargetView.class);
         RouteConfiguration.forApplicationScope()
                 .setAnnotatedRoute(RouterLinkRouteParameterTargetView.class);
+        RouteConfiguration.forApplicationScope()
+                .setAnnotatedRoute(RouterLinkWildcardTargetView.class);
 
         routerLinkView = navigate(RouterLinkView.class);
     }
@@ -189,6 +191,20 @@ class RouterLinkTesterTest extends BrowserlessTest {
         var targetView = Assertions.assertInstanceOf(
                 RouterLinkQueryParameterTargetView.class, getCurrentView());
         Assertions.assertEquals("Query Parameter Target View: { q = [a&b] }",
+                targetView.message.getText());
+    }
+
+    @Test
+    void click_encodedWildcardParameter_decodedOnce() {
+        RouterLink link = new RouterLink("Encoded",
+                RouterLinkWildcardTargetView.class, "a%20b");
+        routerLinkView.add(link);
+
+        test(link).click();
+
+        var targetView = Assertions.assertInstanceOf(
+                RouterLinkWildcardTargetView.class, getCurrentView());
+        Assertions.assertEquals("Wildcard Target View: { a%20b }",
                 targetView.message.getText());
     }
 

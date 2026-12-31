@@ -25,6 +25,7 @@ import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.router.RouterLink;
@@ -148,15 +149,18 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
     }
 
     private static HasElement navigateTo(String href) {
-        URI uri = URI.create(href);
-        String path = uri.getPath();
+        // Navigate to the location as the href has it: the router decodes it
+        // once, as it does for a link the browser follows
+        String location = Utils.toApplicationLocation(href)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Router-link leaves the application: " + href));
+        String path = new Location(location).getPath();
         if (RouteConfiguration.forSessionScope().getRoute(path).isEmpty()) {
             throw new IllegalStateException(
                     "Application route not found for path " + path);
         }
 
-        UI.getCurrent().navigate(path,
-                QueryParameters.fromString(uri.getRawQuery()));
+        UI.getCurrent().navigate(location);
         return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
                 .get(0);
     }
