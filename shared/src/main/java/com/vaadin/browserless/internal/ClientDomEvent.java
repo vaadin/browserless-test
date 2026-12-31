@@ -87,9 +87,10 @@ import com.vaadin.flow.shared.JsonConstants;
  * {@link #isDefaultPrevented()} fails. Whether it stopped the propagation
  * cannot be known either, which fails {@link #fire()} too when the element has
  * ancestors. Flow's own built-in filters that are not simulated, such as
- * {@code DomEventFilter.isTargetMatching(String)}, are the exception: they only
- * tell whether the listener is called, so unless the registration adds
- * {@code preventDefault()} or {@code stopPropagation()}, they change neither.
+ * {@code DomEventFilter.isTargetMatching(String)}, are the exception. They only
+ * decide whether the listener is called. A {@code preventDefault()} on the
+ * registration makes only the default action unknown. A
+ * {@code stopPropagation()} on it makes only the propagation unknown.
  * <p>
  * For internal use only.
  * 
@@ -293,9 +294,10 @@ public final class ClientDomEvent {
      * @return {@code true} if the default action of the event was prevented
      * @throws IllegalStateException
      *             if a registered expression that calls
-     *             {@code preventDefault()}, or a declared filter, cannot be run
-     *             without a browser, or if whether the event bubbled to the
-     *             ancestors cannot be known
+     *             {@code preventDefault()} cannot be evaluated without a
+     *             browser, if a declared filter that may prevent the default
+     *             action cannot be run without a browser, or if whether the
+     *             event bubbled to the ancestors cannot be known
      */
     public boolean isDefaultPrevented() {
         if (unknownPreventDefault != null) {
@@ -374,9 +376,18 @@ public final class ClientDomEvent {
         Object value;
         if (simulation != null && simulation.run(call)) {
             value = simulation.value();
-        } else if (snippet.filter() && snippet.sideEffect() == null
-                && call.definitionType() == BuiltInDomEventJs.class) {
-            // Flow's own filters only tell whether the listener is called
+        } else if (call.definitionType() == BuiltInDomEventJs.class) {
+            // Flow's own filters only tell whether the listener is called, so
+            // only a side effect of the registration, run when the filter
+            // passes, makes the outcome it names unknown
+            if (snippet.sideEffect() != null) {
+                String message = cannotRun(call);
+                if ("stopPropagation".equals(snippet.sideEffect())) {
+                    unknownPropagation = message;
+                } else {
+                    unknownPreventDefault = message;
+                }
+            }
             return;
         } else if (snippet.filter() || snippet.sideEffect() != null) {
             // The declared body may prevent the default action, also through
@@ -385,10 +396,7 @@ public final class ClientDomEvent {
             // registration, runs only when the filter passes, so the filter
             // decides for it as well. The same goes for stopping the
             // propagation.
-            unknownPreventDefault = ("Cannot run the JavaScript"
-                    + " function declared by " + call.definitionType().getName()
-                    + "." + call.methodName() + "() for a DOM event listener"
-                    + " without a browser.");
+            unknownPreventDefault = cannotRun(call);
             unknownPropagation = unknownPreventDefault;
             return;
         } else {
@@ -401,6 +409,12 @@ public final class ClientDomEvent {
                 && JavaScriptSemantics.isTrueish(value)) {
             invoke(snippet.sideEffect(), snippet.key());
         }
+    }
+
+    private static String cannotRun(JsCall call) {
+        return "Cannot run the JavaScript function declared by "
+                + call.definitionType().getName() + "." + call.methodName()
+                + "() for a DOM event listener without a browser.";
     }
 
     /**

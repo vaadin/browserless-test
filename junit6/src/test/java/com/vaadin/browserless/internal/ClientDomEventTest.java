@@ -335,13 +335,25 @@ class ClientDomEventTest {
         assertEquals(code, eventData().get("event.code").asString());
     }
 
-    @Test
-    void dispatch_unknownDeclaredFilter_notNotifiedAndIsDefaultPreventedThrows() {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void dispatch_unknownDeclaredFilter_notNotifiedAndIsDefaultPreventedThrows(
+            boolean hasParent) {
+        if (hasParent) {
+            Element parent = new Element("div");
+            parent.appendChild(element);
+            parent.addEventListener("click", fired::add);
+        }
         element.addEventListener("click", fired::add).setFilterExpression(
                 JsSnippets.of(CustomFilterJs.class).custom());
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        event.fire();
+        if (hasParent) {
+            // Whether the filter stopped the propagation cannot be known
+            assertThrows(IllegalStateException.class, event::fire);
+        } else {
+            event.fire();
+        }
 
         assertTrue(fired.isEmpty());
         IllegalStateException e = assertThrows(IllegalStateException.class,
@@ -444,8 +456,8 @@ class ClientDomEventTest {
     @CsvSource({ "isTargetMatching,preventDefault",
             "isOutsideEditableField,preventDefault",
             "isTargetMatching,stopPropagation" })
-    void dispatch_unsimulatedBuiltInFilterWithSideEffect_throws(String method,
-            String sideEffect) {
+    void dispatch_unsimulatedBuiltInFilterWithSideEffect_onlyThatOutcomeUnknown(
+            String method, String sideEffect) {
         Element parent = new Element("div");
         parent.appendChild(element);
         parent.addEventListener("click", fired::add);
@@ -462,7 +474,27 @@ class ClientDomEventTest {
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 event::isDefaultPrevented);
         assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
-        assertThrows(IllegalStateException.class, event::fire);
+        if (sideEffect.equals("preventDefault")) {
+            // The propagation is known, so the parent gets the event
+            event.fire();
+            assertEquals(List.of(parent),
+                    fired.stream().map(DomEvent::getSource).toList());
+        } else {
+            assertThrows(IllegalStateException.class, event::fire);
+            assertTrue(fired.isEmpty());
+        }
+    }
+
+    @Test
+    void dispatch_unsimulatedBuiltInFilterWithStopPropagation_noAncestors_defaultActionKnown() {
+        element.addEventListener("click", fired::add)
+                .setFilterExpression(filter("isTargetMatching"))
+                .stopPropagation();
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+        event.fire();
+
+        assertFalse(event.isDefaultPrevented());
         assertTrue(fired.isEmpty());
     }
 
