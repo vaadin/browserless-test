@@ -18,6 +18,7 @@ package com.vaadin.flow.component.routerlink;
 import java.net.URI;
 import java.util.Optional;
 
+import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
@@ -119,18 +120,19 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * The click fires a DOM {@code click} event on the link first. The event
      * bubbles, so the click listeners of the link run, then those of its
      * ancestors. If one of them prevents the default action, the link is not
-     * followed and the current view stays. A listener on an ancestor that
-     * cannot be run without a browser is assumed not to prevent the default
-     * action or stop the propagation, and a warning is logged. A link without a
-     * route has no href, so it is not followed either. A link with the
-     * {@code download} attribute is downloaded in the browser, so the current
-     * view stays and no navigation is recorded. A link with a target other than
-     * {@code _self} opens its href in that window, and the current view stays:
-     * {@code _blank} or a named window is recorded as an opened window,
-     * {@code _parent} or {@code _top} as an external navigation of the current
-     * window. A link with the {@code router-ignore} attribute is loaded as a
-     * full page, recorded as an external navigation of the current window, and
-     * the current view stays. Otherwise the click navigates to the link's
+     * followed and the current view stays. The client-side click listeners of
+     * the link, such as a copy to the clipboard, run too. A listener on an
+     * ancestor that cannot be run without a browser is assumed not to prevent
+     * the default action or stop the propagation, and a warning is logged. A
+     * link without a route has no href, so it is not followed either. A link
+     * with the {@code download} attribute is downloaded in the browser, so the
+     * current view stays and no navigation is recorded. A link with a target
+     * other than {@code _self} opens its href in that window, and the current
+     * view stays: {@code _blank} or a named window is recorded as an opened
+     * window, {@code _parent} or {@code _top} as an external navigation of the
+     * current window. A link with the {@code router-ignore} attribute is loaded
+     * as a full page, recorded as an external navigation of the current window,
+     * and the current view stays. Otherwise the click navigates to the link's
      * route, as {@link #navigate()} does. The link is followed as it was when
      * clicked, even if a click listener changes, hides or removes it.
      * <p>
@@ -157,8 +159,11 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
         // RouterLink has no API for these attributes, unlike Anchor
         boolean routerIgnore = element.hasAttribute("router-ignore");
         boolean download = element.hasAttribute("download");
+        Runnable settlePromises = ClientInitializers.fireDomEvent(
+                getComponent().getUI().orElseThrow(), getComponent(), "click");
         ClientDomEvent click = ClientDomEvent.dispatchClick(element);
         click.fire();
+        settlePromises.run();
         if (click.isDefaultPrevented() || !hasHref) {
             return;
         }

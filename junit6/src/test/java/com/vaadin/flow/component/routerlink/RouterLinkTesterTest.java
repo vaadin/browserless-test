@@ -27,7 +27,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.SimulatedClipboard;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.clipboard.Clipboard;
 import com.vaadin.flow.router.NotFoundException;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -328,6 +330,30 @@ class RouterLinkTesterTest extends BrowserlessTest {
 
         test(link).click();
 
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                getCurrentView());
+    }
+
+    @Test
+    void click_preventingClickListener_runsCopyTriggerAndStays() {
+        Clipboard.onClick(routerLinkView.staticRouterLink).writeText("Hello");
+        routerLinkView.staticRouterLink.getElement()
+                .addEventListener("click", event -> {
+                }).preventDefault();
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertSame(routerLinkView, getCurrentView());
+    }
+
+    @Test
+    void click_runsCopyTriggerAndNavigates() {
+        Clipboard.onClick(routerLinkView.staticRouterLink).writeText("Hello");
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
         Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
                 getCurrentView());
     }

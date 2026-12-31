@@ -31,8 +31,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.SimulatedClipboard;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.clipboard.Clipboard;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.component.html.Div;
@@ -60,6 +62,34 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("anchor", test(anchor).getHref());
         Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate(),
                 "Click anchor did not navigate to AnchorView");
+    }
+
+    @Test
+    void anchorClick_runsCopyTriggerAndNavigates() {
+        Anchor anchor = new Anchor("anchor", "Home");
+        UI.getCurrent().add(anchor);
+        Clipboard.onClick(anchor).writeText("Hello");
+
+        test(anchor).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+    }
+
+    @Test
+    void anchorClick_resource_runsCopyTriggerAndKeepsView() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor(
+                (DownloadHandler) event -> event.getOutputStream()
+                        .write("Hello world".getBytes(StandardCharsets.UTF_8)),
+                "Home");
+        UI.getCurrent().add(anchor);
+        Clipboard.onClick(anchor).writeText("Hello");
+
+        test(anchor).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertSame(view, getCurrentView());
     }
 
     @Test

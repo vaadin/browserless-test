@@ -17,6 +17,7 @@ package com.vaadin.flow.component.sidenav;
 
 import java.util.List;
 
+import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
@@ -264,9 +265,12 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
         String path = navItem.getPath();
         String target = navItem.getTarget();
         boolean routerIgnore = navItem.isRouterIgnore();
+        Runnable settlePromises = ClientInitializers.fireDomEvent(
+                getComponent().getUI().orElseThrow(), navItem, "click");
         ClientDomEvent click = ClientDomEvent
                 .dispatchClick(navItem.getElement());
         click.fire();
+        settlePromises.run();
         if (path == null) {
             navItem.setExpanded(!navItem.isExpanded());
         } else if (!click.isDefaultPrevented()) {

@@ -18,6 +18,7 @@ package com.vaadin.flow.component.breadcrumbs;
 import java.util.List;
 import java.util.stream.Stream;
 
+import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
@@ -76,15 +77,16 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
      * those of its ancestors. Then, as in the browser, the item navigates to
-     * its path unless one of them prevents the default action. A listener on an
-     * ancestor that cannot be run without a browser is assumed not to prevent
-     * the default action or stop the propagation, and a warning is logged. The
-     * item is followed as it was when clicked, even if a click listener changes
-     * its path, or disables, hides or removes it. An item whose path leaves the
-     * application, such as {@code https://example.com/path}, navigates outside
-     * the router, recorded as an external navigation. An item without a path,
-     * such as the current-page item, fires the click event and does nothing
-     * else.
+     * its path unless one of them prevents the default action. The client-side
+     * click listeners of the item, such as a copy to the clipboard, run too. A
+     * listener on an ancestor that cannot be run without a browser is assumed
+     * not to prevent the default action or stop the propagation, and a warning
+     * is logged. The item is followed as it was when clicked, even if a click
+     * listener changes its path, or disables, hides or removes it. An item
+     * whose path leaves the application, such as
+     * {@code https://example.com/path}, navigates outside the router, recorded
+     * as an external navigation. An item without a path, such as the
+     * current-page item, fires the click event and does nothing else.
      *
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
@@ -109,15 +111,16 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
      * those of its ancestors. Then, as in the browser, the item navigates to
-     * its path unless one of them prevents the default action. A listener on an
-     * ancestor that cannot be run without a browser is assumed not to prevent
-     * the default action or stop the propagation, and a warning is logged. The
-     * item is followed as it was when clicked, even if a click listener changes
-     * its path, or disables, hides or removes it. An item whose path leaves the
-     * application, such as {@code https://example.com/path}, navigates outside
-     * the router, recorded as an external navigation. An item without a path,
-     * such as the current-page item, fires the click event and does nothing
-     * else.
+     * its path unless one of them prevents the default action. The client-side
+     * click listeners of the item, such as a copy to the clipboard, run too. A
+     * listener on an ancestor that cannot be run without a browser is assumed
+     * not to prevent the default action or stop the propagation, and a warning
+     * is logged. The item is followed as it was when clicked, even if a click
+     * listener changes its path, or disables, hides or removes it. An item
+     * whose path leaves the application, such as
+     * {@code https://example.com/path}, navigates outside the router, recorded
+     * as an external navigation. An item without a path, such as the
+     * current-page item, fires the click event and does nothing else.
      *
      * @param index
      *            the zero-based position of the item in the trail
@@ -147,8 +150,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
         // read before the listeners run on the server and may change, hide
         // or remove the item
         String path = item.getPath();
+        Runnable settlePromises = ClientInitializers.fireDomEvent(
+                getComponent().getUI().orElseThrow(), item, "click");
         ClientDomEvent click = ClientDomEvent.dispatchClick(item.getElement());
         click.fire();
+        settlePromises.run();
         if (path != null && !click.isDefaultPrevented()
                 && !Utils.handleExternalNavigation(path, null, false)) {
             UI.getCurrent()

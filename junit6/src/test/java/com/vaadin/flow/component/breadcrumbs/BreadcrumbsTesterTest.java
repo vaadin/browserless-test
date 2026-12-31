@@ -28,8 +28,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.SimulatedClipboard;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.clipboard.Clipboard;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -74,6 +76,18 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         test(view.breadcrumbs).clickItem("Home");
 
         Assertions.assertEquals(List.of("breadcrumbs"), pathsSeenByListener);
+        Assertions.assertEquals("breadcrumbs-target", currentPath());
+    }
+
+    @Test
+    void clickItem_runsCopyTriggerAndNavigates() {
+        Clipboard.onClick(
+                view.breadcrumbs.getChildren().findFirst().orElseThrow())
+                .writeText("Hello");
+
+        test(view.breadcrumbs).clickItem("Home");
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
         Assertions.assertEquals("breadcrumbs-target", currentPath());
     }
 
@@ -196,6 +210,19 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         Assertions.assertEquals(1, clicks.get());
         Assertions.assertEquals("breadcrumbs", currentPath());
         Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @Test
+    void clickItem_currentItemWithoutPath_runsCopyTrigger() {
+        Clipboard
+                .onClick(view.breadcrumbs.getChildren()
+                        .reduce((first, second) -> second).orElseThrow())
+                .writeText("Hello");
+
+        test(view.breadcrumbs).clickItem("Current");
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertEquals("breadcrumbs", currentPath());
     }
 
     @Test

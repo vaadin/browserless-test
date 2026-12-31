@@ -22,6 +22,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
 
+import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
 import com.vaadin.browserless.internal.Utils;
@@ -154,7 +155,8 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * the propagation, and a warning is logged. The link is followed as it was
      * when clicked, even if a click listener changes its href, target,
      * router-ignore or download setting, or disables, hides or removes the
-     * anchor.
+     * anchor. The client-side click listeners of the anchor, such as a copy to
+     * the clipboard, run too.
      * <p>
      * An anchor that links to a {@code StreamResource} or a
      * {@code DownloadHandler} fires the click event and does nothing else. Use
@@ -189,9 +191,12 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
         boolean routerIgnore = anchor.isRouterIgnore();
         boolean download = anchor.isDownload();
         boolean resource = linksToResource();
+        Runnable settlePromises = ClientInitializers
+                .fireDomEvent(anchor.getUI().orElseThrow(), anchor, "click");
         ClientDomEvent click = ClientDomEvent
                 .dispatchClick(anchor.getElement());
         click.fire();
+        settlePromises.run();
         if (click.isDefaultPrevented() || resource) {
             return;
         }
