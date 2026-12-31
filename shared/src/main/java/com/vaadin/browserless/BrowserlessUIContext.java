@@ -682,10 +682,9 @@ public class BrowserlessUIContext
      * <p>
      * The map keys are window names, and values are lists of URLs opened under
      * that name. For {@code _blank}, the list contains all URLs (each call
-     * opens a new window). For named windows, the list typically contains a
-     * single entry (the last URL).
+     * opens a new window). For named windows, the list contains the last URL.
      *
-     * @return an unmodifiable map of window names to URL lists
+     * @return the URLs opened in other windows, by window name, not null
      */
     public Map<String, List<String>> getOpenedWindows() {
         activate();
