@@ -98,7 +98,7 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * Navigate to the router-link target, through the router.
      * <p>
      * Unlike {@link #click()}, it fires no {@code click} event and ignores the
-     * link's target, so it routes a link that a click opens in another window.
+     * link's target, so it routes a link that a click loads outside the router.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -116,11 +116,12 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * The click fires a DOM {@code click} event on the link first. If a
      * listener of the event prevents the default action, the link is not
      * followed and the current view stays. A link with a target other than
-     * {@code _self}, such as {@code _blank}, opens its href in that window,
-     * recorded as an opened window, and the current view stays. Otherwise the
-     * click navigates to the link's route, as {@link #navigate()} does. The
-     * link is followed as it was when clicked, even if a click listener
-     * changes, hides or removes it.
+     * {@code _self} opens its href in that window, and the current view stays:
+     * {@code _blank} or a named window is recorded as an opened window,
+     * {@code _parent} or {@code _top} as an external navigation of the current
+     * window. Otherwise the click navigates to the link's route, as
+     * {@link #navigate()} does. The link is followed as it was when clicked,
+     * even if a click listener changes, hides or removes it.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
