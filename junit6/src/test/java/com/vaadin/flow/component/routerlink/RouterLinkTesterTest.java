@@ -15,13 +15,22 @@
  */
 package com.vaadin.flow.component.routerlink;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.browserless.internal.MockPage;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.NotFoundException;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.router.RouterLink;
 
@@ -164,6 +173,61 @@ class RouterLinkTesterTest extends BrowserlessTest {
         assertNavigationSucceeded($routeParameterRouterLink,
                 RouterLinkRouteParameterTargetView.class,
                 "Route Parameter Target View: { segment2 = segment2-value; segment3 = segment3-value1/segment3-value2 }");
+    }
+
+    @Test
+    void click_queryParameterWithReservedCharacter_decodedOnce() {
+        RouterLink link = new RouterLink("Query",
+                RouterLinkQueryParameterTargetView.class);
+        link.setQueryParameters(QueryParameters.of("q", "a&b"));
+        routerLinkView.add(link);
+        var link_ = test(link);
+
+        Assertions.assertEquals(Map.of("q", List.of("a&b")),
+                link_.getQueryParameters().getParameters());
+
+        link_.click();
+
+        var targetView = Assertions.assertInstanceOf(
+                RouterLinkQueryParameterTargetView.class, getCurrentView());
+        Assertions.assertEquals("Query Parameter Target View: { q = [a&b] }",
+                targetView.message.getText());
+    }
+
+    @Test
+    void click_targetBlank_opensWindowAndStays() {
+        routerLinkView.staticRouterLink.setTarget("_blank");
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        MockPage page = (MockPage) UI.getCurrent().getPage();
+        Assertions.assertEquals(
+                Map.of("_blank", List.of(RouterLinkStaticTargetView.ROUTE)),
+                page.getOpenedWindows());
+        Assertions.assertNull(page.getLastExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void click_clickListener_listenerRunsAndPreventDefaultStopsNavigation(
+            boolean preventDefault) {
+        AtomicInteger clicks = new AtomicInteger();
+        var registration = routerLinkView.staticRouterLink.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet());
+        if (preventDefault) {
+            registration.preventDefault();
+        }
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertEquals(1, clicks.get());
+        if (preventDefault) {
+            Assertions.assertSame(routerLinkView, getCurrentView());
+        } else {
+            Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                    getCurrentView());
+        }
     }
 
     private void assertNavigationSucceeded(RouterLinkTester<RouterLink> tester,
