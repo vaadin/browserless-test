@@ -30,7 +30,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AnchorTarget;
@@ -84,7 +83,7 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @ParameterizedTest
@@ -151,8 +150,8 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -166,7 +165,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertEquals("https://vaadin.com/file",
-                getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -179,8 +178,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals("slack://open",
-                getPage().getLastExternalNavigationURL());
+        Assertions.assertEquals("slack://open", getExternalNavigationURL());
     }
 
     @Test
@@ -193,7 +191,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertEquals("slack://open",
-                getPage().getExternalNavigationURL("_blank"));
+                getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -205,8 +203,8 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
-        Assertions.assertTrue(getPage().getOpenedWindows().isEmpty());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertTrue(getOpenedWindows().isEmpty());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @ParameterizedTest
@@ -224,8 +222,8 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -260,7 +258,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals(url, getPage().getLastExternalNavigationURL());
+        Assertions.assertEquals(url, getExternalNavigationURL());
     }
 
     @ParameterizedTest
@@ -290,7 +288,7 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
         Assertions.assertEquals("anchor?name=value",
-                getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -306,8 +304,8 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
         Assertions.assertEquals("anchor?name=value",
-                getPage().getExternalNavigationURL("_blank"));
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
@@ -382,7 +380,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -411,9 +409,5 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target does not seem to be a resource",
                 exception.getMessage());
-    }
-
-    private static MockPage getPage() {
-        return (MockPage) UI.getCurrent().getPage();
     }
 }
