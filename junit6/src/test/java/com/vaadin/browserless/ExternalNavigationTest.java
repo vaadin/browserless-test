@@ -233,4 +233,18 @@ class ExternalNavigationTest {
         Assertions.assertNull(ui.getExternalNavigationURL());
         Assertions.assertTrue(ui.getOpenedWindows().isEmpty());
     }
+
+    @Test
+    void open_specialWindowNameInUpperCase_isNormalized() {
+        var ui = app.newUser().newWindow();
+        ui.navigate(ExternalNavigationView.class);
+
+        ui.getUI().getPage().open("https://tab.example.com/", "_BLANK");
+        ui.getUI().getPage().open("https://top.example.com/", "_TOP");
+
+        Assertions.assertEquals(List.of("https://tab.example.com/"),
+                ui.getOpenedWindows().get("_blank"));
+        Assertions.assertEquals("https://top.example.com/",
+                ui.getExternalNavigationURL());
+    }
 }

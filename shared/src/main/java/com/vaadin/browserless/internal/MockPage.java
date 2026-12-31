@@ -18,6 +18,7 @@ package com.vaadin.browserless.internal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -183,9 +184,16 @@ public final class MockPage extends Page {
         }
     }
 
+    // The browser matches the special window names ignoring case
     private static String normalizeWindowName(String windowName) {
-        return windowName == null || SELF_NAMES.contains(windowName) ? "_self"
-                : windowName;
+        if (windowName == null) {
+            return "_self";
+        }
+        String lowerCase = windowName.toLowerCase(Locale.ROOT);
+        if (SELF_NAMES.contains(lowerCase)) {
+            return "_self";
+        }
+        return lowerCase.equals("_blank") ? "_blank" : windowName;
     }
 
     private static String lastOrNull(List<String> list) {

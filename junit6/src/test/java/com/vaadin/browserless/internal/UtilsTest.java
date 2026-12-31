@@ -79,7 +79,7 @@ class UtilsTest {
             "'docs?a=b c', 'docs?a=b%20c'",
             "'http://localhost:8080/a b', 'a%20b'",
             "'docs?a=100%', 'docs?a=100%25'", "'http://[bad/docs',",
-            "'docs#a#b', 'docs#a#b'" })
+            "'docs#a#b', 'docs#a#b'", "' docs\t/a\n', 'docs/a'" })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {
         MockVaadin.setup();

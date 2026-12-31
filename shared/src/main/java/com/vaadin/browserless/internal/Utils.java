@@ -61,6 +61,9 @@ public final class Utils {
 
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
 
+    private static final Pattern URL_STRIPPED_CHARACTERS = Pattern
+            .compile("^[\\x00-\\x20]+|[\\x00-\\x20]+$|[\\t\\n\\r]");
+
     // Characters the browser percent-encodes in a link but URI rejects, and
     // a % that does not start an escape
     private static final Pattern ILLEGAL_URI_CHARACTER = Pattern
@@ -203,10 +206,11 @@ public final class Utils {
      * name and server port both count as that origin. A link to another origin,
      * such as {@code https://example.com/view} or {@code //example.com/view}, a
      * link with another scheme, such as {@code mailto:...}, and a link outside
-     * the context path leave it. Characters that are not allowed in a URI, such
-     * as a space, are percent-encoded first, as in the browser. A link that is
-     * still not a valid URI is returned as is if it is relative, and leaves the
-     * application if it has a scheme or starts with {@code //}.
+     * the context path leave it. As in the browser, leading and trailing spaces
+     * and any tab or newline are dropped first, and other characters that are
+     * not allowed in a URI, such as a space, are percent-encoded. A link that
+     * is still not a valid URI is returned as is if it is relative, and leaves
+     * the application if it has a scheme or starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -293,7 +297,10 @@ public final class Utils {
     }
 
     private static String encodeIllegalCharacters(String url) {
-        return ILLEGAL_URI_CHARACTER.matcher(url).replaceAll(
+        // As the browser's URL parser, drop leading and trailing spaces and
+        // control characters, and any tab or newline, before encoding
+        String stripped = URL_STRIPPED_CHARACTERS.matcher(url).replaceAll("");
+        return ILLEGAL_URI_CHARACTER.matcher(stripped).replaceAll(
                 match -> "%%%02X".formatted((int) match.group().charAt(0)));
     }
 
