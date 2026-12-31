@@ -139,6 +139,21 @@ class BrowserlessShortcutTest extends BrowserlessTest {
         Assertions.assertEquals(1, modalButtonEvents.get());
     }
 
+    @Test
+    void fireShortcut_modal_shortcutOutsideModalNotInvoked() {
+        AtomicInteger buttonEvents = new AtomicInteger();
+
+        var button = new Button();
+        button.addClickListener(event -> buttonEvents.incrementAndGet());
+        button.addClickShortcut(Key.ENTER);
+        getCurrentView().getElement().appendChild(button.getElement());
+
+        UI.getCurrent().addModal(new Div(new Div()));
+
+        fireShortcut(Key.ENTER);
+        Assertions.assertEquals(0, buttonEvents.get());
+    }
+
     @Tag("button")
     private static class Button extends Component
             implements ClickNotifier<Button> {

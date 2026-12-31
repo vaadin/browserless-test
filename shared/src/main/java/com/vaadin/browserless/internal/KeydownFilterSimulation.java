@@ -49,12 +49,14 @@ final class KeydownFilterSimulation extends DeclaredFunctionSimulation
                         .allMatch(event::isModifierPressed)
                 && modifiers(forbiddenModifiers)
                         .noneMatch(event::isModifierPressed);
-        // The popover/modal scope of the owner is not checked: the event is
-        // dispatched on the element that listens for it, which has no nested
-        // overlay to originate from. Resetting the focus and stopping the
-        // propagation have no effect on the server.
+        // The popover/modal scope of the owner is not checked: whether an
+        // overlay is open is only known to the browser. Resetting the focus
+        // has no effect on the server.
         if (matched && preventDefault) {
             event.preventDefault();
+        }
+        if (matched && stopPropagation) {
+            event.stopPropagation();
         }
         return answer(matched);
     }

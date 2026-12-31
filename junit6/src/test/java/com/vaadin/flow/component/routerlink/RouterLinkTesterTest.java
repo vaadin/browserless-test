@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
@@ -254,12 +255,13 @@ class RouterLinkTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @CsvSource({ "false,false", "true,false", "false,true", "true,true" })
     void click_clickListener_listenerRunsAndPreventDefaultStopsNavigation(
-            boolean preventDefault) {
+            boolean preventDefault, boolean onParent) {
         AtomicInteger clicks = new AtomicInteger();
         // The filter matches only a plain left click
-        var registration = routerLinkView.staticRouterLink.getElement()
+        var registration = (onParent ? routerLinkView
+                : routerLinkView.staticRouterLink).getElement()
                 .addEventListener("click", event -> clicks.incrementAndGet())
                 .setFilter("event.button === 0 && event.detail === 1"
                         + " && !event.ctrlKey");

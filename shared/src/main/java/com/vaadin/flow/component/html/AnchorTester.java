@@ -111,7 +111,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
-        ensureNotLinkingToResource();
+        if (linksToResource()) {
+            throw new IllegalStateException(
+                    "Anchor target seems to be a resource");
+        }
         return navigate(getComponent().getHref());
     }
 
@@ -144,12 +147,18 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * click keeps the current view and records no navigation.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the anchor first, so its click listeners run, and the link is not
-     * followed if a click listener prevents the default action. The link is
-     * followed as it was when clicked, even if a click listener changes its
-     * href, target, router-ignore or download setting, or disables, hides or
-     * removes the anchor. An anchor that links to a resource is refused: the
-     * method throws and fires no event.
+     * the anchor first. The event bubbles, so the click listeners of the anchor
+     * run, then those of its ancestors. The link is not followed if one of them
+     * prevents the default action. A listener on an ancestor that cannot be run
+     * without a browser is assumed not to prevent the default action or stop
+     * the propagation, and a warning is logged. The link is followed as it was
+     * when clicked, even if a click listener changes its href, target,
+     * router-ignore or download setting, or disables, hides or removes the
+     * anchor.
+     * <p>
+     * An anchor that links to a {@code StreamResource} or a
+     * {@code DownloadHandler} fires the click event and does nothing else. Use
+     * {@link #download(OutputStream)} to read the resource.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view. It fires no
@@ -158,8 +167,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * click would not route because of them.
      *
      * @throws IllegalStateException
-     *             if the anchor is not usable, if it links to a resource, or if
-     *             the router has to handle it but it is not a route
+     *             if the anchor is not usable, if a click listener on the
+     *             anchor has an expression or filter that may prevent the
+     *             default action and cannot be run without a browser, or if the
+     *             router has to handle it but it is not a route
      * @throws IllegalArgumentException
      *             if the router has to handle the href and its query string has
      *             a {@code %} that does not start an escape, such as
@@ -169,7 +180,6 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     @Override
     public void click() {
         ensureComponentIsUsable();
-        ensureNotLinkingToResource();
         Anchor anchor = getComponent();
         // The browser follows the link as it was when clicked, so its
         // settings are read before the listeners run on the server and may
@@ -178,10 +188,11 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
         String target = anchor.getTarget().orElse(null);
         boolean routerIgnore = anchor.isRouterIgnore();
         boolean download = anchor.isDownload();
+        boolean resource = linksToResource();
         ClientDomEvent click = ClientDomEvent
                 .dispatchClick(anchor.getElement());
         click.fire();
-        if (click.isDefaultPrevented()) {
+        if (click.isDefaultPrevented() || resource) {
             return;
         }
         // The browser ignores the download attribute of a cross-origin link
@@ -195,15 +206,12 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
         }
     }
 
-    private void ensureNotLinkingToResource() {
+    private boolean linksToResource() {
         // Anchor exposes a resource href only as its generated URL, with no
         // API telling it apart from a plain link
         try {
-            if (!(getField(Anchor.class, "href")
-                    .get(getComponent()) instanceof String)) {
-                throw new IllegalStateException(
-                        "Anchor target seems to be a resource");
-            }
+            return !(getField(Anchor.class, "href")
+                    .get(getComponent()) instanceof String);
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }

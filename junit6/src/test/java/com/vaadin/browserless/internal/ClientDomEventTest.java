@@ -24,8 +24,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.event.Level;
 import tools.jackson.databind.JsonNode;
 
+import com.vaadin.browserless.logging.LogCapture;
+import com.vaadin.browserless.logging.LogCapture.CapturedEvent;
 import com.vaadin.flow.component.ClickNotifier;
 import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
 import com.vaadin.flow.component.Component;
@@ -141,14 +144,145 @@ class ClientDomEventTest {
     }
 
     @Test
-    void dispatch_stopPropagation_doesNotPreventDefault() {
+    void dispatch_bubblesThroughAncestorsAndShadowRoot() {
+        Element host = new Element("div");
+        Element parent = new Element("span");
+        host.attachShadow().appendChild(parent);
+        parent.appendChild(element);
+        List<String> runs = new ArrayList<>();
+        element.addEventListener("click",
+                event -> runs.add("target "
+                        + event.getEventData().get("event.button").asInt()))
+                .addEventData("event.button");
+        element.addEventListener("click", event -> runs.add("target self"))
+                .setFilterExpression(DomEventFilter.isTargetSelf());
+        parent.addEventListener("click", event -> runs
+                .add("parent " + event.getEventData().has("event.button")));
+        parent.addEventListener("click", event -> runs.add("parent self"))
+                .setFilterExpression(DomEventFilter.isTargetSelf());
+        host.addEventListener("click",
+                event -> runs.add("host "
+                        + event.getEventData().get("event.defaultPrevented")))
+                .addEventData("event.defaultPrevented");
+        parent.addEventListener("click", event -> {
+        }).preventDefault();
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+        event.fire();
+
+        assertEquals(
+                List.of("target 0", "target self", "parent false", "host true"),
+                runs);
+        assertTrue(event.isDefaultPrevented());
+    }
+
+    @Test
+    void dispatch_stopPropagation_stopsBubblingButNotDefault() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add);
         element.addEventListener("click", fired::add).stopPropagation();
+        element.addEventListener("click", fired::add);
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
         event.fire();
 
         assertFalse(event.isDefaultPrevented());
-        assertEquals(1, fired.size());
+        assertEquals(List.of(element, element),
+                fired.stream().map(DomEvent::getSource).toList());
+    }
+
+    @Test
+    void dispatch_nonBubblingType_reachesOnlyTarget() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("focus", fired::add);
+        element.addEventListener("focus", fired::add);
+
+        ClientDomEvent.dispatch(element, "focus", Map.of()).fire();
+
+        assertEquals(List.of(element),
+                fired.stream().map(DomEvent::getSource).toList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void dispatch_unsupportedStopPropagationExpression_assumedNotToStopAndWarns(
+            boolean hasParent) {
+        Element parent = new Element("div");
+        if (hasParent) {
+            parent.appendChild(element);
+            parent.addEventListener("click", fired::add);
+        }
+        String expression = "event.target.id && event.stopPropagation()";
+        element.addEventListener("click", fired::add).addEventData(expression);
+
+        List<String> warnings = warnings(() -> {
+            ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
+                    EVENT);
+            event.fire();
+            assertFalse(event.isDefaultPrevented());
+        });
+
+        assertEquals(hasParent ? List.of(element, parent) : List.of(element),
+                fired.stream().map(DomEvent::getSource).toList());
+        if (hasParent) {
+            assertEquals(1, warnings.size(), warnings.toString());
+            assertWarning(warnings.get(0), "'" + expression + "'", "'click'",
+                    "<div>", "assumed not to stop the propagation");
+        } else {
+            assertEquals(List.of(), warnings);
+        }
+    }
+
+    @Test
+    void dispatch_unsupportedStopPropagationExpressionOnTopmostAncestor_noWarning() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add)
+                .addEventData("event.target.id && event.stopPropagation()");
+
+        List<String> warnings = warnings(
+                () -> ClientDomEvent.dispatch(element, "click", EVENT).fire());
+
+        assertEquals(List.of(parent),
+                fired.stream().map(DomEvent::getSource).toList());
+        assertEquals(List.of(), warnings);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "expression", "builtInFilter" })
+    void dispatch_unknownPreventDefaultOnAncestor_assumedNotToPreventAndWarns(
+            String source) {
+        Element parent = new Element("span");
+        parent.appendChild(element);
+        var registration = parent.addEventListener("click", fired::add);
+        if (source.equals("expression")) {
+            registration.setFilter("event.target.id === 'x'");
+        } else {
+            registration.setFilterExpression(filter("isTargetMatching"));
+        }
+        registration.preventDefault();
+
+        List<String> warnings = warnings(() -> {
+            ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
+                    EVENT);
+            event.fire();
+            assertFalse(event.isDefaultPrevented());
+        });
+
+        assertEquals(List.of(), fired);
+        String filter = source.equals("expression") ? "event.target.id === 'x'"
+                : "isTargetMatching()";
+        // A declared filter has its own warning that its listener is not
+        // called, and the preventDefault() of its registration another one
+        assertEquals(source.equals("expression") ? 1 : 2, warnings.size(),
+                warnings.toString());
+        assertAnyWarning(warnings, filter, "'click'", "<span>",
+                "assumed not to prevent the default action");
+        if (source.equals("builtInFilter")) {
+            assertAnyWarning(warnings, filter, "the listener is not called");
+        }
     }
 
     @Test
@@ -260,19 +394,36 @@ class ClientDomEventTest {
         assertEquals(code, eventData().get("event.code").asString());
     }
 
-    @Test
-    void dispatch_unknownDeclaredFilter_notNotifiedAndIsDefaultPreventedThrows() {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void dispatch_unknownDeclaredFilter_notNotifiedAndIsDefaultPreventedThrows(
+            boolean hasParent) {
+        Element parent = new Element("div");
+        if (hasParent) {
+            parent.appendChild(element);
+            parent.addEventListener("click", fired::add);
+        }
         element.addEventListener("click", fired::add).setFilterExpression(
                 JsSnippets.of(CustomFilterJs.class).custom());
 
-        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        event.fire();
+        ClientDomEvent[] event = new ClientDomEvent[1];
+        List<String> warnings = warnings(() -> {
+            event[0] = ClientDomEvent.dispatch(element, "click", EVENT);
+            event[0].fire();
+        });
 
-        assertTrue(fired.isEmpty());
+        assertEquals(hasParent ? List.of(parent) : List.of(),
+                fired.stream().map(DomEvent::getSource).toList());
         IllegalStateException e = assertThrows(IllegalStateException.class,
-                event::isDefaultPrevented);
+                event[0]::isDefaultPrevented);
         assertTrue(e.getMessage().contains("without a browser"),
                 e.getMessage());
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertWarning(warnings.get(0), "custom()",
+                "the listener is not called");
+        assertEquals(hasParent,
+                warnings.get(0).contains("assumed not to stop the propagation"),
+                warnings.get(0));
     }
 
     @Test
@@ -345,22 +496,102 @@ class ClientDomEventTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "isTargetMatching", "isOutsideEditableField" })
-    void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows(
-            String method) {
-        DomEventFilter filter = "isTargetMatching".equals(method)
+    @CsvSource({ "isTargetMatching,false", "isOutsideEditableField,false",
+            "isTargetMatching,true" })
+    void dispatch_unsimulatedBuiltInFilter_notNotifiedButBubbles(String method,
+            boolean hasParent) {
+        Element parent = new Element("div");
+        if (hasParent) {
+            parent.appendChild(element);
+            parent.addEventListener("click", fired::add);
+        }
+        element.addEventListener("click", fired::add)
+                .setFilterExpression(filter(method));
+
+        List<String> warnings = warnings(() -> {
+            ClientDomEvent event = ClientDomEvent.dispatch(element, "click",
+                    EVENT);
+            event.fire();
+            assertFalse(event.isDefaultPrevented());
+        });
+
+        assertEquals(hasParent ? List.of(parent) : List.of(),
+                fired.stream().map(DomEvent::getSource).toList());
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertWarning(warnings.get(0), method + "()",
+                "the listener is not called");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "isTargetMatching,preventDefault",
+            "isOutsideEditableField,preventDefault",
+            "isTargetMatching,stopPropagation" })
+    void dispatch_unsimulatedBuiltInFilterWithSideEffectOnTarget_onlyThatOutcomeUnknown(
+            String method, String sideEffect) {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add);
+        var registration = element.addEventListener("click", fired::add)
+                .setFilterExpression(filter(method));
+        if (sideEffect.equals("preventDefault")) {
+            registration.preventDefault();
+        } else {
+            registration.stopPropagation();
+        }
+
+        ClientDomEvent[] event = new ClientDomEvent[1];
+        List<String> warnings = warnings(() -> {
+            event[0] = ClientDomEvent.dispatch(element, "click", EVENT);
+            event[0].fire();
+        });
+
+        // The propagation is assumed not to be stopped
+        assertEquals(List.of(parent),
+                fired.stream().map(DomEvent::getSource).toList());
+        if (sideEffect.equals("preventDefault")) {
+            IllegalStateException e = assertThrows(IllegalStateException.class,
+                    event[0]::isDefaultPrevented);
+            assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+            // On the target, the unknown default action throws instead
+            assertEquals(1, warnings.size(), warnings.toString());
+            assertWarning(warnings.get(0), "the listener is not called");
+        } else {
+            assertFalse(event[0].isDefaultPrevented());
+            assertEquals(2, warnings.size(), warnings.toString());
+            assertAnyWarning(warnings, method + "()", "'click'", "<div>",
+                    "assumed not to stop the propagation");
+        }
+    }
+
+    private static List<String> warnings(Runnable action) {
+        try (LogCapture capture = LogCapture.start(ClientDomEvent.class,
+                Level.WARN)) {
+            action.run();
+            return capture.events().stream().map(CapturedEvent::message)
+                    .toList();
+        }
+    }
+
+    private static void assertAnyWarning(List<String> warnings,
+            String... parts) {
+        // The entries of an element are not evaluated in a fixed order
+        assertTrue(
+                warnings.stream()
+                        .anyMatch(warning -> Arrays.stream(parts)
+                                .allMatch(warning::contains)),
+                warnings.toString());
+    }
+
+    private static void assertWarning(String warning, String... parts) {
+        for (String part : parts) {
+            assertTrue(warning.contains(part), warning);
+        }
+    }
+
+    private static DomEventFilter filter(String method) {
+        return "isTargetMatching".equals(method)
                 ? DomEventFilter.isTargetMatching("div")
                 : DomEventFilter.isOutsideEditableField();
-        element.addEventListener("click", fired::add)
-                .setFilterExpression(filter);
-
-        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        event.fire();
-
-        assertTrue(fired.isEmpty());
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                event::isDefaultPrevented);
-        assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
     }
 
     @Test

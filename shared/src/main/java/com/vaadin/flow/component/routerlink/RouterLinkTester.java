@@ -113,24 +113,28 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
     /**
      * Click the router-link like a user would in the browser.
      * <p>
-     * The click fires a DOM {@code click} event on the link first. If a
-     * listener of the event prevents the default action, the link is not
-     * followed and the current view stays. A link with a target other than
-     * {@code _self} opens its href in that window, and the current view stays:
-     * {@code _blank} or a named window is recorded as an opened window,
-     * {@code _parent} or {@code _top} as an external navigation of the current
-     * window. Otherwise the click navigates to the link's route, as
-     * {@link #navigate()} does. The link is followed as it was when clicked,
+     * The click fires a DOM {@code click} event on the link first. The event
+     * bubbles, so the click listeners of the link run, then those of its
+     * ancestors. If one of them prevents the default action, the link is not
+     * followed and the current view stays. A listener on an ancestor that
+     * cannot be run without a browser is assumed not to prevent the default
+     * action or stop the propagation, and a warning is logged. A link with a
+     * target other than {@code _self} opens its href in that window, and the
+     * current view stays: {@code _blank} or a named window is recorded as an
+     * opened window, {@code _parent} or {@code _top} as an external navigation
+     * of the current window. Otherwise the click navigates to the link's route,
+     * as {@link #navigate()} does. The link is followed as it was when clicked,
      * even if a click listener changes, hides or removes it.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
      *
      * @throws IllegalStateException
-     *             if the router-link is not usable, if a click listener has an
-     *             expression that may prevent the default action and cannot be
-     *             evaluated without a browser, or if the router has to handle
-     *             the link but its href is not a route of the application
+     *             if the router-link is not usable, if a click listener on the
+     *             link has an expression or filter that may prevent the default
+     *             action and cannot be run without a browser, or if the router
+     *             has to handle the link but its href is not a route of the
+     *             application
      */
     @Override
     public void click() {

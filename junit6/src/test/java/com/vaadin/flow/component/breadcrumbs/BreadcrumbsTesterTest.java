@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
@@ -92,11 +93,13 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "breadcrumbs-target", "https://vaadin.com" })
-    void clickItem_preventDefault_listenerRunsAndLinkNotFollowed(String path) {
+    @CsvSource({ "breadcrumbs-target,false", "https://vaadin.com,false",
+            "breadcrumbs-target,true" })
+    void clickItem_preventDefault_listenerRunsAndLinkNotFollowed(String path,
+            boolean onBreadcrumbs) {
         BreadcrumbsItem item = new BreadcrumbsItem("Link", path);
         AtomicInteger clicks = new AtomicInteger();
-        item.getElement()
+        (onBreadcrumbs ? view.breadcrumbs : item).getElement()
                 .addEventListener("click", event -> clicks.incrementAndGet())
                 .preventDefault();
         view.breadcrumbs.add(item);
@@ -182,15 +185,17 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void clickItem_currentItemWithoutPath_throws() {
+    void clickItem_currentItemWithoutPath_firesClickWithoutNavigation() {
         AtomicInteger clicks = new AtomicInteger();
         view.breadcrumbs.getChildren().reduce((first, second) -> second)
                 .orElseThrow().getElement()
                 .addEventListener("click", event -> clicks.incrementAndGet());
 
-        Assertions.assertThrows(IllegalStateException.class,
-                () -> test(view.breadcrumbs).clickItem("Current"));
-        Assertions.assertEquals(0, clicks.get());
+        test(view.breadcrumbs).clickItem("Current");
+
+        Assertions.assertEquals(1, clicks.get());
+        Assertions.assertEquals("breadcrumbs", currentPath());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
