@@ -15,16 +15,19 @@
  */
 package com.vaadin.flow.component.breadcrumbs;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.RouteConfiguration;
 
@@ -61,6 +64,58 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void clickItem_clickListener_runsBeforeNavigation() {
+        List<String> pathsSeenByListener = new ArrayList<>();
+        view.breadcrumbs.getChildren().findFirst().orElseThrow().getElement()
+                .addEventListener("click",
+                        event -> pathsSeenByListener.add(currentPath()));
+
+        test(view.breadcrumbs).clickItem("Home");
+
+        Assertions.assertEquals(List.of("breadcrumbs"), pathsSeenByListener);
+        Assertions.assertEquals("breadcrumbs-target", currentPath());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "breadcrumbs-target", "https://vaadin.com" })
+    void clickItem_preventDefault_listenerRunsAndLinkNotFollowed(String path) {
+        BreadcrumbsItem item = new BreadcrumbsItem("Link", path);
+        AtomicInteger clicks = new AtomicInteger();
+        item.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .preventDefault();
+        view.breadcrumbs.add(item);
+
+        test(view.breadcrumbs).clickItem("Link");
+
+        Assertions.assertEquals(1, clicks.get());
+        Assertions.assertEquals("breadcrumbs", currentPath());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "disable", "hide", "remove", "path" })
+    void clickItem_listenerChangesItem_followsLinkAsClicked(String change) {
+        BreadcrumbsItem item = new BreadcrumbsItem("Link",
+                "breadcrumbs-target");
+        item.getElement().addEventListener("click", event -> {
+            switch (change) {
+            case "disable" -> item.setEnabled(false);
+            case "hide" -> item.setVisible(false);
+            case "remove" -> item.removeFromParent();
+            case "path" -> item.setPath("https://vaadin.com");
+            default -> throw new IllegalArgumentException(change);
+            }
+        });
+        view.breadcrumbs.add(item);
+
+        test(view.breadcrumbs).clickItem("Link");
+
+        Assertions.assertEquals("breadcrumbs-target", currentPath());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @Test
     void clickItem_absoluteUrl_navigatesOutsideRouter() {
         view.breadcrumbs.add(new BreadcrumbsItem("Docs site",
                 "https://vaadin.com/breadcrumbs-target"));
@@ -69,8 +124,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("breadcrumbs", currentPath());
         Assertions.assertEquals("https://vaadin.com/breadcrumbs-target",
-                ((MockPage) UI.getCurrent().getPage())
-                        .getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -81,8 +135,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         test(view.breadcrumbs).clickItem("Target");
 
         Assertions.assertEquals("breadcrumbs-target", currentPath());
-        Assertions.assertNull(((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
@@ -115,8 +168,14 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
 
     @Test
     void clickItem_currentItemWithoutPath_throws() {
+        AtomicInteger clicks = new AtomicInteger();
+        view.breadcrumbs.getChildren().reduce((first, second) -> second)
+                .orElseThrow().getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet());
+
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.breadcrumbs).clickItem("Current"));
+        Assertions.assertEquals(0, clicks.get());
     }
 
     @Test

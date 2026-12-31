@@ -93,8 +93,10 @@ public final class ClientDomEvent {
             "Control", "ctrlKey", "Shift", "shiftKey", "Alt", "altKey", "Meta",
             "metaKey");
 
-    // The native event properties of a plain left click, matching the data
-    // Clickable.click() sends
+    /**
+     * The properties of the event object of a plain left click, matching the
+     * data {@code Clickable.click()} sends.
+     */
     private static final Map<String, Object> LEFT_CLICK = Map.of("button", 0,
             "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
@@ -140,9 +142,9 @@ public final class ClientDomEvent {
     }
 
     /**
-     * Dispatches a {@code click} event of a plain left click, with no modifier
-     * pressed, on the given element, the way the browser does when the user
-     * clicks it. See {@link #dispatch(Element, String, Map)}.
+     * Dispatches the {@code click} event of a plain left click on the given
+     * element, without modifiers, the way the browser does when the user clicks
+     * it once. See {@link #dispatch(Element, String, Map)}.
      *
      * @param element
      *            the element the event is dispatched on, not {@code null}

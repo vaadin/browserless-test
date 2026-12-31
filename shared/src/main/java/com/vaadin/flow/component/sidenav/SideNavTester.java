@@ -63,6 +63,9 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
+     * The item is followed as it was when clicked, even if a click listener
+     * changes its path, target or router-ignore setting, or disables, hides or
+     * removes it.
      *
      * <pre>
      * {@code
@@ -115,6 +118,9 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * outside the router, recorded as an external navigation. An item with a
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
+     * The item is followed as it was when clicked, even if a click listener
+     * changes its path, target or router-ignore setting, or disables, hides or
+     * removes it.
      *
      * <pre>
      * {@code
@@ -247,18 +253,20 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
         ensureComponentIsUsable();
         SideNavItem navItem = findSideNavItemByPath(expandNodes, topLevelLabel,
                 nestedItemLabels);
-        // The browser dispatches the click to the item's listeners before
-        // the router link handler sees it, so whether a listener prevented
-        // the default action is settled at click time, before any listener
-        // runs on the server.
+        // The browser follows the link as it was when clicked, so its
+        // settings are read before the listeners run on the server and may
+        // change, hide or remove the item. Whether a listener prevented the
+        // default action is settled at click time too.
+        String path = navItem.getPath();
+        String target = navItem.getTarget();
+        boolean routerIgnore = navItem.isRouterIgnore();
         ClientDomEvent click = ClientDomEvent
                 .dispatchClick(navItem.getElement());
         click.fire();
-        String path = navItem.getPath();
         if (path == null) {
             navItem.setExpanded(!navItem.isExpanded());
         } else if (!click.isDefaultPrevented()) {
-            followLink(path, navItem.getTarget(), navItem.isRouterIgnore());
+            followLink(path, target, routerIgnore);
         }
     }
 
