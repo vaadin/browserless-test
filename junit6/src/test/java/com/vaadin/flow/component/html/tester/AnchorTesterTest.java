@@ -190,6 +190,19 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
+    @Test
+    void anchorNavigate_preventingClickListener_routesWithoutClickEvent() {
+        Anchor anchor = new Anchor("anchor", "Home");
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .preventDefault();
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        Assertions.assertEquals(0, clicks.get());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "routerIgnore", "target", "download" })
     void anchorNavigate_routerIgnoreTargetOrDownload_stillRoutes(

@@ -173,8 +173,14 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
 
     @Test
     void clickItem_currentItemWithoutPath_throws() {
+        AtomicInteger clicks = new AtomicInteger();
+        view.breadcrumbs.getChildren().reduce((first, second) -> second)
+                .orElseThrow().getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet());
+
         Assertions.assertThrows(IllegalStateException.class,
                 () -> test(view.breadcrumbs).clickItem("Current"));
+        Assertions.assertEquals(0, clicks.get());
     }
 
     @Test
