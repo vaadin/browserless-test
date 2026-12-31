@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ClientDomEvent;
 import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -70,10 +71,14 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
     }
 
     /**
-     * Simulates a click on the item that matches the given label, navigating to
-     * its path.
+     * Simulates a click on the item that matches the given label.
      * <p>
-     * An item whose path leaves the application, such as
+     * The click is fired as a DOM {@code click} event with the left button on
+     * the item, so its click listeners run. Then, as in the browser, the item
+     * navigates to its path unless a click listener prevents the default
+     * action. The item is followed as it was when clicked, even if a click
+     * listener changes its path, or disables, hides or removes it. An item
+     * whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
      * as an external navigation.
      *
@@ -87,14 +92,18 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      */
     public void clickItem(String text) {
         ensureComponentIsUsable();
-        navigateTo(findItemByText(text));
+        click(findItemByText(text));
     }
 
     /**
-     * Simulates a click on the item at the given position in the trail,
-     * navigating to its path.
+     * Simulates a click on the item at the given position in the trail.
      * <p>
-     * An item whose path leaves the application, such as
+     * The click is fired as a DOM {@code click} event with the left button on
+     * the item, so its click listeners run. Then, as in the browser, the item
+     * navigates to its path unless a click listener prevents the default
+     * action. The item is followed as it was when clicked, even if a click
+     * listener changes its path, or disables, hides or removes it. An item
+     * whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
      * as an external navigation.
      *
@@ -112,18 +121,24 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
             throw new IllegalArgumentException(
                     "Breadcrumbs has no item at index " + index);
         }
-        navigateTo(all.get(index));
+        click(all.get(index));
     }
 
-    private void navigateTo(BreadcrumbsItem item) {
+    private void click(BreadcrumbsItem item) {
         ensureComponentIsUsable(item, ComponentTester::isUsable);
+        // The browser follows the link as it was when clicked, so the path is
+        // read before the listeners run on the server and may change, hide
+        // or remove the item
         String path = item.getPath();
         if (path == null) {
             throw new IllegalStateException(
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
-        if (!Utils.handleExternalNavigation(path, null, false)) {
+        ClientDomEvent click = ClientDomEvent.dispatchClick(item.getElement());
+        click.fire();
+        if (!click.isDefaultPrevented()
+                && !Utils.handleExternalNavigation(path, null, false)) {
             UI.getCurrent()
                     .navigate(Utils.toApplicationLocation(path).orElseThrow());
         }
