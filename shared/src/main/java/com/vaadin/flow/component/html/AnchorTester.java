@@ -90,11 +90,11 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * Navigate to the anchor target if it's a registered route in the
      * application.
      * <p>
-     * The href is resolved the way the browser does, against the application's
-     * base URL, so a relative link such as {@code ./view} or a fragment-only
-     * link such as {@code #section} navigates to the route the browser would.
-     * This always goes through the router: unlike {@link #click()}, it ignores
-     * the anchor's target, router-ignore and download setting.
+     * The href is resolved against the application's base URL, as in the
+     * browser. A relative link such as {@code ./view} or a fragment-only link
+     * such as {@code #section} navigates to the route the browser would. This
+     * always goes through the router: unlike {@link #click()}, it ignores the
+     * anchor's target, router-ignore and download setting.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -131,10 +131,9 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * application, such as {@code https://example.com/path} or
      * {@code mailto:...}, and a router-ignored anchor are loaded as a full
      * page, and an anchor with a target other than {@code _self}, such as
-     * {@code _blank}, opens its href in that window. An anchor with the
-     * download attribute and an href that stays in the application downloads
-     * the file in the browser, so the click leaves the current view as it is
-     * and records no navigation.
+     * {@code _blank}, opens its href in that window. In the browser, an anchor
+     * with the download attribute and an in-app href downloads the file. The
+     * click keeps the current view and records no navigation.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view. It ignores the

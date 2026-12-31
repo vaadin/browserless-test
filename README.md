@@ -51,7 +51,7 @@ end-to-end testing) by covering the fast-feedback layer of the testing pyramid.
   `@BrowserlessTestConfig`, without touching system properties or leaking into
   other tests
 - **External navigation capture** — assert URLs triggered by
-  `Page.setLocation()` and `Page.open()` (including `_blank`, named, and
+  `Page.setLocation()`, `Page.open()` and `Page.openUnsafe()` (including `_blank`, named, and
   `_self` / `_parent` / `_top` targets) without leaving the test
 - **Custom testers** — create your own `ComponentTester` implementations and
   register them with `@Tests`
@@ -1181,8 +1181,8 @@ and on `BrowserlessExtension`.
 
 ### Capturing external navigation
 
-When a view triggers `Page.setLocation()` or `Page.open()`, the URL is
-captured on the window's mock `Page` and can be asserted directly:
+When a view triggers `Page.setLocation()`, `Page.open()` or
+`Page.openUnsafe()`, the URL is captured on the window's mock `Page` and can be asserted directly:
 
 ```java
 var w = app.newUser().newWindow();

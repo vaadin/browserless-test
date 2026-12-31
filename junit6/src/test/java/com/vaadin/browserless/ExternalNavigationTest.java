@@ -227,7 +227,10 @@ class ExternalNavigationTest {
 
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> ui.getUI().getPage().setLocation("slack://open"));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ui.getUI().getPage().open("slack://open"));
 
         Assertions.assertNull(ui.getExternalNavigationURL());
+        Assertions.assertTrue(ui.getOpenedWindows().isEmpty());
     }
 }

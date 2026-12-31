@@ -89,9 +89,10 @@ class AnchorTesterTest extends BrowserlessTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = ';', value = { "./anchor;", "anchor?q=a%26b;a&b",
-            "anchor?q=a|b;a|b" })
+            "anchor?q=a|b;a|b", "#section;" })
     void anchorClick_hrefResolvedLikeBrowser_navigates(String href,
             String expectedQ) {
+        RouteConfiguration.forSessionScope().setRoute("", AnchorView.class);
         Anchor anchor = new Anchor(href, "Home");
         UI.getCurrent().add(anchor);
 
@@ -160,14 +161,28 @@ class AnchorTesterTest extends BrowserlessTest {
                 getPage().getLastExternalNavigationURL());
     }
 
+    @Test
+    void anchorClick_unsafeSchemeWithTarget_opensWindow() {
+        Anchor anchor = new Anchor();
+        anchor.setUnsafeHref("slack://open");
+        anchor.setTarget(AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertEquals("slack://open",
+                getPage().getExternalNavigationURL("_blank"));
+    }
+
     @ParameterizedTest
-    @ValueSource(booleans = { true, false })
-    void anchorNavigate_routerIgnoreOrTarget_stillRoutes(boolean routerIgnore) {
+    @ValueSource(strings = { "routerIgnore", "target", "download" })
+    void anchorNavigate_routerIgnoreTargetOrDownload_stillRoutes(
+            String setting) {
         Anchor anchor = new Anchor("anchor?name=value", "Home");
-        if (routerIgnore) {
-            anchor.setRouterIgnore(true);
-        } else {
-            anchor.setTarget(AnchorTarget.BLANK);
+        switch (setting) {
+        case "routerIgnore" -> anchor.setRouterIgnore(true);
+        case "target" -> anchor.setTarget(AnchorTarget.BLANK);
+        default -> anchor.setDownload(true);
         }
         UI.getCurrent().add(anchor);
 

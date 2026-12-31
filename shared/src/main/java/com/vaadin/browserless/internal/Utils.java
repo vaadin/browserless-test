@@ -238,9 +238,9 @@ public final class Utils {
             location += "?" + target.getRawQuery();
         }
         // The browser resolves a link against the base URL, so a
-        // fragment-only link goes to the root. UI.navigate reads an empty path
-        // with a fragment as "stay on the current view", so a link to the
-        // root drops its fragment.
+        // fragment-only link goes to the root. MockedUI.navigate reads an
+        // empty path with a fragment as "stay on the current view", so a link
+        // to the root drops its fragment.
         if (target.getRawFragment() != null && !location.isEmpty()) {
             location += "#" + target.getRawFragment();
         }
@@ -273,8 +273,6 @@ public final class Utils {
     public static boolean handleExternalNavigation(String url, String target,
             boolean routerIgnore) {
         UI ui = getCurrentUI();
-        // The browser follows any href the application accepted, so the
-        // scheme is not validated again here
         if (target != null && !target.isEmpty() && !"_self".equals(target)) {
             ui.getPage().openUnsafe(url, target);
             return true;
