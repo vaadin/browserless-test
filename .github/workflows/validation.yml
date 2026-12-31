@@ -24,6 +24,19 @@ env:
   PR_NUMBER: ${{ github.event.number }}
   JAVA_VERSION: 21
   VAADIN_PRO_KEY: ${{ secrets.VAADIN_PRO_KEY }}
+  # Read by every mvn call: resolves Maven Central artifacts from Google's
+  # mirror, falling back to Maven Central for Vaadin's own groups, see
+  # .github/maven/settings.xml. The retry handler only retries 429 and 503
+  # by default. Central answers a client it has blocked with 403, and
+  # returns 500, 502 or 504 while overloaded, so those are retried too
+  # rather than failing the build. connectionMaxTtl closes pooled
+  # connections after 25 seconds instead of the default 300, so a stale
+  # connection is not reused.
+  MAVEN_ARGS: >-
+    -gs ${{ github.workspace }}/.github/maven/settings.xml
+    -Daether.connector.http.retryHandler.count=3
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504,403
+    -Daether.connector.http.connectionMaxTtl=25
 
 jobs:
   format-check:

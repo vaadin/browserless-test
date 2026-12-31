@@ -46,6 +46,7 @@ import com.vaadin.flow.js.JsDefinition;
 import com.vaadin.flow.js.JsExpression;
 import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.js.JsSnippets;
+import com.vaadin.flow.js.OptionalElement;
 
 class ExecutedJavaScriptTest extends BrowserlessTest {
 
@@ -562,6 +563,60 @@ class ExecutedJavaScriptTest extends BrowserlessTest {
 
         @JsExpression("return screen.orientation.unlock()")
         PendingJavaScriptResult unlock();
+    }
+
+    @Test
+    void getCallsByMethod_findsCallsThroughThePage_ofAMethodThatWaitsForNoElement() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        UI.getCurrent().getPage().executeJs(TitleJs.class).setTitle("Week");
+
+        Assertions.assertEquals(
+                List.of(new JsCall(TitleJs.class, "setTitle", List.of("Week"))),
+                executed.getCalls(TitleJs.class, js -> js.setTitle(null)));
+    }
+
+    // Can only be called through the page, as Element.executeJs refuses a
+    // method annotated with @OptionalElement
+    @JsDefinition
+    public interface TitleJs extends JsInvokers {
+        @OptionalElement
+        @JsExpression("document.title = $0")
+        void setTitle(String title);
+    }
+
+    @Test
+    void getCallsByMethod_findsCallsOnTheElement_ofAMethodWithoutJsExpression() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        calendar.getElement().executeJs(ScrollIntoViewJs.class)
+                .scrollIntoView();
+
+        Assertions.assertEquals(
+                List.of(new JsCall(ScrollIntoViewJs.class, "scrollIntoView",
+                        List.of())),
+                executed.getCalls(ScrollIntoViewJs.class,
+                        ScrollIntoViewJs::scrollIntoView));
+    }
+
+    // Can only be called on an element, as Page.executeJs refuses a method
+    // without @JsExpression
+    @JsDefinition
+    public interface ScrollIntoViewJs extends JsInvokers {
+        void scrollIntoView();
+    }
+
+    @Test
+    void getCallsByMethod_ignoresObjectMethodsOfTheImplementationItIsGiven() {
+        ExecutedJavaScript executed = ExecutedJavaScript.capture();
+        calendar.getElement().executeJs(OtherFocusJs.class).focus();
+
+        Assertions.assertEquals(
+                List.of(new JsCall(OtherFocusJs.class, "focus", List.of())),
+                executed.getCalls(OtherFocusJs.class, js -> {
+                    js.toString();
+                    js.hashCode();
+                    js.equals(js);
+                    js.focus();
+                }));
     }
 
     @Test

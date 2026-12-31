@@ -183,7 +183,6 @@ public final class BasicUtils {
      *            the component, not null.
      * @param collector
      *            receives the reasons
-     * @since 25.5
      */
     public static void collectNotVisibleReasons(Component component,
             Consumer<String> collector) {
