@@ -23,6 +23,7 @@ import java.net.URISyntaxException;
 import java.util.Optional;
 
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ClientDomEvent;
 import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
@@ -93,8 +94,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * The href is resolved against the application's base URL, as in the
      * browser. A relative link such as {@code ./view} or a fragment-only link
      * such as {@code #section} navigates to the route the browser would. This
-     * always goes through the router: unlike {@link #click()}, it ignores the
-     * anchor's target, router-ignore and download setting.
+     * always goes through the router. Unlike {@link #click()}, it fires no DOM
+     * {@code click} event, so click listeners don't run and can't prevent the
+     * navigation. It also ignores the anchor's target, router-ignore and
+     * download setting.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -108,13 +111,14 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
-        if (linksToResource()) {
-            throw new IllegalStateException(
-                    "Anchor target seems to be a resource");
-        }
-        String location = Utils.toApplicationLocation(getHref())
+        ensureNotLinkingToResource();
+        return navigate(getComponent().getHref());
+    }
+
+    private HasElement navigate(String href) {
+        String location = Utils.toApplicationLocation(href)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Anchor leaves the application: " + getHref()));
+                        "Anchor leaves the application: " + href));
         if (RouteConfiguration.forSessionScope()
                 .getRoute(new Location(location).getPath()).isEmpty()) {
             throw new IllegalStateException(
@@ -139,10 +143,19 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * with the download attribute and an in-app href downloads the file. The
      * click keeps the current view and records no navigation.
      * <p>
+     * The click is fired as a DOM {@code click} event with the left button on
+     * the anchor first, so its click listeners run, and the link is not
+     * followed if a click listener prevents the default action. The link is
+     * followed as it was when clicked, even if a click listener changes its
+     * href, target, router-ignore or download setting, or disables, hides or
+     * removes the anchor. An anchor that links to a resource is refused: the
+     * method throws and fires no event.
+     * <p>
      * For cases where you need to access the navigated view, use
-     * {@link #navigate()} instead as it returns the target view. It ignores the
-     * target, router-ignore and download setting, so it routes an in-app href
-     * that a click would not route because of them.
+     * {@link #navigate()} instead as it returns the target view. It fires no
+     * click event, so click listeners don't run. It also ignores the target,
+     * router-ignore and download setting, so it routes an in-app href that a
+     * click would not route because of them.
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if it links to a resource, or if
@@ -156,30 +169,41 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     @Override
     public void click() {
         ensureComponentIsUsable();
+        ensureNotLinkingToResource();
         Anchor anchor = getComponent();
-        if (linksToResource()) {
-            navigate();
+        // The browser follows the link as it was when clicked, so its
+        // settings are read before the listeners run on the server and may
+        // change, hide or remove the anchor
+        String href = anchor.getHref();
+        String target = anchor.getTarget().orElse(null);
+        boolean routerIgnore = anchor.isRouterIgnore();
+        boolean download = anchor.isDownload();
+        ClientDomEvent click = ClientDomEvent
+                .dispatchClick(anchor.getElement());
+        click.fire();
+        if (click.isDefaultPrevented()) {
             return;
         }
         // The browser ignores the download attribute of a cross-origin link
         // and follows it instead. A link outside the context path is
         // followed as well, as the tester treats it like another origin.
-        if (anchor.isDownload()
-                && Utils.toApplicationLocation(getHref()).isPresent()) {
+        if (download && Utils.toApplicationLocation(href).isPresent()) {
             return;
         }
-        if (!Utils.handleExternalNavigation(getHref(),
-                anchor.getTarget().orElse(null), anchor.isRouterIgnore())) {
-            navigate();
+        if (!Utils.handleExternalNavigation(href, target, routerIgnore)) {
+            navigate(href);
         }
     }
 
-    private boolean linksToResource() {
+    private void ensureNotLinkingToResource() {
         // Anchor exposes a resource href only as its generated URL, with no
         // API telling it apart from a plain link
         try {
-            return !(getField(Anchor.class, "href")
-                    .get(getComponent()) instanceof String);
+            if (!(getField(Anchor.class, "href")
+                    .get(getComponent()) instanceof String)) {
+                throw new IllegalStateException(
+                        "Anchor target seems to be a resource");
+            }
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
         }
