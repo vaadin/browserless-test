@@ -295,6 +295,19 @@ class RouterLinkTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void click_preventingClickListener_runsCopyTriggerAndStays() {
+        Clipboard.onClick(routerLinkView.staticRouterLink).writeText("Hello");
+        routerLinkView.staticRouterLink.getElement()
+                .addEventListener("click", event -> {
+                }).preventDefault();
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertSame(routerLinkView, getCurrentView());
+    }
+
+    @Test
     void click_runsCopyTriggerAndNavigates() {
         Clipboard.onClick(routerLinkView.staticRouterLink).writeText("Hello");
 
