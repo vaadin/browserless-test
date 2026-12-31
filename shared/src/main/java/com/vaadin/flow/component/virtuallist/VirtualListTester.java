@@ -22,11 +22,13 @@ import tools.jackson.databind.node.ArrayNode;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.LitRendererTestUtil;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ElementUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.internal.JacksonUtils;
 
 /**
@@ -97,14 +99,22 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
      * For the default renderer ColumnPathRenderer the result is the sent text
      * for defined object path.
      * <p>
-     * For a ComponentRenderer the result is the rendered component as
-     * prettyString.
+     * For a ComponentRenderer the result is the text of the rendered component.
+     * The text of invisible components, of elements hidden with the
+     * {@code hidden} attribute or an inline {@code display: none}, and of the
+     * content of a closed {@code <details>} apart from its summary is left out,
+     * as a browser does not display it. An item whose component is itself
+     * hidden gives an empty string. Hiding done by a style sheet is not visible
+     * on the server and is not taken into account, and neither is content a
+     * component hides through its own state, such as a closed {@code Details}.
+     * An ancestor hidden with the {@code hidden} attribute or an inline
+     * {@code display: none} is not taken into account either.
      * <p>
      * More to be added as we find other renderers that need handling.
      *
      * @param index
      *            the zero-based index of the item
-     * @return item content that is sent to the client
+     * @return the text the item shows to the user
      * @throws IllegalStateException
      *             if the component is not visible to the user
      */
@@ -118,7 +128,10 @@ public class VirtualListTester<T extends VirtualList<Y>, Y>
             if (component == null) {
                 return null;
             }
-            return component.getElement().getTextRecursively();
+            Element item = component.getElement();
+            return ElementUtils.isDisplayed(item)
+                    ? ElementUtils.getVisibleText(item)
+                    : "";
         }
 
         // use LitRenderer label if renderer is ValueProvider (i.e., has a

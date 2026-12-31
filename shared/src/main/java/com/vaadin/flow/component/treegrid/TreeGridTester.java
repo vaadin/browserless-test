@@ -184,7 +184,7 @@ public class TreeGridTester<T extends TreeGrid<Y>, Y> extends GridTester<T, Y> {
      *            row of cell
      * @param column
      *            column of cell
-     * @return cell content that is sent to the client
+     * @return the text the cell shows to the user
      * @throws IllegalStateException
      *             if component is not visible
      */

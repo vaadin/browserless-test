@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.component.Text;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.RouteConfiguration;
 
 @ViewPackages
@@ -45,6 +46,33 @@ class GetTextCellRendererTest extends BrowserlessTest {
                 String.format("%s%s%d", view.first.getFirstName(),
                         view.first.getLastName(), view.first.getAge()),
                 grid_.getCellText(0, 0));
+    }
+
+    @Test
+    void getCellText_componentRenderer_leavesOutHiddenText() {
+        view.grid.addComponentColumn(p -> {
+            Span away = new Span("(away)");
+            away.setVisible(false);
+            Span attribute = new Span("[attr]");
+            attribute.getElement().setAttribute("hidden", true);
+            Span none = new Span("[none]");
+            none.getStyle().set("display", "none");
+            return new Span(new Span(p.getFirstName()), away, attribute, none);
+        });
+
+        Assertions.assertEquals(view.first.getFirstName(),
+                grid_.getCellText(0, 3));
+    }
+
+    @Test
+    void getCellText_invisibleCellComponent_getsEmptyString() {
+        view.grid.addComponentColumn(p -> {
+            Span span = new Span(p.getFirstName());
+            span.setVisible(false);
+            return span;
+        });
+
+        Assertions.assertEquals("", grid_.getCellText(0, 3));
     }
 
     @Test
