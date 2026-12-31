@@ -17,6 +17,7 @@ package com.vaadin.browserless;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -467,6 +468,57 @@ abstract class AbstractBrowserlessExtension
      */
     public ExecutedJavaScript getExecutedJavaScript() {
         return BrowserlessDSL.getExecutedJavaScript(getUI());
+    }
+
+    /**
+     * Returns the URL from the last external navigation of the current UI
+     * triggered by
+     * {@link com.vaadin.flow.component.page.Page#setLocation(String)},
+     * {@link com.vaadin.flow.component.page.Page#open(String, String)} or
+     * {@link com.vaadin.flow.component.page.Page#openUnsafe(String, String)}.
+     * <p>
+     * This captures URLs where the window name is {@code _self},
+     * {@code _parent}, {@code _top}, empty, or {@code null} (all of which
+     * navigate the current window). To query URLs opened in other windows, use
+     * {@link #getExternalNavigationURL(String)} or {@link #getOpenedWindows()}.
+     *
+     * @return the external navigation URL, or {@code null} if no external
+     *         navigation has occurred
+     */
+    public String getExternalNavigationURL() {
+        return BrowserlessDSL.getExternalNavigationURL(getUI());
+    }
+
+    /**
+     * Returns the last URL the current UI opened with the given window name.
+     * <p>
+     * For {@code _blank}, returns the URL from the most recent call. For named
+     * windows, returns the last URL that targeted that name.
+     *
+     * @param windowName
+     *            the window name to look up
+     * @return the last URL for the given window name, or {@code null} if none
+     */
+    public String getExternalNavigationURL(String windowName) {
+        return BrowserlessDSL.getExternalNavigationURL(getUI(), windowName);
+    }
+
+    /**
+     * Returns all windows the current UI opened via
+     * {@link com.vaadin.flow.component.page.Page#open(String, String)} or
+     * {@link com.vaadin.flow.component.page.Page#openUnsafe(String, String)}
+     * and their single-argument overloads, excluding navigations that target
+     * the current window ({@code _self}, {@code _parent}, {@code _top}, empty,
+     * or {@code null}).
+     * <p>
+     * The map keys are window names, and values are lists of URLs opened under
+     * that name. For {@code _blank}, the list contains all URLs (each call
+     * opens a new window). For named windows, the list contains the last URL.
+     *
+     * @return the URLs opened in other windows, by window name, not null
+     */
+    public Map<String, List<String>> getOpenedWindows() {
+        return BrowserlessDSL.getOpenedWindows(getUI());
     }
 
     /**

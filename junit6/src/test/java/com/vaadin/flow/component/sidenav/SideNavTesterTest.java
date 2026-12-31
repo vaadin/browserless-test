@@ -27,7 +27,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.dom.DomListenerRegistration;
@@ -293,8 +292,7 @@ class SideNavTesterTest extends BrowserlessTest {
         assertNoNavigation();
         Assertions.assertNull(getExternalNavigationURL());
         Assertions.assertEquals(List.of("sidenav-target/tab"),
-                ((MockPage) UI.getCurrent().getPage()).getOpenedWindows()
-                        .get("_blank"));
+                getOpenedWindows().get("_blank"));
     }
 
     @Test
@@ -493,11 +491,6 @@ class SideNavTesterTest extends BrowserlessTest {
         HasElement currentView = getCurrentView();
         Assertions.assertSame(view, currentView,
                 "Expecting click on SideNav item without path to stay on current view");
-    }
-
-    private static String getExternalNavigationURL() {
-        return ((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL();
     }
 
     private void navigateToSideNavView() {

@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.RouteConfiguration;
 
@@ -69,8 +68,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("breadcrumbs", currentPath());
         Assertions.assertEquals("https://vaadin.com/breadcrumbs-target",
-                ((MockPage) UI.getCurrent().getPage())
-                        .getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -81,8 +79,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         test(view.breadcrumbs).clickItem("Target");
 
         Assertions.assertEquals("breadcrumbs-target", currentPath());
-        Assertions.assertNull(((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test

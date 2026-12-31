@@ -17,11 +17,13 @@ package com.vaadin.browserless;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import com.vaadin.browserless.internal.MockInternalSeverError;
+import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.browserless.internal.MockRouteNotFoundError;
 import com.vaadin.browserless.internal.MockVaadin;
 import com.vaadin.browserless.internal.Shortcuts;
@@ -142,6 +144,27 @@ final class BrowserlessDSL {
 
     static ExecutedJavaScript getExecutedJavaScript(UI ui) {
         return JavaScriptDispatcher.getUICapture(ui);
+    }
+
+    static String getExternalNavigationURL(UI ui) {
+        if (ui.getPage() instanceof MockPage mockPage) {
+            return mockPage.getLastExternalNavigationURL();
+        }
+        return null;
+    }
+
+    static String getExternalNavigationURL(UI ui, String windowName) {
+        if (ui.getPage() instanceof MockPage mockPage) {
+            return mockPage.getExternalNavigationURL(windowName);
+        }
+        return null;
+    }
+
+    static Map<String, List<String>> getOpenedWindows(UI ui) {
+        if (ui.getPage() instanceof MockPage mockPage) {
+            return mockPage.getOpenedWindows();
+        }
+        return Map.of();
     }
 
     static HasElement getCurrentView(UI ui) {
