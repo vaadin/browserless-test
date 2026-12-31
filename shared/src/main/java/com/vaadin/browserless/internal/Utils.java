@@ -230,14 +230,15 @@ public final class Utils {
      * slash in a link that is relative or has an {@code http:}, {@code https:},
      * {@code ws:}, {@code wss:}, {@code ftp:} or {@code file:} scheme.
      * {@code .} and {@code ..} segments are resolved, and a {@code ..} segment
-     * above the root is dropped. Empty segments are kept, and a percent-encoded
-     * dot counts as a dot. Other characters that are not allowed in a URI, such
-     * as a space, are percent-encoded. A {@code %} that does not start an
-     * escape is kept as is. In the query string, it makes navigating to the
-     * location fail, as the server fails to decode it. A link that is still not
-     * a valid URI is returned with only the dropped characters and backslashes
-     * changed if it is relative, and leaves the application if it has a scheme
-     * or starts with {@code //}.
+     * above the root is dropped, and a percent-encoded dot counts as a dot.
+     * Empty segments are then dropped, as the client-side router does for a
+     * link it handles. Other characters that are not allowed in a URI, such as
+     * a space, are percent-encoded. A {@code %} that does not start an escape
+     * is kept as is. In the query string, it makes navigating to the location
+     * fail, as the server fails to decode it. A link that is still not a valid
+     * URI is returned with only the dropped characters and backslashes changed
+     * if it is relative, and leaves the application if it has a scheme or
+     * starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -265,8 +266,9 @@ public final class Utils {
                     : Optional.of(rewritten);
         }
         URI target = requestUrl.resolve(basePath).resolve(link);
-        // URI collapses empty segments when it resolves or normalizes a path,
-        // which the browser keeps, so the path is resolved separately
+        // URI keeps a ".." above the root, and drops empty segments before it
+        // resolves dot segments, so "a//../b" would become "b" instead of the
+        // browser's "a/b": the path is resolved separately
         String path = resolvePath(basePath, link);
         // The mocked request reports its origin both as the request URL and
         // as scheme, server name and port, which differ: either one is the
@@ -364,8 +366,9 @@ public final class Utils {
     }
 
     // Resolves "." and ".." segments of an absolute path as the browser
-    // does: a ".." above the root is dropped, empty segments are kept, and
-    // a percent-encoded dot counts as a dot
+    // does, with a ".." above the root dropped and a percent-encoded dot
+    // counted as a dot. Then drops empty segments, as the client-side router
+    // does for a link it handles
     private static String removeDotSegments(String path) {
         String[] segments = path.split("/", -1);
         Deque<String> output = new ArrayDeque<>();
@@ -386,7 +389,7 @@ public final class Utils {
                 output.add(segments[i]);
             }
         }
-        return "/" + String.join("/", output);
+        return ("/" + String.join("/", output)).replaceAll("/{2,}", "/");
     }
 
     private static char findUnusedCharacter(String string) {
