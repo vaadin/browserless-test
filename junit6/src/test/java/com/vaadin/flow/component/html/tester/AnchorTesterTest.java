@@ -120,15 +120,20 @@ class AnchorTesterTest extends BrowserlessTest {
                 ((AnchorWildcardView) getCurrentView()).path);
     }
 
-    @Test
-    void anchorClick_percentNotStartingEscape_throws() {
+    @ParameterizedTest
+    @ValueSource(strings = { "anchor?q=100%",
+            "http://localhost:8080/anchor?q=100%" })
+    void anchorClick_percentNotStartingEscape_throws(String href) {
         AnchorView view = navigate(AnchorView.class);
-        Anchor anchor = new Anchor("anchor?q=100%", "Home");
+        Anchor anchor = new Anchor(href, "Home");
         UI.getCurrent().add(anchor);
 
         // As the server, which fails to decode the location the browser sends
-        assertThrows(IllegalArgumentException.class,
-                () -> test(anchor).click());
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class, () -> test(anchor).click());
+
+        Assertions.assertTrue(exception.getMessage().contains("escape"),
+                exception.getMessage());
 
         Assertions.assertSame(view, getCurrentView());
     }
