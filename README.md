@@ -1239,6 +1239,14 @@ Map<String, List<String>> opened = w.getOpenedWindows();
 (`_self`, `_parent`, `_top`, empty, or `null`);
 `getExternalNavigationURL(name)` and `getOpenedWindows()` cover named windows
 and `_blank`.
+All three are also available on `BrowserlessTest` and on
+`BrowserlessExtension`, for the current UI:
+
+```java
+test(anchor).click(); // <a href="https://vaadin.com/">
+
+assertEquals("https://vaadin.com/", getExternalNavigationURL());
+```
 
 ### Session locking
 

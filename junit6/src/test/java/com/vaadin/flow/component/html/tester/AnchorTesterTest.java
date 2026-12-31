@@ -18,8 +18,10 @@ package com.vaadin.flow.component.html.tester;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +33,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.SimulatedClipboard;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.clipboard.Clipboard;
 import com.vaadin.flow.component.html.Anchor;
@@ -98,13 +99,13 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = ';', value = { "./anchor;", "anchor?q=a%26b;a&b",
             "anchor?q=a|b;a|b", "#section;", "./anchor?q=a b;a b",
-            "http://localhost:8080/anchor?q=a b;a b" })
+            "http://localhost:8080/anchor?q=a b;a b", "../anchor;" })
     void anchorClick_hrefResolvedLikeBrowser_navigates(String href,
             String expectedQ) {
         RouteConfiguration.forSessionScope().setRoute("", AnchorView.class);
@@ -120,15 +121,36 @@ class AnchorTesterTest extends BrowserlessTest {
                         .getParameters());
     }
 
-    @Test
-    void anchorClick_emptySegment_isDroppedFromWildcard() {
-        Anchor anchor = new Anchor("anchor-wildcard/a//b", "Home");
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = { "anchor-wildcard/a//b;a/b",
+            "anchor-wildcard/100%;100%", "anchor-wildcard\\a;a" })
+    void anchorClick_wildcardHref_resolvedLikeBrowser(String href,
+            String expectedPath) {
+        Anchor anchor = new Anchor(href, "Home");
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
-        Assertions.assertEquals("a/b",
+        Assertions.assertEquals(expectedPath,
                 ((AnchorWildcardView) getCurrentView()).path);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "anchor?q=100%",
+            "http://localhost:8080/anchor?q=100%" })
+    void anchorClick_percentNotStartingEscape_throws(String href) {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor(href, "Home");
+        UI.getCurrent().add(anchor);
+
+        // As the server, which fails to decode the location the browser sends
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class, () -> test(anchor).click());
+
+        Assertions.assertTrue(exception.getMessage().contains("escape"),
+                exception.getMessage());
+
+        Assertions.assertSame(view, getCurrentView());
     }
 
     @Test
@@ -137,15 +159,19 @@ class AnchorTesterTest extends BrowserlessTest {
         Anchor anchor = new Anchor("anchor?name=value", "Download");
         anchor.setDownload(true);
         anchor.setTarget(AnchorTarget.BLANK);
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
+        Assertions.assertEquals(1, clicks.get());
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -159,7 +185,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertEquals("https://vaadin.com/file",
-                getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -172,8 +198,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals("slack://open",
-                getPage().getLastExternalNavigationURL());
+        Assertions.assertEquals("slack://open", getExternalNavigationURL());
     }
 
     @Test
@@ -186,7 +211,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertEquals("slack://open",
-                getPage().getExternalNavigationURL("_blank"));
+                getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -198,8 +223,21 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
-        Assertions.assertTrue(getPage().getOpenedWindows().isEmpty());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertTrue(getOpenedWindows().isEmpty());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @Test
+    void anchorNavigate_preventingClickListener_routesWithoutClickEvent() {
+        Anchor anchor = new Anchor("anchor", "Home");
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .preventDefault();
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
+        Assertions.assertEquals(0, clicks.get());
     }
 
     @ParameterizedTest
@@ -217,8 +255,79 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertInstanceOf(AnchorView.class, test(anchor).navigate());
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
+    }
+
+    @Test
+    void anchorClick_clickListener_runsBeforeLinkIsFollowed() {
+        navigate("anchor-wildcard/start", AnchorWildcardView.class);
+        Anchor anchor = new Anchor("anchor", "Home");
+        List<String> viewsSeenByListener = new ArrayList<>();
+        anchor.getElement().addEventListener("click",
+                event -> viewsSeenByListener
+                        .add(getCurrentView().getClass().getSimpleName()));
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertEquals(List.of("AnchorWildcardView"),
+                viewsSeenByListener);
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "route", "external", "routerIgnore", "blank" })
+    void anchorClick_preventDefault_listenerRunsAndLinkNotFollowed(
+            String link) {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor(
+                link.equals("external") ? "https://vaadin.com"
+                        : "anchor-wildcard",
+                "Link");
+        anchor.setRouterIgnore(link.equals("routerIgnore"));
+        if (link.equals("blank")) {
+            anchor.setTarget(AnchorTarget.BLANK);
+        }
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .preventDefault();
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertEquals(1, clicks.get());
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "disable", "hide", "remove", "href", "target",
+            "routerIgnore", "download" })
+    void anchorClick_listenerChangesAnchor_followsLinkAsClicked(String change) {
+        navigate("anchor-wildcard/start", AnchorWildcardView.class);
+        Anchor anchor = new Anchor("anchor", "Home");
+        anchor.getElement().addEventListener("click", event -> {
+            switch (change) {
+            case "disable" -> anchor.setEnabled(false);
+            case "hide" -> anchor.setVisible(false);
+            case "remove" -> anchor.removeFromParent();
+            case "href" -> anchor.setHref("anchor-wildcard/changed");
+            case "target" -> anchor.setTarget(AnchorTarget.BLANK);
+            case "routerIgnore" -> anchor.setRouterIgnore(true);
+            case "download" -> anchor.setDownload(true);
+            default -> throw new IllegalArgumentException(change);
+            }
+        });
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -253,7 +362,7 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertEquals(url, getPage().getLastExternalNavigationURL());
+        Assertions.assertEquals(url, getExternalNavigationURL());
     }
 
     @ParameterizedTest
@@ -283,7 +392,7 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
         Assertions.assertEquals("anchor?name=value",
-                getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL());
     }
 
     @Test
@@ -299,8 +408,8 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
         Assertions.assertEquals("anchor?name=value",
-                getPage().getExternalNavigationURL("_blank"));
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+                getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
@@ -353,6 +462,9 @@ class AnchorTesterTest extends BrowserlessTest {
         DownloadHandler resource = event -> event.getOutputStream()
                 .write("Hello world".getBytes(StandardCharsets.UTF_8));
         Anchor anchor = new Anchor(resource, "Home");
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
         UI.getCurrent().add(anchor);
 
         final IllegalStateException exception = assertThrows(
@@ -360,6 +472,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
+        Assertions.assertEquals(0, clicks.get());
     }
 
     @Test
@@ -375,7 +488,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -404,9 +517,5 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target does not seem to be a resource",
                 exception.getMessage());
-    }
-
-    private static MockPage getPage() {
-        return (MockPage) UI.getCurrent().getPage();
     }
 }
