@@ -85,7 +85,7 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *         containing the navigation target's query parameters
      */
     public QueryParameters getQueryParameters() {
-        return QueryParameters.fromString(URI.create(getHref()).getQuery());
+        return QueryParameters.fromString(URI.create(getHref()).getRawQuery());
     }
 
     /**

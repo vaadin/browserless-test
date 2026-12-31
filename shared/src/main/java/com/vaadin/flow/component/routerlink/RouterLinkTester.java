@@ -21,9 +21,12 @@ import java.util.Optional;
 import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
+import com.vaadin.browserless.internal.ClientDomEvent;
+import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.router.RouterLink;
@@ -78,7 +81,7 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      *         containing the navigation target's query parameters
      */
     public QueryParameters getQueryParameters() {
-        return QueryParameters.fromString(URI.create(getHref()).getQuery());
+        return QueryParameters.fromString(URI.create(getHref()).getRawQuery());
     }
 
     /**
@@ -93,41 +96,78 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
     }
 
     /**
-     * Navigate to the router-link target.
+     * Navigate to the router-link target, through the router.
+     * <p>
+     * Unlike {@link #click()}, it fires no {@code click} event and ignores the
+     * link's target, so it routes a link that a click loads outside the router.
      *
      * @return navigated view
+     * @throws IllegalStateException
+     *             if the router-link is not usable, or if its href is not a
+     *             route of the application
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
-        String path = getPath();
-        if (getRoute().isEmpty()) {
-            throw new IllegalStateException(
-                    "Application route not found for path " + path);
-        }
-
-        UI.getCurrent().navigate(path, getQueryParameters());
-        return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
-                .get(0);
+        return navigateTo(getHref());
     }
 
     /**
-     * Click the router-link for navigation. Navigates like {@link #navigate()},
-     * but first runs the client-side click listeners of the link, such as a
-     * copy to the clipboard, as the browser does.
-     *
+     * Click the router-link like a user would in the browser.
+     * <p>
+     * The click fires a DOM {@code click} event on the link first, which also
+     * runs its client-side click listeners, such as a copy to the clipboard. If
+     * a listener of the event prevents the default action, the link is not
+     * followed and the current view stays. A link with a target other than
+     * {@code _self} opens its href in that window, and the current view stays:
+     * {@code _blank} or a named window is recorded as an opened window,
+     * {@code _parent} or {@code _top} as an external navigation of the current
+     * window. Otherwise the click navigates to the link's route, as
+     * {@link #navigate()} does. The link is followed as it was when clicked,
+     * even if a click listener changes, hides or removes it.
+     * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
      *
      * @throws IllegalStateException
-     *             if the router-link is not usable or its path is not a route
+     *             if the router-link is not usable, if a click listener has an
+     *             expression that may prevent the default action and cannot be
+     *             evaluated without a browser, or if the router has to handle
+     *             the link but its href is not a route of the application
      */
     @Override
     public void click() {
         ensureComponentIsUsable();
-        // Client-side click listeners, such as a copy to the clipboard, run
-        // before the browser follows the link
-        ClientInitializers.fireDomEvent(getComponent().getUI().orElseThrow(),
-                getComponent(), "click").run();
-        navigate();
+        // The browser follows the link as it is at click time. The click
+        // listeners run on the server only afterwards, and whether one
+        // prevented the default action is settled before they run.
+        String href = getHref();
+        String target = getComponent().getTarget();
+        Runnable settlePromises = ClientInitializers.fireDomEvent(
+                getComponent().getUI().orElseThrow(), getComponent(), "click");
+        ClientDomEvent click = ClientDomEvent
+                .dispatchClick(getComponent().getElement());
+        click.fire();
+        settlePromises.run();
+        if (!click.isDefaultPrevented()
+                && !Utils.handleExternalNavigation(href, target, false)) {
+            navigateTo(href);
+        }
+    }
+
+    private static HasElement navigateTo(String href) {
+        // Navigate to the location as the href has it: the router decodes it
+        // once, as it does for a link the browser follows
+        String location = Utils.toApplicationLocation(href)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Router-link leaves the application: " + href));
+        String path = new Location(location).getPath();
+        if (RouteConfiguration.forSessionScope().getRoute(path).isEmpty()) {
+            throw new IllegalStateException(
+                    "Application route not found for path " + path);
+        }
+
+        UI.getCurrent().navigate(location);
+        return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
+                .get(0);
     }
 }

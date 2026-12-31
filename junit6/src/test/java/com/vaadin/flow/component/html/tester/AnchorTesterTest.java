@@ -89,6 +89,15 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void getQueryParameters_encodedReservedCharacter_decodedOnce() {
+        Anchor anchor = new Anchor("anchor?q=a%26b", "Home");
+        UI.getCurrent().add(anchor);
+
+        Assertions.assertEquals(Map.of("q", List.of("a&b")),
+                test(anchor).getQueryParameters().getParameters());
+    }
+
+    @Test
     void anchorClick_absoluteUrlOfApplication_navigates() {
         Anchor anchor = new Anchor("http://localhost:8080/anchor?name=value",
                 "Home");
