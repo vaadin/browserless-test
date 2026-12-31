@@ -258,14 +258,17 @@ class SideNavTesterTest extends BrowserlessTest {
     }
 
     @Test
-    void clickItem_fragmentOnlyPath_keepsCurrentView() {
+    void clickItem_fragmentOnlyPath_navigatesToRoot() {
+        RouteConfiguration.forSessionScope().setRoute("", TargetView.class);
         SideNavItem item = new SideNavItem("Section");
         item.setUnsafePath("#section");
         view.sideNav.addItem(item);
 
         sideNav_.clickItem("Section");
 
-        assertNoNavigation();
+        assertNavigatedToTargetViewWithParam("N/A");
+        Assertions.assertEquals("",
+                UI.getCurrent().getActiveViewLocation().getPath());
         Assertions.assertNull(getExternalNavigationURL());
     }
 

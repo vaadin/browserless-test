@@ -205,9 +205,9 @@ public final class Utils {
      * @param url
      *            the link to resolve, not null.
      * @return the location relative to the application root, with the query
-     *         string and the fragment (dropped for a link to the root that is
-     *         not fragment-only), or an empty optional if following the link
-     *         leaves the application.
+     *         string and the fragment (dropped for a link to the root, which
+     *         includes a fragment-only link), or an empty optional if following
+     *         the link leaves the application.
      */
     public static Optional<String> toApplicationLocation(String url) {
         VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
@@ -237,11 +237,11 @@ public final class Utils {
         if (target.getRawQuery() != null) {
             location += "?" + target.getRawQuery();
         }
-        // An empty path with a fragment means "stay on the current view" to
-        // the router, so keep the fragment of a link to the root only when the
-        // link itself is fragment-only
-        if (target.getRawFragment() != null
-                && (!location.isEmpty() || url.startsWith("#"))) {
+        // The browser resolves a link against the base URL, so a
+        // fragment-only link goes to the root. UI.navigate reads an empty path
+        // with a fragment as "stay on the current view", so a link to the
+        // root drops its fragment.
+        if (target.getRawFragment() != null && !location.isEmpty()) {
             location += "#" + target.getRawFragment();
         }
         return Optional.of(location);
@@ -256,8 +256,10 @@ public final class Utils {
      * {@code _self}, is opened there. A router-ignored link, or one that leaves
      * the application (see {@link #toApplicationLocation(String)}), is loaded
      * as a full page. {@link MockPage} records both as an external navigation,
-     * and the current view stays as it is. Any other link is left to the
-     * router, and this method does nothing.
+     * and the current view stays as it is. The link's scheme is not checked
+     * against the schemes Flow considers safe, as the browser follows any href
+     * the component accepted. Any other link is left to the router, and this
+     * method does nothing.
      *
      * @param url
      *            the link to follow, not null.
@@ -271,12 +273,14 @@ public final class Utils {
     public static boolean handleExternalNavigation(String url, String target,
             boolean routerIgnore) {
         UI ui = getCurrentUI();
+        // The browser follows any href the application accepted, so the
+        // scheme is not validated again here
         if (target != null && !target.isEmpty() && !"_self".equals(target)) {
-            ui.getPage().open(url, target);
+            ui.getPage().openUnsafe(url, target);
             return true;
         }
         if (routerIgnore || toApplicationLocation(url).isEmpty()) {
-            ui.getPage().setLocation(url);
+            ui.getPage().openUnsafe(url, "_self");
             return true;
         }
         return false;

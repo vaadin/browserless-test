@@ -26,6 +26,7 @@ import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.server.AbstractStreamResource;
@@ -89,8 +90,11 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * Navigate to the anchor target if it's a registered route in the
      * application.
      * <p>
+     * The href is resolved the way the browser does, against the application's
+     * base URL, so a relative link such as {@code ./view} or a fragment-only
+     * link such as {@code #section} navigates to the route the browser would.
      * This always goes through the router: unlike {@link #click()}, it ignores
-     * the anchor's target and router-ignore setting.
+     * the anchor's target, router-ignore and download setting.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -104,16 +108,15 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
             throw new IllegalStateException(
                     "Anchor target seems to be a resource");
         }
-        if (Utils.toApplicationLocation(getHref()).isEmpty()) {
-            throw new IllegalStateException(
-                    "Anchor leaves the application: " + getHref());
-        }
-        if (RouteConfiguration.forSessionScope().getRoute(getPath())
-                .isEmpty()) {
+        String location = Utils.toApplicationLocation(getHref())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Anchor leaves the application: " + getHref()));
+        if (RouteConfiguration.forSessionScope()
+                .getRoute(new Location(location).getPath()).isEmpty()) {
             throw new IllegalStateException(
                     "Anchor is not for an application route");
         }
-        UI.getCurrent().navigate(getPath(), getQueryParameters());
+        UI.getCurrent().navigate(location);
         return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
                 .get(0);
     }
@@ -128,12 +131,15 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * application, such as {@code https://example.com/path} or
      * {@code mailto:...}, and a router-ignored anchor are loaded as a full
      * page, and an anchor with a target other than {@code _self}, such as
-     * {@code _blank}, opens its href in that window.
+     * {@code _blank}, opens its href in that window. An anchor with the
+     * download attribute and an href that stays in the application downloads
+     * the file in the browser, so the click leaves the current view as it is
+     * and records no navigation.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view. It ignores the
-     * target and router-ignore setting, so it routes an in-app href that a
-     * click would open outside the router because of them.
+     * target, router-ignore and download setting, so it routes an in-app href
+     * that a click would not route because of them.
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if it links to a resource, or if
@@ -143,7 +149,18 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
     public void click() {
         ensureComponentIsUsable();
         Anchor anchor = getComponent();
-        if (linksToResource() || !Utils.handleExternalNavigation(getHref(),
+        if (linksToResource()) {
+            navigate();
+            return;
+        }
+        // The browser ignores the download attribute of a cross-origin link
+        // and follows it instead. A link outside the context path is
+        // followed as well, as the tester treats it like another origin.
+        if (anchor.isDownload()
+                && Utils.toApplicationLocation(getHref()).isPresent()) {
+            return;
+        }
+        if (!Utils.handleExternalNavigation(getHref(),
                 anchor.getTarget().orElse(null), anchor.isRouterIgnore())) {
             navigate();
         }

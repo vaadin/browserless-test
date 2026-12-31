@@ -18,11 +18,14 @@ package com.vaadin.flow.component.html.tester;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
@@ -43,6 +46,8 @@ class AnchorTesterTest extends BrowserlessTest {
     void init() {
         RouteConfiguration.forApplicationScope()
                 .setAnnotatedRoute(AnchorView.class);
+        RouteConfiguration.forApplicationScope()
+                .setAnnotatedRoute(AnchorWildcardView.class);
     }
 
     @Test
@@ -80,6 +85,79 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertEquals("name=value", UI.getCurrent()
                 .getActiveViewLocation().getQueryParameters().getQueryString());
         Assertions.assertNull(getPage().getLastExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = { "./anchor;", "anchor?q=a%26b;a&b",
+            "anchor?q=a|b;a|b" })
+    void anchorClick_hrefResolvedLikeBrowser_navigates(String href,
+            String expectedQ) {
+        Anchor anchor = new Anchor(href, "Home");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+        Assertions.assertEquals(
+                expectedQ == null ? Map.of() : Map.of("q", List.of(expectedQ)),
+                UI.getCurrent().getActiveViewLocation().getQueryParameters()
+                        .getParameters());
+    }
+
+    @Test
+    void anchorClick_emptySegment_isDroppedFromWildcard() {
+        Anchor anchor = new Anchor("anchor-wildcard/a//b", "Home");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertEquals("a/b",
+                ((AnchorWildcardView) getCurrentView()).path);
+    }
+
+    @Test
+    void anchorClick_download_keepsCurrentView() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor?name=value", "Download");
+        anchor.setDownload(true);
+        anchor.setTarget(AnchorTarget.BLANK);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
+                .getQueryParameters().getQueryString());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
+        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+    }
+
+    @Test
+    void anchorClick_downloadLeavingApplication_navigatesOutsideRouter() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("https://vaadin.com/file", "Download");
+        anchor.setDownload(true);
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("https://vaadin.com/file",
+                getPage().getLastExternalNavigationURL());
+    }
+
+    @Test
+    void anchorClick_unsafeScheme_navigatesOutsideRouter() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor();
+        anchor.setUnsafeHref("slack://open");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertSame(view, getCurrentView());
+        Assertions.assertEquals("slack://open",
+                getPage().getLastExternalNavigationURL());
     }
 
     @ParameterizedTest

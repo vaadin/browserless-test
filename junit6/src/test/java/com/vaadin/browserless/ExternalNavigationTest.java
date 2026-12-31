@@ -205,4 +205,29 @@ class ExternalNavigationTest {
         Assertions.assertEquals(List.of("https://tab1.example.com/",
                 "https://tab2.example.com/"), opened.get("_blank"));
     }
+
+    @Test
+    void openUnsafe_isRecorded() {
+        var ui = app.newUser().newWindow();
+        ui.navigate(ExternalNavigationView.class);
+
+        ui.getUI().getPage().openUnsafe("slack://open");
+        ui.getUI().getPage().openUnsafe("slack://channel", "_self");
+
+        Assertions.assertEquals(List.of("slack://open"),
+                ui.getOpenedWindows().get("_blank"));
+        Assertions.assertEquals("slack://channel",
+                ui.getExternalNavigationURL());
+    }
+
+    @Test
+    void open_unsafeScheme_throwsWithoutRecording() {
+        var ui = app.newUser().newWindow();
+        ui.navigate(ExternalNavigationView.class);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ui.getUI().getPage().setLocation("slack://open"));
+
+        Assertions.assertNull(ui.getExternalNavigationURL());
+    }
 }
