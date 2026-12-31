@@ -76,6 +76,21 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         Assertions.assertEquals("breadcrumbs-target", currentPath());
     }
 
+    @Test
+    void clickItem_percentNotStartingEscape_throws() {
+        view.breadcrumbs
+                .add(new BreadcrumbsItem("Link", "breadcrumbs-target?q=100%"));
+
+        // As the server, which fails to decode the location the browser sends
+        IllegalArgumentException exception = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> test(view.breadcrumbs).clickItem("Link"));
+
+        Assertions.assertTrue(exception.getMessage().contains("escape"),
+                exception.getMessage());
+        Assertions.assertEquals("breadcrumbs", currentPath());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "breadcrumbs-target", "https://vaadin.com" })
     void clickItem_preventDefault_listenerRunsAndLinkNotFollowed(String path) {

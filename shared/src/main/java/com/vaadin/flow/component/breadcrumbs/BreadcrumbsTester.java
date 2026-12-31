@@ -86,7 +86,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
      * @throws IllegalArgumentException
-     *             if no item matches the label
+     *             if no item matches the label, or if the item's path stays in
+     *             the application and its query string has a {@code %} that
+     *             does not start an escape, such as {@code view?q=100%}. The
+     *             browser's navigation fails the same way.
      * @throws IllegalStateException
      *             if more than one item matches, or the item has no path (e.g.
      *             the current-page item)
@@ -112,7 +115,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * @param index
      *            the zero-based position of the item in the trail
      * @throws IllegalArgumentException
-     *             if there is no item at the given index
+     *             if there is no item at the given index, or if the item's path
+     *             stays in the application and its query string has a {@code %}
+     *             that does not start an escape, such as {@code view?q=100%}.
+     *             The browser's navigation fails the same way.
      * @throws IllegalStateException
      *             if the item has no path (e.g. the current-page item)
      */
