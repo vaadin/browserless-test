@@ -88,8 +88,11 @@ class UtilsTest {
             "'docs#a\\b', 'docs#a%5Cb'",
             "'http://localhost:8080/docs?a=100%', 'docs?a=100%'",
             "'/x/../docs/100%?a=%#%', 'docs/100%?a=%#%'",
-            "'http://[bad\\docs?a=%',", "'docs\\a b[?a=%', 'docs/a b[?a=%'",
-            "'docs#a#b', 'docs#a#b'", "' docs\t/a\n', 'docs/a'" })
+            "'http://[bad\\docs?a=%',", "'docs\\a b[?a=%', 'docs/a%20b[?a=%'",
+            "'../docs/a[1]', 'docs/a[1]'",
+            "'http://localhost:8080/x/../a[1]?b=[]#[c]', 'a[1]?b=[]#[c]'",
+            "'//localhost:8080/a[1]', 'a[1]'", "'docs#a#b', 'docs#a#b'",
+            "' docs\t/a\n', 'docs/a'" })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {
         MockVaadin.setup();

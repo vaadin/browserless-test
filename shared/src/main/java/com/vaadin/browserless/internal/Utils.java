@@ -233,12 +233,13 @@ public final class Utils {
      * above the root is dropped, and a percent-encoded dot counts as a dot.
      * Empty segments are then dropped, as the client-side router does for a
      * link it handles. Other characters that are not allowed in a URI, such as
-     * a space, are percent-encoded. A {@code %} that does not start an escape
-     * is kept as is. In the query string, it makes navigating to the location
-     * fail, as the server fails to decode it. A link that is still not a valid
-     * URI is returned with only the dropped characters and backslashes changed
-     * if it is relative, and leaves the application if it has a scheme or
-     * starts with {@code //}.
+     * a space, are percent-encoded. A {@code [} or {@code ]} outside the host
+     * is kept as is, and so is a {@code %} that does not start an escape. In
+     * the query string, a lone {@code %} makes navigating to the location fail,
+     * as the server cannot decode it. A link that is still not a valid URI is
+     * returned with only the dropped characters and backslashes changed if it
+     * is relative, and leaves the application if it has a scheme or starts with
+     * {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -252,12 +253,21 @@ public final class Utils {
         URI requestUrl = URI.create(request.getRequestURL().toString());
         String basePath = request.getContextPath() + "/";
         String rewritten = rewriteLikeBrowser(url);
-        // URI rejects a lone %, so a character the link does not contain
-        // stands in for it while the link is resolved
-        char lonePercent = findUnusedCharacter(rewritten);
+        // URI rejects a lone %, and a [ or ] outside the authority, which the
+        // browser keeps as is: characters the link does not contain stand in
+        // for them while the link is resolved
+        char lonePercent = findUnusedCharacter(rewritten, '\uE000');
+        char openingBracket = findUnusedCharacter(rewritten,
+                (char) (lonePercent + 1));
+        char closingBracket = findUnusedCharacter(rewritten,
+                (char) (openingBracket + 1));
         URI link;
         try {
-            String parsable = LONE_PERCENT.matcher(rewritten)
+            int authorityEnd = findAuthorityEnd(rewritten);
+            String parsable = rewritten.substring(0, authorityEnd) + rewritten
+                    .substring(authorityEnd).replace('[', openingBracket)
+                    .replace(']', closingBracket);
+            parsable = LONE_PERCENT.matcher(parsable)
                     .replaceAll(String.valueOf(lonePercent));
             link = new URI(encodeIllegalCharacters(parsable));
         } catch (URISyntaxException e) {
@@ -293,7 +303,8 @@ public final class Utils {
         if (target.getRawFragment() != null && !location.isEmpty()) {
             location += "#" + target.getRawFragment();
         }
-        return Optional.of(location.replace(lonePercent, '%'));
+        return Optional.of(location.replace(lonePercent, '%')
+                .replace(openingBracket, '[').replace(closingBracket, ']'));
     }
 
     /**
@@ -392,10 +403,25 @@ public final class Utils {
         return ("/" + String.join("/", output)).replaceAll("/{2,}", "/");
     }
 
-    private static char findUnusedCharacter(String string) {
+    // The index where the authority of a link with one, such as
+    // "https://host" or "//host", ends, or 0 for a link without one
+    private static int findAuthorityEnd(String url) {
+        Matcher scheme = URL_SCHEME.matcher(url);
+        int start = scheme.lookingAt() ? scheme.end() : 0;
+        if (!url.startsWith("//", start)) {
+            return 0;
+        }
+        int end = start + 2;
+        while (end < url.length() && "/?#".indexOf(url.charAt(end)) == -1) {
+            end++;
+        }
+        return end;
+    }
+
+    private static char findUnusedCharacter(String string, char from) {
         // A private-use character, which URI accepts in a path, query or
         // fragment as is
-        char candidate = '\uE000';
+        char candidate = from;
         while (string.indexOf(candidate) != -1) {
             candidate++;
         }

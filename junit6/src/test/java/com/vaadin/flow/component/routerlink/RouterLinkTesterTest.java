@@ -89,9 +89,15 @@ class RouterLinkTesterTest extends BrowserlessTest {
         // verify its href
         Assertions.assertEquals("", $targetlessRouterLink.getHref());
 
-        // verify its click action fails due to no navigation target
-        Assertions.assertThrows(IllegalStateException.class,
-                $targetlessRouterLink::click);
+        // a link without an href fires the click event and is not followed
+        AtomicInteger clicks = new AtomicInteger();
+        routerLinkView.targetlessRouterLink.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet());
+        $targetlessRouterLink.click();
+
+        Assertions.assertEquals(1, clicks.get());
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
@@ -234,6 +240,38 @@ class RouterLinkTesterTest extends BrowserlessTest {
         Assertions.assertEquals(RouterLinkStaticTargetView.ROUTE,
                 getExternalNavigationURL());
         Assertions.assertEquals(Map.of(), getOpenedWindows());
+    }
+
+    @Test
+    void click_routerIgnore_loadsPageAndStays() {
+        routerLinkView.staticRouterLink.getElement()
+                .setAttribute("router-ignore", true);
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        Assertions.assertEquals(RouterLinkStaticTargetView.ROUTE,
+                getExternalNavigationURL());
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                test(routerLinkView.staticRouterLink).navigate());
+    }
+
+    @Test
+    void click_download_firesClickEventAndStays() {
+        RouterLink link = routerLinkView.staticRouterLink;
+        link.getElement().setAttribute("download", true);
+        AtomicInteger clicks = new AtomicInteger();
+        link.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
+
+        test(link).click();
+
+        Assertions.assertEquals(1, clicks.get());
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertEquals(Map.of(), getOpenedWindows());
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                test(link).navigate());
     }
 
     @Test

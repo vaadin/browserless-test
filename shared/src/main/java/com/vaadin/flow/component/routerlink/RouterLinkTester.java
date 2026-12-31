@@ -25,6 +25,7 @@ import com.vaadin.browserless.internal.Utils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -98,7 +99,9 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * Navigate to the router-link target, through the router.
      * <p>
      * Unlike {@link #click()}, it fires no {@code click} event and ignores the
-     * link's target, so it routes a link that a click loads outside the router.
+     * link's target and its {@code router-ignore} and {@code download}
+     * attributes, so it routes a link that a click loads outside the router or
+     * downloads.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -118,13 +121,18 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * ancestors. If one of them prevents the default action, the link is not
      * followed and the current view stays. A listener on an ancestor that
      * cannot be run without a browser is assumed not to prevent the default
-     * action or stop the propagation, and a warning is logged. A link with a
-     * target other than {@code _self} opens its href in that window, and the
-     * current view stays: {@code _blank} or a named window is recorded as an
-     * opened window, {@code _parent} or {@code _top} as an external navigation
-     * of the current window. Otherwise the click navigates to the link's route,
-     * as {@link #navigate()} does. The link is followed as it was when clicked,
-     * even if a click listener changes, hides or removes it.
+     * action or stop the propagation, and a warning is logged. A link without a
+     * route has no href, so it is not followed either. A link with the
+     * {@code download} attribute is downloaded in the browser, so the current
+     * view stays and no navigation is recorded. A link with a target other than
+     * {@code _self} opens its href in that window, and the current view stays:
+     * {@code _blank} or a named window is recorded as an opened window,
+     * {@code _parent} or {@code _top} as an external navigation of the current
+     * window. A link with the {@code router-ignore} attribute is loaded as a
+     * full page, recorded as an external navigation of the current window, and
+     * the current view stays. Otherwise the click navigates to the link's
+     * route, as {@link #navigate()} does. The link is followed as it was when
+     * clicked, even if a click listener changes, hides or removes it.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
@@ -142,13 +150,24 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
         // The browser follows the link as it is at click time. The click
         // listeners run on the server only afterwards, and whether one
         // prevented the default action is settled before they run.
+        Element element = getComponent().getElement();
         String href = getHref();
         String target = getComponent().getTarget();
-        ClientDomEvent click = ClientDomEvent
-                .dispatchClick(getComponent().getElement());
+        boolean hasHref = element.hasAttribute("href");
+        // RouterLink has no API for these attributes, unlike Anchor
+        boolean routerIgnore = element.hasAttribute("router-ignore");
+        boolean download = element.hasAttribute("download");
+        ClientDomEvent click = ClientDomEvent.dispatchClick(element);
         click.fire();
-        if (!click.isDefaultPrevented()
-                && !Utils.handleExternalNavigation(href, target, false)) {
+        if (click.isDefaultPrevented() || !hasHref) {
+            return;
+        }
+        // A RouterLink always links to a route of the application, so the
+        // browser downloads it rather than following it
+        if (download) {
+            return;
+        }
+        if (!Utils.handleExternalNavigation(href, target, routerIgnore)) {
             navigateTo(href);
         }
     }
