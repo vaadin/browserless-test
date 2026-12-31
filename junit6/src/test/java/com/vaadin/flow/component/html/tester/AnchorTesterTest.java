@@ -90,7 +90,7 @@ class AnchorTesterTest extends BrowserlessTest {
     @ParameterizedTest
     @CsvSource(delimiter = ';', value = { "./anchor;", "anchor?q=a%26b;a&b",
             "anchor?q=a|b;a|b", "#section;", "./anchor?q=a b;a b",
-            "http://localhost:8080/anchor?q=a b;a b" })
+            "http://localhost:8080/anchor?q=a b;a b", "../anchor;" })
     void anchorClick_hrefResolvedLikeBrowser_navigates(String href,
             String expectedQ) {
         RouteConfiguration.forSessionScope().setRoute("", AnchorView.class);
@@ -106,15 +106,31 @@ class AnchorTesterTest extends BrowserlessTest {
                         .getParameters());
     }
 
-    @Test
-    void anchorClick_emptySegment_isDroppedFromWildcard() {
-        Anchor anchor = new Anchor("anchor-wildcard/a//b", "Home");
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = { "anchor-wildcard/a//b;a/b",
+            "anchor-wildcard\\a;a" })
+    void anchorClick_wildcardHref_resolvedLikeBrowser(String href,
+            String expectedPath) {
+        Anchor anchor = new Anchor(href, "Home");
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
-        Assertions.assertEquals("a/b",
+        Assertions.assertEquals(expectedPath,
                 ((AnchorWildcardView) getCurrentView()).path);
+    }
+
+    @Test
+    void anchorClick_percentNotStartingEscape_throws() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor("anchor?q=100%", "Home");
+        UI.getCurrent().add(anchor);
+
+        // As the server, which fails to decode the location the browser sends
+        assertThrows(IllegalArgumentException.class,
+                () -> test(anchor).click());
+
+        Assertions.assertSame(view, getCurrentView());
     }
 
     @Test
