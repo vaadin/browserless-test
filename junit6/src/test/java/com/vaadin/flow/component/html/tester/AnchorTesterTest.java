@@ -89,7 +89,8 @@ class AnchorTesterTest extends BrowserlessTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = ';', value = { "./anchor;", "anchor?q=a%26b;a&b",
-            "anchor?q=a|b;a|b", "#section;" })
+            "anchor?q=a|b;a|b", "#section;", "./anchor?q=a b;a b",
+            "http://localhost:8080/anchor?q=a b;a b" })
     void anchorClick_hrefResolvedLikeBrowser_navigates(String href,
             String expectedQ) {
         RouteConfiguration.forSessionScope().setRoute("", AnchorView.class);
@@ -172,6 +173,19 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("slack://open",
                 getPage().getExternalNavigationURL("_blank"));
+    }
+
+    @Test
+    void anchorClick_targetSelfInUpperCase_navigatesThroughRouter() {
+        Anchor anchor = new Anchor("anchor", "Home");
+        anchor.setTarget("_SELF");
+        UI.getCurrent().add(anchor);
+
+        test(anchor).click();
+
+        Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
+        Assertions.assertTrue(getPage().getOpenedWindows().isEmpty());
+        Assertions.assertNull(getPage().getLastExternalNavigationURL());
     }
 
     @ParameterizedTest

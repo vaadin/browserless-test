@@ -61,6 +61,11 @@ public final class Utils {
 
     private static final Pattern REGEX_WHITESPACE = Pattern.compile("\\s+");
 
+    // Characters the browser percent-encodes in a link but URI rejects, and
+    // a % that does not start an escape
+    private static final Pattern ILLEGAL_URI_CHARACTER = Pattern
+            .compile("[\\x00-\\x20\"<>\\\\^`{|}\\x7F]|%(?![0-9a-fA-F]{2})");
+
     // A URL with a scheme (https:, mailto:) or a protocol-relative one
     // (//host/path)
     private static final Pattern ABSOLUTE_URL = Pattern
@@ -198,9 +203,10 @@ public final class Utils {
      * name and server port both count as that origin. A link to another origin,
      * such as {@code https://example.com/view} or {@code //example.com/view}, a
      * link with another scheme, such as {@code mailto:...}, and a link outside
-     * the context path leave it. A link that is not a valid URI is returned as
-     * is if it is relative, and leaves the application if it has a scheme or
-     * starts with {@code //}.
+     * the context path leave it. Characters that are not allowed in a URI, such
+     * as a space, are percent-encoded first, as in the browser. A link that is
+     * still not a valid URI is returned as is if it is relative, and leaves the
+     * application if it has a scheme or starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -215,7 +221,8 @@ public final class Utils {
         String basePath = request.getContextPath() + "/";
         URI target;
         try {
-            target = requestUrl.resolve(basePath).resolve(new URI(url));
+            target = requestUrl.resolve(basePath)
+                    .resolve(new URI(encodeIllegalCharacters(url)));
         } catch (URISyntaxException e) {
             return ABSOLUTE_URL.matcher(url).lookingAt() ? Optional.empty()
                     : Optional.of(url);
@@ -273,7 +280,8 @@ public final class Utils {
     public static boolean handleExternalNavigation(String url, String target,
             boolean routerIgnore) {
         UI ui = getCurrentUI();
-        if (target != null && !target.isEmpty() && !"_self".equals(target)) {
+        if (target != null && !target.isEmpty()
+                && !"_self".equalsIgnoreCase(target)) {
             ui.getPage().openUnsafe(url, target);
             return true;
         }
@@ -282,6 +290,11 @@ public final class Utils {
             return true;
         }
         return false;
+    }
+
+    private static String encodeIllegalCharacters(String url) {
+        return ILLEGAL_URI_CHARACTER.matcher(url).replaceAll(
+                match -> "%%%02X".formatted((int) match.group().charAt(0)));
     }
 
     private static boolean hasOrigin(URI uri, String scheme, String host,
