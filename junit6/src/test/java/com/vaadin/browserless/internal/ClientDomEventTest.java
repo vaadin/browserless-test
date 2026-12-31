@@ -190,6 +190,43 @@ class ClientDomEventTest {
     }
 
     @Test
+    void dispatch_nonBubblingType_reachesOnlyTarget() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("focus", fired::add);
+        element.addEventListener("focus", fired::add);
+
+        ClientDomEvent.dispatch(element, "focus", Map.of()).fire();
+
+        assertEquals(List.of(element),
+                fired.stream().map(DomEvent::getSource).toList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void dispatch_unsupportedStopPropagationExpression_throwsOnlyWithAncestors(
+            boolean hasParent) {
+        if (hasParent) {
+            new Element("div").appendChild(element);
+        }
+        element.addEventListener("click", fired::add)
+                .addEventData("event.target.id && event.stopPropagation()");
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+
+        if (hasParent) {
+            assertThrows(IllegalStateException.class, event::fire);
+            assertThrows(IllegalStateException.class,
+                    event::isDefaultPrevented);
+            assertTrue(fired.isEmpty());
+        } else {
+            event.fire();
+            assertFalse(event.isDefaultPrevented());
+            assertEquals(1, fired.size());
+        }
+    }
+
+    @Test
     void dispatch_unsupportedPreventDefaultExpression_isDefaultPreventedThrows() {
         element.addEventListener("click", fired::add)
                 .setFilter("event.target.id === 'x'").preventDefault();

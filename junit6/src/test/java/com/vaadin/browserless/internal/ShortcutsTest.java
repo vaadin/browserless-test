@@ -22,9 +22,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
+import com.vaadin.flow.component.ShortcutRegistration;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 
@@ -169,18 +172,39 @@ class ShortcutsTest {
         }
 
         @Test
-        void listeningOnElementAndParent_runsOnce() {
+        void nonMatchingShortcutOnChild_doesNotStopBubbling() {
+            Div child = new Div();
+            getCurrentUI().add(child);
+            com.vaadin.flow.component.Shortcuts
+                    .addShortcutListener(child, () -> {
+                    }, Key.KEY_A).listenOn(child);
+            shortcutListener(Key.ENTER);
+
+            Shortcuts._fireShortcut(child, Key.ENTER);
+
+            assertTrue(clicked.get());
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = { false, true })
+        void listeningOnElementAndParent_runsOnceUnlessPropagationAllowed(
+                boolean allowEventPropagation) {
             Div parent = new Div();
             Div child = new Div();
             parent.add(child);
             getCurrentUI().add(parent);
             AtomicInteger runs = new AtomicInteger();
-            com.vaadin.flow.component.Shortcuts.addShortcutListener(child,
-                    runs::incrementAndGet, Key.ENTER).listenOn(child, parent);
+            ShortcutRegistration registration = com.vaadin.flow.component.Shortcuts
+                    .addShortcutListener(child, runs::incrementAndGet,
+                            Key.ENTER)
+                    .listenOn(child, parent);
+            if (allowEventPropagation) {
+                registration.allowEventPropagation();
+            }
 
             Shortcuts._fireShortcut(child, Key.ENTER);
 
-            assertEquals(1, runs.get());
+            assertEquals(allowEventPropagation ? 2 : 1, runs.get());
         }
 
         @Test

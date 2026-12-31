@@ -93,8 +93,8 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             browser's navigation fails the same way.
      * @throws IllegalStateException
      *             if more than one item matches, or if a click listener has an
-     *             expression that may prevent the default action and cannot be
-     *             evaluated without a browser
+     *             expression that may prevent the default action or stop the
+     *             propagation and cannot be evaluated without a browser
      */
     public void clickItem(String text) {
         ensureComponentIsUsable();
@@ -124,7 +124,8 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             The browser's navigation fails the same way.
      * @throws IllegalStateException
      *             if a click listener has an expression that may prevent the
-     *             default action and cannot be evaluated without a browser
+     *             default action or stop the propagation and cannot be
+     *             evaluated without a browser
      */
     public void clickItem(int index) {
         ensureComponentIsUsable();

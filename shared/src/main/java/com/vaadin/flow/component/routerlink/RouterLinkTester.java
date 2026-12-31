@@ -129,9 +129,10 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      *
      * @throws IllegalStateException
      *             if the router-link is not usable, if a click listener has an
-     *             expression that may prevent the default action and cannot be
-     *             evaluated without a browser, or if the router has to handle
-     *             the link but its href is not a route of the application
+     *             expression that may prevent the default action or stop the
+     *             propagation and cannot be evaluated without a browser, or if
+     *             the router has to handle the link but its href is not a route
+     *             of the application
      */
     @Override
     public void click() {

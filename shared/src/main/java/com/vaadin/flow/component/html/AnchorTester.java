@@ -154,8 +154,7 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * download setting, or disables, hides or removes the anchor.
      * <p>
      * An anchor that links to a {@code StreamResource} or a
-     * {@code DownloadHandler} fires the click event and does nothing else. The
-     * current view stays and no navigation is recorded. Use
+     * {@code DownloadHandler} fires the click event and does nothing else. Use
      * {@link #download(OutputStream)} to read the resource.
      * <p>
      * For cases where you need to access the navigated view, use
@@ -166,9 +165,9 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if a click listener has an
-     *             expression that may prevent the default action and cannot be
-     *             evaluated without a browser, or if the router has to handle
-     *             it but it is not a route
+     *             expression that may prevent the default action or stop the
+     *             propagation and cannot be evaluated without a browser, or if
+     *             the router has to handle it but it is not a route
      * @throws IllegalArgumentException
      *             if the router has to handle the href and its query string has
      *             a {@code %} that does not start an escape, such as

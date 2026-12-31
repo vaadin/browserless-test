@@ -55,13 +55,15 @@ import com.vaadin.flow.shared.JsonConstants;
  * see the same data as in the browser, and whether a listener prevented the
  * default action is known when the event is dispatched, as in the browser.
  * <p>
- * The event bubbles like a native one: it is dispatched on the target element
- * first, then on each of its ancestors. A shadow root is crossed to its host.
- * The ancestors are collected before any expression is evaluated. Calling
+ * A mouse, keyboard or input event, such as {@code click} or {@code keydown},
+ * bubbles like a native one: it is dispatched on the target element first, then
+ * on each of its ancestors. A shadow root is crossed to its host. The ancestors
+ * are collected before any expression is evaluated. Calling
  * {@code stopPropagation()} on the event stops it from reaching the next
  * ancestor. The expressions of every element on the way are evaluated when the
  * event is dispatched, before any listener runs on the server, so a listener
- * cannot change whether the default action is prevented.
+ * cannot change whether the default action is prevented. An event of any other
+ * type, such as {@code focus} or {@code change}, reaches only the target.
  * <p>
  * Only the subset of JavaScript that such expressions use is supported:
  * property reads and the {@code preventDefault()}, {@code stopPropagation()}
@@ -70,7 +72,10 @@ import com.vaadin.flow.shared.JsonConstants;
  * that subset is left out of the event data, as if it were undefined, unless it
  * calls {@code preventDefault()}: then whether the default action was prevented
  * cannot be known, and {@link #isDefaultPrevented()} fails. The event can still
- * be fired, for callers that don't need to know.
+ * be fired, for callers that don't need to know. Likewise, when an expression
+ * outside that subset calls {@code stopPropagation()} on an element that has
+ * ancestors, whether they get the event cannot be known: both
+ * {@link #isDefaultPrevented()} and {@link #fire()} fail.
  * <p>
  * Filters and event data declared as JavaScript functions of the bundle, rather
  * than as expressions, are run by a {@link DeclaredFunctionSimulation} of the
@@ -78,7 +83,9 @@ import com.vaadin.flow.shared.JsonConstants;
  * data declared by a function without a simulation is left out, like an
  * unsupported expression. A filter declared by a function without a simulation
  * does not match, and as its body cannot be inspected, whether it prevented the
- * default action cannot be known: {@link #isDefaultPrevented()} fails.
+ * default action cannot be known: {@link #isDefaultPrevented()} fails. Whether
+ * it stopped the propagation cannot be known either, which fails
+ * {@link #fire()} too when the element has ancestors.
  * <p>
  * For internal use only.
  * 
@@ -107,6 +114,14 @@ public final class ClientDomEvent {
      * The properties of the event object of a plain left click, matching the
      * data {@code Clickable.click()} sends.
      */
+    /**
+     * The event types that bubble and cross shadow roots in the browser.
+     */
+    private static final Set<String> BUBBLING_TYPES = Set.of("click",
+            "dblclick", "auxclick", "contextmenu", "mousedown", "mouseup",
+            "pointerdown", "pointerup", "keydown", "keyup", "keypress", "input",
+            "beforeinput");
+
     private static final Map<String, Object> LEFT_CLICK = Map.of("button", 0,
             "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
@@ -124,6 +139,8 @@ public final class ClientDomEvent {
     private boolean defaultPrevented;
     private boolean propagationStopped;
     private String unknownPreventDefault;
+    private String unknownPropagation;
+    private String unknownBubbling;
 
     private ClientDomEvent(String type, Map<String, Object> properties,
             Set<String> modifierState) {
@@ -134,10 +151,10 @@ public final class ClientDomEvent {
 
     /**
      * Dispatches an event of the given type on the given element, the way the
-     * browser does: the event bubbles from the element through its ancestors,
-     * and the expressions registered on each are evaluated against an event
-     * object with the given properties, giving the event data and whether the
-     * default action was prevented.
+     * browser does: a mouse, keyboard or input event bubbles from the element
+     * through its ancestors, and the expressions registered on each element it
+     * reaches are evaluated against an event object with the given properties,
+     * giving the event data and whether the default action was prevented.
      * <p>
      * The event is not yet sent to the server, see {@link #fire()}.
      *
@@ -211,16 +228,26 @@ public final class ClientDomEvent {
         eventProperties.putIfAbsent("type", type);
         ClientDomEvent event = new ClientDomEvent(type, eventProperties,
                 modifierState);
-        for (Element reached : propagationPath(element)) {
-            event.dispatchOn(reached);
+        List<Element> path = propagationPath(element, type);
+        for (int i = 0; i < path.size(); i++) {
+            event.dispatchOn(path.get(i));
             if (event.propagationStopped) {
+                break;
+            }
+            if (event.unknownPropagation != null) {
+                if (i < path.size() - 1) {
+                    event.unknownBubbling = event.unknownPropagation;
+                }
                 break;
             }
         }
         return event;
     }
 
-    private static List<Element> propagationPath(Element target) {
+    private static List<Element> propagationPath(Element target, String type) {
+        if (!BUBBLING_TYPES.contains(type)) {
+            return List.of(target);
+        }
         List<Element> path = new ArrayList<>();
         Node<?> node = target;
         while (node != null) {
@@ -236,7 +263,7 @@ public final class ClientDomEvent {
     }
 
     private void dispatchOn(Element element) {
-        current = new Dispatch(element, element.getNode().isAttached(),
+        current = new Dispatch(element, receivesEvents(element),
                 JacksonUtils.createObjectNode());
         dispatches.add(current);
         ElementListenerMap listeners = element.getNode()
@@ -263,11 +290,15 @@ public final class ClientDomEvent {
      * @throws IllegalStateException
      *             if a registered expression that calls
      *             {@code preventDefault()}, or a declared filter, cannot be run
-     *             without a browser
+     *             without a browser, or if whether the event bubbled to the
+     *             ancestors cannot be known
      */
     public boolean isDefaultPrevented() {
         if (unknownPreventDefault != null) {
             throw new IllegalStateException(unknownPreventDefault);
+        }
+        if (unknownBubbling != null) {
+            throw new IllegalStateException(unknownBubbling);
         }
         return defaultPrevented;
     }
@@ -275,13 +306,21 @@ public final class ClientDomEvent {
     /**
      * Sends the event to the server, running the listeners whose filter
      * matched, on the target element first and then on the ancestors the event
-     * reached. An element that a listener detached before its turn is skipped,
-     * as the server ignores an event for a detached element.
+     * reached. An element that can no longer receive events from the client
+     * when its turn comes, such as one a listener detached, is skipped, as the
+     * server ignores an event for it.
+     *
+     * @throws IllegalStateException
+     *             if whether the event bubbled to the ancestors cannot be
+     *             known, see {@link #isDefaultPrevented()}; no listener runs
      */
     public void fire() {
+        if (unknownBubbling != null) {
+            throw new IllegalStateException(unknownBubbling);
+        }
         for (Dispatch dispatch : dispatches) {
             Element element = dispatch.element();
-            if (dispatch.attached() && !element.getNode().isAttached()) {
+            if (dispatch.receivedEvents() && !receivesEvents(element)) {
                 continue;
             }
             element.getNode().getFeature(ElementListenerMap.class).fireEvent(
@@ -289,21 +328,30 @@ public final class ClientDomEvent {
         }
     }
 
+    private static boolean receivesEvents(Element element) {
+        return element.getNode().isAttached()
+                && !element.getNode().isInactive();
+    }
+
     private void evaluate(String expression) {
         Object value;
         try {
             value = new Parser(this, expression).parse();
         } catch (UnsupportedExpressionException e) {
+            String message = "Cannot evaluate the" + " expression '"
+                    + expression + "' of a DOM event"
+                    + " listener without a browser. Only property reads"
+                    + " and preventDefault(), stopPropagation() or"
+                    + " getModifierState() calls"
+                    + " on 'event', literals, '!', '&&', '||',"
+                    + " comparisons and parentheses are supported.";
+            // Whether the default action is prevented, or the propagation
+            // stopped, cannot be known
             if (expression.contains("preventDefault")) {
-                // Whether the default action is prevented cannot be known
-                unknownPreventDefault = ("Cannot evaluate the" + " expression '"
-                        + expression + "' of a DOM event"
-                        + " listener without a browser. Only property reads"
-                        + " and preventDefault(), stopPropagation() or"
-                        + " getModifierState() calls"
-                        + " on 'event', literals, '!', '&&', '||',"
-                        + " comparisons and parentheses are supported.");
-                return;
+                unknownPreventDefault = message;
+            }
+            if (expression.contains("stopPropagation")) {
+                unknownPropagation = message;
             }
             // Event data that needs a browser to compute is left out, as an
             // undefined value would be
@@ -327,11 +375,13 @@ public final class ClientDomEvent {
             // a helper of the bundle, so whether it does cannot be known. A
             // side effect of the filter, from preventDefault() on the
             // registration, runs only when the filter passes, so the filter
-            // decides for it as well.
+            // decides for it as well. The same goes for stopping the
+            // propagation.
             unknownPreventDefault = ("Cannot run the JavaScript"
                     + " function declared by " + call.definitionType().getName()
                     + "." + call.methodName() + "() for a DOM event listener"
                     + " without a browser.");
+            unknownPropagation = unknownPreventDefault;
             return;
         } else {
             // Event data that needs a browser to compute is left out, as an
@@ -440,12 +490,13 @@ public final class ClientDomEvent {
      *
      * @param element
      *            the element the event reached
-     * @param attached
-     *            whether the element was attached when the event reached it
+     * @param receivedEvents
+     *            whether the element could receive events from the client when
+     *            the event reached it: attached and active
      * @param eventData
      *            the event data evaluated for the listeners of the element
      */
-    private record Dispatch(Element element, boolean attached,
+    private record Dispatch(Element element, boolean receivedEvents,
             ObjectNode eventData) {
     }
 

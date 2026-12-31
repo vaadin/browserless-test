@@ -329,9 +329,9 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(strings = { "removeAnchor", "removeParent" })
     void anchorClick_anchorListenerRemovesAnchorOrParent_detachedParentSkippedAndLinkFollowed(
-            boolean removeParent) {
+            String change) {
         navigate(AnchorView.class);
         Div grandparent = new Div();
         Div parent = new Div();
@@ -341,7 +341,11 @@ class AnchorTesterTest extends BrowserlessTest {
         List<String> listeners = new ArrayList<>();
         anchor.getElement().addEventListener("click", event -> {
             listeners.add("anchor");
-            (removeParent ? parent : anchor).removeFromParent();
+            switch (change) {
+            case "removeAnchor" -> anchor.removeFromParent();
+            case "removeParent" -> parent.removeFromParent();
+            default -> throw new IllegalArgumentException(change);
+            }
         });
         parent.getElement().addEventListener("click",
                 event -> listeners.add("parent"));
@@ -351,10 +355,9 @@ class AnchorTesterTest extends BrowserlessTest {
 
         test(anchor).click();
 
-        Assertions.assertEquals(
-                removeParent ? List.of("anchor", "grandparent")
-                        : List.of("anchor", "parent", "grandparent"),
-                listeners);
+        Assertions.assertEquals(change.equals("removeAnchor")
+                ? List.of("anchor", "parent", "grandparent")
+                : List.of("anchor", "grandparent"), listeners);
         Assertions.assertInstanceOf(AnchorWildcardView.class, getCurrentView());
     }
 
@@ -497,8 +500,27 @@ class AnchorTesterTest extends BrowserlessTest {
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertNull(getExternalNavigationURL());
         Assertions.assertNull(getExternalNavigationURL("_blank"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void anchorNavigate_resource_throws(boolean downloadHandler) {
+        Anchor anchor = downloadHandler
+                ? new Anchor(
+                        (DownloadHandler) event -> event.getOutputStream()
+                                .write("Hello world"
+                                        .getBytes(StandardCharsets.UTF_8)),
+                        "Home")
+                : new Anchor(
+                        new StreamResource("filename",
+                                () -> new ByteArrayInputStream("Hello world"
+                                        .getBytes(StandardCharsets.UTF_8))),
+                        "Home");
+        UI.getCurrent().add(anchor);
+
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class, () -> test(anchor).navigate());
+
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
     }
