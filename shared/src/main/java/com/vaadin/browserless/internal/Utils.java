@@ -230,13 +230,13 @@ public final class Utils {
      * slash in a link that is relative or has an {@code http:}, {@code https:},
      * {@code ws:}, {@code wss:}, {@code ftp:} or {@code file:} scheme.
      * {@code .} and {@code ..} segments are resolved, and a {@code ..} segment
-     * above the root is dropped. Empty segments are kept. Other characters that
-     * are not allowed in a URI, such as a space, are percent-encoded. A
-     * {@code %} that does not start an escape is kept as is, so navigating to
-     * the location fails as the server fails to decode it. A link that is still
-     * not a valid URI is returned with only the dropped characters and
-     * backslashes changed if it is relative, and leaves the application if it
-     * has a scheme or starts with {@code //}.
+     * above the root is dropped. Empty segments are kept, and a percent-encoded
+     * dot counts as a dot. Other characters that are not allowed in a URI, such
+     * as a space, are percent-encoded. A {@code %} that does not start an
+     * escape is kept as is, so navigating to the location fails as the server
+     * fails to decode it. A link that is still not a valid URI is returned with
+     * only the dropped characters and backslashes changed if it is relative,
+     * and leaves the application if it has a scheme or starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.

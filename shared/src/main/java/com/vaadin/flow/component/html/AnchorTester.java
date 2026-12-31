@@ -102,9 +102,9 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *             or not a route, or if it leaves the application, such as
      *             {@code https://example.com/path} or {@code mailto:...}
      * @throws IllegalArgumentException
-     *             if the href has a {@code %} that does not start an escape,
-     *             such as {@code view?q=100%}, as the server fails to decode
-     *             the location in the browser
+     *             if the query string has a {@code %} that does not start an
+     *             escape, such as {@code view?q=100%}. The browser's navigation
+     *             fails the same way.
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
@@ -148,9 +148,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      *             if the anchor is not usable, if it links to a resource, or if
      *             the router has to handle it but it is not a route
      * @throws IllegalArgumentException
-     *             if the router has to handle the href but it has a {@code %}
-     *             that does not start an escape, such as {@code view?q=100%},
-     *             as the server fails to decode the location in the browser
+     *             if the router has to handle the href and its query string has
+     *             a {@code %} that does not start an escape, such as
+     *             {@code view?q=100%}. The browser's navigation fails the same
+     *             way.
      */
     @Override
     public void click() {
