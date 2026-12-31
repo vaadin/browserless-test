@@ -301,6 +301,20 @@ class RouterLinkTesterTest extends BrowserlessTest {
         }
     }
 
+    @Test
+    void click_hidden_throwsWithoutClickEvent() {
+        RouterLink link = routerLinkView.staticRouterLink;
+        AtomicInteger clicks = new AtomicInteger();
+        link.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
+        link.setVisible(false);
+
+        Assertions.assertThrows(IllegalStateException.class, test(link)::click);
+
+        Assertions.assertEquals(0, clicks.get());
+        Assertions.assertSame(routerLinkView, getCurrentView());
+    }
+
     private void assertNavigationSucceeded(RouterLinkTester<RouterLink> tester,
             Class<? extends AbstractTargetView> expectedTarget,
             String expectedMessage) {
