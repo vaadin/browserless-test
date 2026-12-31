@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import com.vaadin.flow.component.ClickNotifier.ClickFiltersJs;
@@ -68,29 +69,32 @@ import com.vaadin.flow.shared.JsonConstants;
  * Only the subset of JavaScript that such expressions use is supported:
  * property reads and the {@code preventDefault()}, {@code stopPropagation()}
  * and {@code getModifierState()} calls on {@code event}, literals, {@code !},
- * {@code &&}, {@code ||}, comparisons and parentheses. An expression outside
- * that subset is left out of the event data, as if it were undefined, unless it
- * calls {@code preventDefault()}: then whether the default action was prevented
- * cannot be known, and {@link #isDefaultPrevented()} fails. The event can still
- * be fired, for callers that don't need to know. Likewise, when an expression
- * outside that subset calls {@code stopPropagation()} on an element that has
- * ancestors, whether they get the event cannot be known: both
- * {@link #isDefaultPrevented()} and {@link #fire()} fail.
+ * {@code &&}, {@code ||}, comparisons and parentheses. Filters and event data
+ * declared as JavaScript functions of the bundle, rather than as expressions,
+ * are run by a {@link DeclaredFunctionSimulation} of the declared function,
+ * registered by its {@code @JsDefinition} interface.
  * <p>
- * Filters and event data declared as JavaScript functions of the bundle, rather
- * than as expressions, are run by a {@link DeclaredFunctionSimulation} of the
- * declared function, registered by its {@code @JsDefinition} interface. Event
- * data declared by a function without a simulation is left out, like an
- * unsupported expression. A filter declared by a function without a simulation
- * does not match, so its listener is not called. As the body of such a function
- * cannot be inspected, whether it prevented the default action cannot be known:
- * {@link #isDefaultPrevented()} fails. Whether it stopped the propagation
- * cannot be known either, which fails {@link #fire()} too when the element has
- * ancestors. Flow's own built-in filters that are not simulated, such as
- * {@code DomEventFilter.isTargetMatching(String)}, are the exception. They only
- * decide whether the listener is called. A {@code preventDefault()} on the
- * registration makes only the default action unknown. A
- * {@code stopPropagation()} on it makes only the propagation unknown.
+ * An expression outside that subset, or a declared function without a
+ * simulation, cannot be run without a browser:
+ * <ul>
+ * <li>Event data is left out, as if it were undefined.</li>
+ * <li>A declared filter does not match, so its listener is not called, and a
+ * warning is logged. This includes Flow's own built-in filters that are not
+ * simulated, such as {@code DomEventFilter.isTargetMatching(String)}.</li>
+ * <li>If it may prevent the default action on the target element,
+ * {@link #isDefaultPrevented()} fails. The event can still be fired, for
+ * callers that don't need to know. On an ancestor, the default action is
+ * assumed not to be prevented, and a warning is logged.</li>
+ * <li>If it may stop the propagation on an element that has ancestors, it is
+ * assumed not to stop it: the event bubbles on, and a warning is logged.</li>
+ * </ul>
+ * An expression may prevent the default action or stop the propagation if it
+ * calls {@code preventDefault()} or {@code stopPropagation()}. A declared
+ * filter may do either, as its body cannot be inspected. Flow's built-in
+ * filters only decide whether the listener is called: only a
+ * {@code preventDefault()} or {@code stopPropagation()} on the registration
+ * makes that outcome unknown. A warning names the event type, the element, the
+ * expression or filter and what is assumed.
  * <p>
  * For internal use only.
  * 
@@ -143,9 +147,8 @@ public final class ClientDomEvent {
     private Dispatch current;
     private boolean defaultPrevented;
     private boolean propagationStopped;
+    private boolean ancestorsLeft;
     private String unknownPreventDefault;
-    private String unknownPropagation;
-    private String unknownBubbling;
 
     private ClientDomEvent(String type, Map<String, Object> properties,
             Set<String> modifierState) {
@@ -235,14 +238,9 @@ public final class ClientDomEvent {
                 modifierState);
         List<Element> path = propagationPath(element, type);
         for (int i = 0; i < path.size(); i++) {
+            event.ancestorsLeft = i < path.size() - 1;
             event.dispatchOn(path.get(i));
             if (event.propagationStopped) {
-                break;
-            }
-            if (event.unknownPropagation != null) {
-                if (i < path.size() - 1) {
-                    event.unknownBubbling = event.unknownPropagation;
-                }
                 break;
             }
         }
@@ -293,18 +291,13 @@ public final class ClientDomEvent {
      *
      * @return {@code true} if the default action of the event was prevented
      * @throws IllegalStateException
-     *             if a registered expression that calls
-     *             {@code preventDefault()} cannot be evaluated without a
-     *             browser, if a declared filter that may prevent the default
-     *             action cannot be run without a browser, or if whether the
-     *             event bubbled to the ancestors cannot be known
+     *             if an expression or a declared filter on the target element
+     *             may prevent the default action and cannot be run without a
+     *             browser
      */
     public boolean isDefaultPrevented() {
         if (unknownPreventDefault != null) {
             throw new IllegalStateException(unknownPreventDefault);
-        }
-        if (unknownBubbling != null) {
-            throw new IllegalStateException(unknownBubbling);
         }
         return defaultPrevented;
     }
@@ -315,15 +308,8 @@ public final class ClientDomEvent {
      * reached. An element that can no longer receive events from the client
      * when its turn comes, such as one a listener detached, is skipped, as the
      * server ignores an event for it.
-     *
-     * @throws IllegalStateException
-     *             if whether the event bubbled to the ancestors cannot be
-     *             known, see {@link #isDefaultPrevented()}; no listener runs
      */
     public void fire() {
-        if (unknownBubbling != null) {
-            throw new IllegalStateException(unknownBubbling);
-        }
         for (Dispatch dispatch : dispatches) {
             Element element = dispatch.element();
             if (dispatch.receivedEvents() && !receivesEvents(element)) {
@@ -351,16 +337,16 @@ public final class ClientDomEvent {
                     + " getModifierState() calls"
                     + " on 'event', literals, '!', '&&', '||',"
                     + " comparisons and parentheses are supported.";
-            // Whether the default action is prevented, or the propagation
-            // stopped, cannot be known
+            // Event data that needs a browser to compute is left out, as an
+            // undefined value would be, without a warning as that is common
+            List<String> assumptions = new ArrayList<>();
             if (expression.contains("preventDefault")) {
-                unknownPreventDefault = message;
+                unknownPreventDefault(message, assumptions);
             }
             if (expression.contains("stopPropagation")) {
-                unknownPropagation = message;
+                unknownPropagation(assumptions);
             }
-            // Event data that needs a browser to compute is left out, as an
-            // undefined value would be
+            warn("the expression '" + expression + "'", assumptions);
             return;
         }
         putEventData(expression, value);
@@ -376,28 +362,31 @@ public final class ClientDomEvent {
         Object value;
         if (simulation != null && simulation.run(call)) {
             value = simulation.value();
-        } else if (call.definitionType() == BuiltInDomEventJs.class) {
-            // Flow's own filters only tell whether the listener is called, so
-            // only a side effect of the registration, run when the filter
-            // passes, makes the outcome it names unknown
-            if (snippet.sideEffect() != null) {
-                String message = cannotRun(call);
-                if ("stopPropagation".equals(snippet.sideEffect())) {
-                    unknownPropagation = message;
-                } else {
-                    unknownPreventDefault = message;
-                }
-            }
-            return;
         } else if (snippet.filter() || snippet.sideEffect() != null) {
-            // The declared body may prevent the default action, also through
-            // a helper of the bundle, so whether it does cannot be known. A
-            // side effect of the filter, from preventDefault() on the
-            // registration, runs only when the filter passes, so the filter
-            // decides for it as well. The same goes for stopping the
-            // propagation.
-            unknownPreventDefault = cannotRun(call);
-            unknownPropagation = unknownPreventDefault;
+            List<String> assumptions = new ArrayList<>();
+            boolean builtIn = call.definitionType() == BuiltInDomEventJs.class;
+            if (snippet.filter()) {
+                assumptions.add("the listener is not called");
+            }
+            if (builtIn) {
+                // Flow's own filters only tell whether the listener is called,
+                // so only a side effect of the registration, run when the
+                // filter passes, makes the outcome it names unknown
+                if ("stopPropagation".equals(snippet.sideEffect())) {
+                    unknownPropagation(assumptions);
+                } else if (snippet.sideEffect() != null) {
+                    unknownPreventDefault(cannotRun(call), assumptions);
+                }
+            } else if (snippet.filter()) {
+                // The declared body may prevent the default action or stop
+                // the propagation, also through a helper of the bundle. A side
+                // effect of the registration runs only when the filter passes,
+                // so the filter decides for it as well.
+                unknownPreventDefault(cannotRun(call), assumptions);
+                unknownPropagation(assumptions);
+            }
+            warn("the filter " + call.definitionType().getName() + "."
+                    + call.methodName() + "()", assumptions);
             return;
         } else {
             // Event data that needs a browser to compute is left out, as an
@@ -409,6 +398,45 @@ public final class ClientDomEvent {
                 && JavaScriptSemantics.isTrueish(value)) {
             invoke(snippet.sideEffect(), snippet.key());
         }
+    }
+
+    /**
+     * Records that an expression or filter may prevent the default action and
+     * cannot be run. On the target, {@link #isDefaultPrevented()} then fails
+     * with the given message. On an ancestor, the default action is assumed not
+     * to be prevented.
+     */
+    private void unknownPreventDefault(String message,
+            List<String> assumptions) {
+        if (isAtTarget()) {
+            unknownPreventDefault = message;
+        } else {
+            assumptions.add("it is assumed not to prevent the default action");
+        }
+    }
+
+    /**
+     * Records that an expression or filter may stop the propagation and cannot
+     * be run. It is assumed not to stop it, so the event bubbles on.
+     */
+    private void unknownPropagation(List<String> assumptions) {
+        if (ancestorsLeft) {
+            assumptions.add("it is assumed not to stop the propagation,"
+                    + " so the event bubbles to the ancestors");
+        }
+    }
+
+    private void warn(String source, List<String> assumptions) {
+        if (assumptions.isEmpty()) {
+            return;
+        }
+        Element element = current.element();
+        String component = element.getComponent()
+                .map(c -> " of " + c.getClass().getName()).orElse("");
+        LoggerFactory.getLogger(ClientDomEvent.class).warn(
+                "Cannot run {} of a '{}' listener on <{}>{} without a browser: {}.",
+                source, type, element.getTag(), component,
+                String.join(", and ", assumptions));
     }
 
     private static String cannotRun(JsCall call) {

@@ -92,9 +92,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             does not start an escape, such as {@code view?q=100%}. The
      *             browser's navigation fails the same way.
      * @throws IllegalStateException
-     *             if more than one item matches, or if a click listener has an
-     *             expression that may prevent the default action or stop the
-     *             propagation and cannot be evaluated without a browser
+     *             if more than one item matches, or if a click listener on the
+     *             item has an expression or filter that may prevent the default
+     *             action and cannot be run without a browser (for a listener on
+     *             an ancestor, the tester assumes it doesn't and logs a
+     *             warning)
      */
     public void clickItem(String text) {
         ensureComponentIsUsable();
@@ -123,9 +125,10 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             that does not start an escape, such as {@code view?q=100%}.
      *             The browser's navigation fails the same way.
      * @throws IllegalStateException
-     *             if a click listener has an expression that may prevent the
-     *             default action or stop the propagation and cannot be
-     *             evaluated without a browser
+     *             if a click listener on the item has an expression or filter
+     *             that may prevent the default action and cannot be run without
+     *             a browser (for a listener on an ancestor, the tester assumes
+     *             it doesn't and logs a warning)
      */
     public void clickItem(int index) {
         ensureComponentIsUsable();

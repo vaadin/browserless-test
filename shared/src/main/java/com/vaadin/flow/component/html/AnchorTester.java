@@ -164,10 +164,12 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * click would not route because of them.
      *
      * @throws IllegalStateException
-     *             if the anchor is not usable, if a click listener has an
-     *             expression that may prevent the default action or stop the
-     *             propagation and cannot be evaluated without a browser, or if
-     *             the router has to handle it but it is not a route
+     *             if the anchor is not usable, if a click listener on the
+     *             anchor has an expression or filter that may prevent the
+     *             default action and cannot be run without a browser (for a
+     *             listener on an ancestor, the tester assumes it doesn't and
+     *             logs a warning), or if the router has to handle it but it is
+     *             not a route
      * @throws IllegalArgumentException
      *             if the router has to handle the href and its query string has
      *             a {@code %} that does not start an escape, such as
