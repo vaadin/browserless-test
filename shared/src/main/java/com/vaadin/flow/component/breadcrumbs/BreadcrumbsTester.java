@@ -18,6 +18,7 @@ package com.vaadin.flow.component.breadcrumbs;
 import java.util.List;
 import java.util.stream.Stream;
 
+import com.vaadin.browserless.ClientInitializers;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
 import com.vaadin.browserless.internal.ClientDomEvent;
@@ -74,14 +75,15 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item that matches the given label.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, the item
-     * navigates to its path unless a click listener prevents the default
-     * action. The item is followed as it was when clicked, even if a click
-     * listener changes its path, or disables, hides or removes it. An item
-     * whose path leaves the application, such as
-     * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation. An item without a path, such as the
-     * current-page item, is refused: the method throws and fires no event.
+     * the item, so its click listeners run, including client-side ones such as
+     * a copy to the clipboard. Then, as in the browser, the item navigates to
+     * its path unless a click listener prevents the default action. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, or disables, hides or removes it. An item whose path leaves the
+     * application, such as {@code https://example.com/path}, navigates outside
+     * the router, recorded as an external navigation. An item without a path,
+     * such as the current-page item, is refused: the method throws and fires no
+     * event.
      *
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
@@ -103,14 +105,15 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item at the given position in the trail.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, the item
-     * navigates to its path unless a click listener prevents the default
-     * action. The item is followed as it was when clicked, even if a click
-     * listener changes its path, or disables, hides or removes it. An item
-     * whose path leaves the application, such as
-     * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation. An item without a path, such as the
-     * current-page item, is refused: the method throws and fires no event.
+     * the item, so its click listeners run, including client-side ones such as
+     * a copy to the clipboard. Then, as in the browser, the item navigates to
+     * its path unless a click listener prevents the default action. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, or disables, hides or removes it. An item whose path leaves the
+     * application, such as {@code https://example.com/path}, navigates outside
+     * the router, recorded as an external navigation. An item without a path,
+     * such as the current-page item, is refused: the method throws and fires no
+     * event.
      *
      * @param index
      *            the zero-based position of the item in the trail
@@ -143,8 +146,11 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
                     "Breadcrumbs item '" + item.getText()
                             + "' has no path and cannot be navigated to");
         }
+        Runnable settlePromises = ClientInitializers.fireDomEvent(
+                getComponent().getUI().orElseThrow(), item, "click");
         ClientDomEvent click = ClientDomEvent.dispatchClick(item.getElement());
         click.fire();
+        settlePromises.run();
         if (!click.isDefaultPrevented()
                 && !Utils.handleExternalNavigation(path, null, false)) {
             UI.getCurrent()
