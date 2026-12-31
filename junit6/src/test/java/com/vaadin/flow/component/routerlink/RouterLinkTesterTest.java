@@ -15,13 +15,20 @@
  */
 package com.vaadin.flow.component.routerlink;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
 import com.vaadin.flow.router.NotFoundException;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.router.RouterLink;
 
@@ -42,6 +49,8 @@ class RouterLinkTesterTest extends BrowserlessTest {
                 .setAnnotatedRoute(RouterLinkQueryParameterTargetView.class);
         RouteConfiguration.forApplicationScope()
                 .setAnnotatedRoute(RouterLinkRouteParameterTargetView.class);
+        RouteConfiguration.forApplicationScope()
+                .setAnnotatedRoute(RouterLinkWildcardTargetView.class);
 
         routerLinkView = navigate(RouterLinkView.class);
     }
@@ -164,6 +173,160 @@ class RouterLinkTesterTest extends BrowserlessTest {
         assertNavigationSucceeded($routeParameterRouterLink,
                 RouterLinkRouteParameterTargetView.class,
                 "Route Parameter Target View: { segment2 = segment2-value; segment3 = segment3-value1/segment3-value2 }");
+    }
+
+    @Test
+    void click_queryParameterWithReservedCharacter_decodedOnce() {
+        RouterLink link = new RouterLink("Query",
+                RouterLinkQueryParameterTargetView.class);
+        link.setQueryParameters(QueryParameters.of("q", "a&b"));
+        routerLinkView.add(link);
+        var link_ = test(link);
+
+        Assertions.assertEquals(Map.of("q", List.of("a&b")),
+                link_.getQueryParameters().getParameters());
+
+        link_.click();
+
+        var targetView = Assertions.assertInstanceOf(
+                RouterLinkQueryParameterTargetView.class, getCurrentView());
+        Assertions.assertEquals("Query Parameter Target View: { q = [a&b] }",
+                targetView.message.getText());
+    }
+
+    @Test
+    void click_encodedWildcardParameter_decodedOnce() {
+        RouterLink link = new RouterLink("Encoded",
+                RouterLinkWildcardTargetView.class, "a%20b");
+        routerLinkView.add(link);
+
+        test(link).click();
+
+        var targetView = Assertions.assertInstanceOf(
+                RouterLinkWildcardTargetView.class, getCurrentView());
+        Assertions.assertEquals("Wildcard Target View: { a%20b }",
+                targetView.message.getText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "_blank", "other" })
+    void click_otherWindowTarget_opensWindowAndStays(String target) {
+        routerLinkView.staticRouterLink.setTarget(target);
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        Assertions.assertEquals(
+                Map.of(target, List.of(RouterLinkStaticTargetView.ROUTE)),
+                getOpenedWindows());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "_parent", "_top" })
+    void click_currentWindowTarget_loadsPageAndStays(String target) {
+        routerLinkView.staticRouterLink.setTarget(target);
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertSame(routerLinkView, getCurrentView());
+        Assertions.assertEquals(RouterLinkStaticTargetView.ROUTE,
+                getExternalNavigationURL());
+        Assertions.assertEquals(Map.of(), getOpenedWindows());
+    }
+
+    @Test
+    void navigate_targetBlankAndPreventingClickListener_routesWithoutClickEvent() {
+        routerLinkView.staticRouterLink.setTarget("_blank");
+        AtomicInteger clicks = new AtomicInteger();
+        routerLinkView.staticRouterLink.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .preventDefault();
+
+        var targetView = test(routerLinkView.staticRouterLink).navigate();
+
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                targetView);
+        Assertions.assertSame(targetView, getCurrentView());
+        Assertions.assertEquals(0, clicks.get());
+        Assertions.assertEquals(Map.of(), getOpenedWindows());
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void click_clickListener_listenerRunsAndPreventDefaultStopsNavigation(
+            boolean preventDefault) {
+        AtomicInteger clicks = new AtomicInteger();
+        // The filter matches only a plain left click
+        var registration = routerLinkView.staticRouterLink.getElement()
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .setFilter("event.button === 0 && event.detail === 1"
+                        + " && !event.ctrlKey");
+        if (preventDefault) {
+            registration.preventDefault();
+        }
+
+        test(routerLinkView.staticRouterLink).click();
+
+        Assertions.assertEquals(1, clicks.get());
+        if (preventDefault) {
+            Assertions.assertSame(routerLinkView, getCurrentView());
+        } else {
+            Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                    getCurrentView());
+        }
+    }
+
+    @Test
+    void click_listenerHidesLink_followsLinkAsClicked() {
+        RouterLink link = routerLinkView.staticRouterLink;
+        link.getElement().addEventListener("click", event -> {
+            link.setVisible(false);
+            link.setRoute(RouterLinkUrlParameterTargetView.class);
+        });
+
+        test(link).click();
+
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                getCurrentView());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void click_listenerChangesTarget_followsTargetAsClicked(
+            boolean blankWhenClicked) {
+        RouterLink link = routerLinkView.staticRouterLink;
+        link.setOpenInNewBrowserTab(blankWhenClicked);
+        link.getElement().addEventListener("click",
+                event -> link.setOpenInNewBrowserTab(!blankWhenClicked));
+
+        test(link).click();
+
+        if (blankWhenClicked) {
+            Assertions.assertSame(routerLinkView, getCurrentView());
+            Assertions.assertEquals(
+                    Map.of("_blank", List.of(RouterLinkStaticTargetView.ROUTE)),
+                    getOpenedWindows());
+        } else {
+            Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                    getCurrentView());
+            Assertions.assertEquals(Map.of(), getOpenedWindows());
+        }
+    }
+
+    @Test
+    void click_hidden_throwsWithoutClickEvent() {
+        RouterLink link = routerLinkView.staticRouterLink;
+        AtomicInteger clicks = new AtomicInteger();
+        link.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
+        link.setVisible(false);
+
+        Assertions.assertThrows(IllegalStateException.class, test(link)::click);
+
+        Assertions.assertEquals(0, clicks.get());
+        Assertions.assertSame(routerLinkView, getCurrentView());
     }
 
     private void assertNavigationSucceeded(RouterLinkTester<RouterLink> tester,
