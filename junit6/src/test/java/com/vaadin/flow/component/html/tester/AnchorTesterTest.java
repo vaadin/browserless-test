@@ -107,7 +107,7 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = ';', value = { "anchor-wildcard/a//b;a/b",
+    @CsvSource(delimiter = ';', value = { "anchor-wildcard/a//b;a//b",
             "anchor-wildcard\\a;a" })
     void anchorClick_wildcardHref_resolvedLikeBrowser(String href,
             String expectedPath) {

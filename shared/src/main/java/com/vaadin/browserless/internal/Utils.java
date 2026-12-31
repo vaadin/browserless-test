@@ -26,8 +26,11 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,11 +85,6 @@ public final class Utils {
             .compile("[a-zA-Z][a-zA-Z0-9+.-]*:");
 
     private static final Pattern QUERY_OR_FRAGMENT = Pattern.compile("[?#]");
-
-    // Leading ".." segments of a resolved path, which the browser drops
-    // instead of going above the root
-    private static final Pattern PARENT_SEGMENTS_ABOVE_ROOT = Pattern
-            .compile("^(?:/\\.\\.)+(?=/|$)");
 
     // A URL with a scheme (https:, mailto:) or a protocol-relative one
     // (//host/path)
@@ -232,13 +230,13 @@ public final class Utils {
      * slash in a link that is relative or has an {@code http:}, {@code https:},
      * {@code ws:}, {@code wss:}, {@code ftp:} or {@code file:} scheme.
      * {@code .} and {@code ..} segments are resolved, and a {@code ..} segment
-     * above the root is dropped. Other characters that are not allowed in a
-     * URI, such as a space, are percent-encoded. A {@code %} that does not
-     * start an escape is kept as is, so navigating to the location fails as the
-     * server fails to decode it. A link that is still not a valid URI is
-     * returned with only the dropped characters and backslashes changed if it
-     * is relative, and leaves the application if it has a scheme or starts with
-     * {@code //}.
+     * above the root is dropped. Empty segments are kept. Other characters that
+     * are not allowed in a URI, such as a space, are percent-encoded. A
+     * {@code %} that does not start an escape is kept as is, so navigating to
+     * the location fails as the server fails to decode it. A link that is still
+     * not a valid URI is returned with only the dropped characters and
+     * backslashes changed if it is relative, and leaves the application if it
+     * has a scheme or starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -255,25 +253,20 @@ public final class Utils {
         // URI rejects a lone %, so a character the link does not contain
         // stands in for it while the link is resolved
         char lonePercent = findUnusedCharacter(rewritten);
-        URI target;
+        URI link;
         try {
             String parsable = LONE_PERCENT.matcher(rewritten)
                     .replaceAll(String.valueOf(lonePercent));
-            target = requestUrl.resolve(basePath)
-                    .resolve(new URI(encodeIllegalCharacters(parsable)))
-                    .normalize();
+            link = new URI(encodeIllegalCharacters(parsable));
         } catch (URISyntaxException e) {
             return ABSOLUTE_URL.matcher(rewritten).lookingAt()
                     ? Optional.empty()
                     : Optional.of(rewritten);
         }
-        String path = target.getRawPath();
-        if (path != null) {
-            path = PARENT_SEGMENTS_ABOVE_ROOT.matcher(path).replaceFirst("");
-            if (path.isEmpty()) {
-                path = "/";
-            }
-        }
+        URI target = requestUrl.resolve(basePath).resolve(link);
+        // URI collapses empty segments when it resolves or normalizes a path,
+        // which the browser keeps, so the path is resolved separately
+        String path = resolvePath(basePath, link);
         // The mocked request reports its origin both as the request URL and
         // as scheme, server name and port, which differ: either one is the
         // application's own origin
@@ -352,6 +345,47 @@ public final class Utils {
                     + stripped.substring(end);
         }
         return stripped;
+    }
+
+    private static String resolvePath(String basePath, URI link) {
+        if (link.isOpaque()) {
+            return null;
+        }
+        String path = link.getRawPath();
+        if (link.getScheme() != null || link.getRawAuthority() != null) {
+            path = path.isEmpty() ? "/" : path;
+        } else if (path.isEmpty()) {
+            path = basePath;
+        } else if (!path.startsWith("/")) {
+            path = basePath + path;
+        }
+        return removeDotSegments(path);
+    }
+
+    // Resolves "." and ".." segments of an absolute path as the browser
+    // does: a ".." above the root is dropped, empty segments are kept, and
+    // a percent-encoded dot counts as a dot
+    private static String removeDotSegments(String path) {
+        String[] segments = path.split("/", -1);
+        Deque<String> output = new ArrayDeque<>();
+        for (int i = 1; i < segments.length; i++) {
+            String segment = segments[i].toLowerCase(Locale.ROOT).replace("%2e",
+                    ".");
+            boolean last = i == segments.length - 1;
+            if (segment.equals("..")) {
+                output.pollLast();
+                if (last) {
+                    output.add("");
+                }
+            } else if (segment.equals(".")) {
+                if (last) {
+                    output.add("");
+                }
+            } else {
+                output.add(segments[i]);
+            }
+        }
+        return "/" + String.join("/", output);
     }
 
     private static char findUnusedCharacter(String string) {
