@@ -124,10 +124,14 @@ class AnchorTesterTest extends BrowserlessTest {
         Anchor anchor = new Anchor("anchor?name=value", "Download");
         anchor.setDownload(true);
         anchor.setTarget(AnchorTarget.BLANK);
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
         UI.getCurrent().add(anchor);
 
         test(anchor).click();
 
+        Assertions.assertEquals(1, clicks.get());
         Assertions.assertSame(view, getCurrentView());
         Assertions.assertEquals("", UI.getCurrent().getActiveViewLocation()
                 .getQueryParameters().getQueryString());
