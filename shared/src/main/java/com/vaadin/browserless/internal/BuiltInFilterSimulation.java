@@ -73,9 +73,8 @@ final class BuiltInFilterSimulation extends DeclaredFunctionSimulation
 
     @Override
     public DomEventFilter isTargetSelf() {
-        // The event is dispatched on the element that listens for it, so the
-        // element is always the target
-        return answer(true);
+        // event.target === element
+        return answer(event().isAtTarget());
     }
 
     @Override

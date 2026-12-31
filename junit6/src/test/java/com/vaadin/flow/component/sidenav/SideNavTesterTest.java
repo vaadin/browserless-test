@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
@@ -160,13 +161,13 @@ class SideNavTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @CsvSource({ "false,false", "true,false", "false,true" })
     void clickItem_preventDefault_listenerRunsWithoutNavigation(
-            boolean routerIgnore) {
+            boolean routerIgnore, boolean onSideNav) {
         AtomicInteger clicks = new AtomicInteger();
         SideNavItem logout = new SideNavItem("Log Out", "sidenav-target/out");
         logout.setRouterIgnore(routerIgnore);
-        logout.getElement()
+        (onSideNav ? view.sideNav : logout).getElement()
                 .addEventListener("click", event -> clicks.incrementAndGet())
                 .preventDefault();
         view.sideNav.addItem(logout);

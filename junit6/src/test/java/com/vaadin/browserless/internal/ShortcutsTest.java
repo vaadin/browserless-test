@@ -16,18 +16,24 @@
 package com.vaadin.browserless.internal;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyModifier;
+import com.vaadin.flow.component.ShortcutRegistration;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
 
 import static com.vaadin.browserless.internal.Shortcuts.fireShortcut;
 import static com.vaadin.browserless.internal.Utils.getCurrentUI;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -152,6 +158,53 @@ class ShortcutsTest {
             assertFalse(clicked.get());
             fireShortcut(Key.KEY_A, KeyModifier.ALT);
             assertTrue(clicked.get());
+        }
+
+        @Test
+        void firedOnChild_bubblesToShortcutOfUI() {
+            Div child = new Div();
+            getCurrentUI().add(child);
+            shortcutListener(Key.ENTER);
+
+            Shortcuts._fireShortcut(child, Key.ENTER);
+
+            assertTrue(clicked.get());
+        }
+
+        @Test
+        void nonMatchingShortcutOnChild_doesNotStopBubbling() {
+            Div child = new Div();
+            getCurrentUI().add(child);
+            com.vaadin.flow.component.Shortcuts
+                    .addShortcutListener(child, () -> {
+                    }, Key.KEY_A).listenOn(child);
+            shortcutListener(Key.ENTER);
+
+            Shortcuts._fireShortcut(child, Key.ENTER);
+
+            assertTrue(clicked.get());
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = { false, true })
+        void listeningOnElementAndParent_runsOnceUnlessPropagationAllowed(
+                boolean allowEventPropagation) {
+            Div parent = new Div();
+            Div child = new Div();
+            parent.add(child);
+            getCurrentUI().add(parent);
+            AtomicInteger runs = new AtomicInteger();
+            ShortcutRegistration registration = com.vaadin.flow.component.Shortcuts
+                    .addShortcutListener(child, runs::incrementAndGet,
+                            Key.ENTER)
+                    .listenOn(child, parent);
+            if (allowEventPropagation) {
+                registration.allowEventPropagation();
+            }
+
+            Shortcuts._fireShortcut(child, Key.ENTER);
+
+            assertEquals(allowEventPropagation ? 2 : 1, runs.get());
         }
 
         @Test
