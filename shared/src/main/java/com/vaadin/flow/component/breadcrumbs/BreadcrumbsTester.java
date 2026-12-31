@@ -80,7 +80,8 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * listener changes its path, or disables, hides or removes it. An item
      * whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation.
+     * as an external navigation. An item without a path, such as the
+     * current-page item, is refused: the method throws and fires no event.
      *
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
@@ -105,7 +106,8 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * listener changes its path, or disables, hides or removes it. An item
      * whose path leaves the application, such as
      * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation.
+     * as an external navigation. An item without a path, such as the
+     * current-page item, is refused: the method throws and fires no event.
      *
      * @param index
      *            the zero-based position of the item in the trail

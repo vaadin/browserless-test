@@ -94,8 +94,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * The href is resolved against the application's base URL, as in the
      * browser. A relative link such as {@code ./view} or a fragment-only link
      * such as {@code #section} navigates to the route the browser would. This
-     * always goes through the router: unlike {@link #click()}, it ignores the
-     * anchor's target, router-ignore and download setting.
+     * always goes through the router: unlike {@link #click()}, it fires no DOM
+     * {@code click} event, so click listeners don't run and can't prevent the
+     * navigation, and it ignores the anchor's target, router-ignore and
+     * download setting.
      *
      * @return navigated view
      * @throws IllegalStateException
@@ -145,9 +147,10 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * removes the anchor.
      * <p>
      * For cases where you need to access the navigated view, use
-     * {@link #navigate()} instead as it returns the target view. It ignores the
-     * target, router-ignore and download setting, so it routes an in-app href
-     * that a click would not route because of them.
+     * {@link #navigate()} instead as it returns the target view. It fires no
+     * click event, so click listeners don't run. It also ignores the target,
+     * router-ignore and download setting, so it routes an in-app href that a
+     * click would not route because of them.
      *
      * @throws IllegalStateException
      *             if the anchor is not usable, if it links to a resource, or if
