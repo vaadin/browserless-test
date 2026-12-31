@@ -257,6 +257,29 @@ class RouterLinkTesterTest extends BrowserlessTest {
                 getCurrentView());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void click_listenerChangesTarget_followsTargetAsClicked(
+            boolean blankWhenClicked) {
+        RouterLink link = routerLinkView.staticRouterLink;
+        link.setOpenInNewBrowserTab(blankWhenClicked);
+        link.getElement().addEventListener("click",
+                event -> link.setOpenInNewBrowserTab(!blankWhenClicked));
+
+        test(link).click();
+
+        if (blankWhenClicked) {
+            Assertions.assertSame(routerLinkView, getCurrentView());
+            Assertions.assertEquals(
+                    Map.of("_blank", List.of(RouterLinkStaticTargetView.ROUTE)),
+                    getOpenedWindows());
+        } else {
+            Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                    getCurrentView());
+            Assertions.assertEquals(Map.of(), getOpenedWindows());
+        }
+    }
+
     private void assertNavigationSucceeded(RouterLinkTester<RouterLink> tester,
             Class<? extends AbstractTargetView> expectedTarget,
             String expectedMessage) {

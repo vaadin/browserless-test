@@ -116,8 +116,8 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * listener of the event prevents the default action, the link is not
      * followed and the current view stays. A link with a target other than
      * {@code _self}, such as {@code _blank}, opens its href in that window,
-     * recorded as an external navigation, and the current view stays. Otherwise
-     * the click navigates to the link's route, as {@link #navigate()} does. The
+     * recorded as an opened window, and the current view stays. Otherwise the
+     * click navigates to the link's route, as {@link #navigate()} does. The
      * link is followed as it was when clicked, even if a click listener
      * changes, hides or removes it.
      * <p>
