@@ -90,8 +90,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals(1, clicks.get());
         Assertions.assertEquals("breadcrumbs", currentPath());
-        Assertions.assertNull(((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @ParameterizedTest
@@ -113,8 +112,7 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
         test(view.breadcrumbs).clickItem("Link");
 
         Assertions.assertEquals("breadcrumbs-target", currentPath());
-        Assertions.assertNull(((MockPage) UI.getCurrent().getPage())
-                .getLastExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test

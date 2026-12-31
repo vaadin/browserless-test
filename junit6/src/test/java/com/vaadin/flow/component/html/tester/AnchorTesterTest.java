@@ -260,8 +260,8 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals(1, clicks.get());
         Assertions.assertSame(view, getCurrentView());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @ParameterizedTest
@@ -287,8 +287,8 @@ class AnchorTesterTest extends BrowserlessTest {
         test(anchor).click();
 
         Assertions.assertInstanceOf(AnchorView.class, getCurrentView());
-        Assertions.assertNull(getPage().getLastExternalNavigationURL());
-        Assertions.assertNull(getPage().getExternalNavigationURL("_blank"));
+        Assertions.assertNull(getExternalNavigationURL());
+        Assertions.assertNull(getExternalNavigationURL("_blank"));
     }
 
     @Test
@@ -423,6 +423,9 @@ class AnchorTesterTest extends BrowserlessTest {
         DownloadHandler resource = event -> event.getOutputStream()
                 .write("Hello world".getBytes(StandardCharsets.UTF_8));
         Anchor anchor = new Anchor(resource, "Home");
+        AtomicInteger clicks = new AtomicInteger();
+        anchor.getElement().addEventListener("click",
+                event -> clicks.incrementAndGet());
         UI.getCurrent().add(anchor);
 
         final IllegalStateException exception = assertThrows(
@@ -430,6 +433,7 @@ class AnchorTesterTest extends BrowserlessTest {
 
         Assertions.assertEquals("Anchor target seems to be a resource",
                 exception.getMessage());
+        Assertions.assertEquals(0, clicks.get());
     }
 
     @Test

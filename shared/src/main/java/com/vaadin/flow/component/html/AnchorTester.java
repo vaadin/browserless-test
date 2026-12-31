@@ -144,7 +144,8 @@ public class AnchorTester extends HtmlContainerTester<Anchor> {
      * followed if a click listener prevents the default action. The link is
      * followed as it was when clicked, even if a click listener changes its
      * href, target, router-ignore or download setting, or disables, hides or
-     * removes the anchor.
+     * removes the anchor. An anchor that links to a resource is refused: the
+     * method throws and fires no event.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view. It fires no
