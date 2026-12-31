@@ -74,14 +74,15 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item that matches the given label.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, the item
-     * navigates to its path unless a click listener prevents the default
-     * action. The item is followed as it was when clicked, even if a click
-     * listener changes its path, or disables, hides or removes it. An item
-     * whose path leaves the application, such as
-     * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation. An item without a path, such as the
-     * current-page item, is refused: the method throws and fires no event.
+     * the item. The event bubbles, so the click listeners of the item run, then
+     * those of its ancestors. Then, as in the browser, the item navigates to
+     * its path unless one of them prevents the default action. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, or disables, hides or removes it. An item whose path leaves the
+     * application, such as {@code https://example.com/path}, navigates outside
+     * the router, recorded as an external navigation. An item without a path,
+     * such as the current-page item, fires the click event and does nothing
+     * else.
      *
      * @param text
      *            the label of the breadcrumb item, not {@literal null}
@@ -91,8 +92,9 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             does not start an escape, such as {@code view?q=100%}. The
      *             browser's navigation fails the same way.
      * @throws IllegalStateException
-     *             if more than one item matches, or the item has no path (e.g.
-     *             the current-page item)
+     *             if more than one item matches, or if a click listener has an
+     *             expression that may prevent the default action and cannot be
+     *             evaluated without a browser
      */
     public void clickItem(String text) {
         ensureComponentIsUsable();
@@ -103,14 +105,15 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * Simulates a click on the item at the given position in the trail.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, the item
-     * navigates to its path unless a click listener prevents the default
-     * action. The item is followed as it was when clicked, even if a click
-     * listener changes its path, or disables, hides or removes it. An item
-     * whose path leaves the application, such as
-     * {@code https://example.com/path}, navigates outside the router, recorded
-     * as an external navigation. An item without a path, such as the
-     * current-page item, is refused: the method throws and fires no event.
+     * the item. The event bubbles, so the click listeners of the item run, then
+     * those of its ancestors. Then, as in the browser, the item navigates to
+     * its path unless one of them prevents the default action. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, or disables, hides or removes it. An item whose path leaves the
+     * application, such as {@code https://example.com/path}, navigates outside
+     * the router, recorded as an external navigation. An item without a path,
+     * such as the current-page item, fires the click event and does nothing
+     * else.
      *
      * @param index
      *            the zero-based position of the item in the trail
@@ -120,7 +123,8 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      *             that does not start an escape, such as {@code view?q=100%}.
      *             The browser's navigation fails the same way.
      * @throws IllegalStateException
-     *             if the item has no path (e.g. the current-page item)
+     *             if a click listener has an expression that may prevent the
+     *             default action and cannot be evaluated without a browser
      */
     public void clickItem(int index) {
         ensureComponentIsUsable();
@@ -138,14 +142,9 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
         // read before the listeners run on the server and may change, hide
         // or remove the item
         String path = item.getPath();
-        if (path == null) {
-            throw new IllegalStateException(
-                    "Breadcrumbs item '" + item.getText()
-                            + "' has no path and cannot be navigated to");
-        }
         ClientDomEvent click = ClientDomEvent.dispatchClick(item.getElement());
         click.fire();
-        if (!click.isDefaultPrevented()
+        if (path != null && !click.isDefaultPrevented()
                 && !Utils.handleExternalNavigation(path, null, false)) {
             UI.getCurrent()
                     .navigate(Utils.toApplicationLocation(path).orElseThrow());

@@ -34,6 +34,8 @@ import com.vaadin.flow.component.ShortcutRegistration.ShortcutFilterJs;
 import com.vaadin.flow.dom.BuiltInDomEventJs;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.dom.Node;
+import com.vaadin.flow.dom.ShadowRoot;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.JavaScriptSemantics;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
@@ -52,6 +54,14 @@ import com.vaadin.flow.shared.JsonConstants;
  * This class does the same for a simulated event, so that filtered listeners
  * see the same data as in the browser, and whether a listener prevented the
  * default action is known when the event is dispatched, as in the browser.
+ * <p>
+ * The event bubbles like a native one: it is dispatched on the target element
+ * first, then on each of its ancestors. A shadow root is crossed to its host.
+ * The ancestors are collected before any expression is evaluated. Calling
+ * {@code stopPropagation()} on the event stops it from reaching the next
+ * ancestor. The expressions of every element on the way are evaluated when the
+ * event is dispatched, before any listener runs on the server, so a listener
+ * cannot change whether the default action is prevented.
  * <p>
  * Only the subset of JavaScript that such expressions use is supported:
  * property reads and the {@code preventDefault()}, {@code stopPropagation()}
@@ -102,17 +112,21 @@ public final class ClientDomEvent {
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
             false);
 
-    private final Element element;
     private final String type;
     private final Map<String, Object> properties;
     private final Set<String> modifierState;
-    private final ObjectNode eventData = JacksonUtils.createObjectNode();
+    /**
+     * The elements the event reached, the target first, with the event data
+     * evaluated for each.
+     */
+    private final List<Dispatch> dispatches = new ArrayList<>();
+    private Dispatch current;
     private boolean defaultPrevented;
+    private boolean propagationStopped;
     private String unknownPreventDefault;
 
-    private ClientDomEvent(Element element, String type,
-            Map<String, Object> properties, Set<String> modifierState) {
-        this.element = element;
+    private ClientDomEvent(String type, Map<String, Object> properties,
+            Set<String> modifierState) {
         this.type = type;
         this.properties = properties;
         this.modifierState = modifierState;
@@ -120,7 +134,8 @@ public final class ClientDomEvent {
 
     /**
      * Dispatches an event of the given type on the given element, the way the
-     * browser does: the registered expressions are evaluated against an event
+     * browser does: the event bubbles from the element through its ancestors,
+     * and the expressions registered on each are evaluated against an event
      * object with the given properties, giving the event data and whether the
      * default action was prevented.
      * <p>
@@ -194,8 +209,36 @@ public final class ClientDomEvent {
             Map<String, ?> properties, Set<String> modifierState) {
         Map<String, Object> eventProperties = new LinkedHashMap<>(properties);
         eventProperties.putIfAbsent("type", type);
-        ClientDomEvent event = new ClientDomEvent(element, type,
-                eventProperties, modifierState);
+        ClientDomEvent event = new ClientDomEvent(type, eventProperties,
+                modifierState);
+        for (Element reached : propagationPath(element)) {
+            event.dispatchOn(reached);
+            if (event.propagationStopped) {
+                break;
+            }
+        }
+        return event;
+    }
+
+    private static List<Element> propagationPath(Element target) {
+        List<Element> path = new ArrayList<>();
+        Node<?> node = target;
+        while (node != null) {
+            if (node instanceof ShadowRoot shadowRoot) {
+                node = shadowRoot.getHost();
+            } else {
+                Element element = (Element) node;
+                path.add(element);
+                node = element.getParentNode();
+            }
+        }
+        return path;
+    }
+
+    private void dispatchOn(Element element) {
+        current = new Dispatch(element, element.getNode().isAttached(),
+                JacksonUtils.createObjectNode());
+        dispatches.add(current);
         ElementListenerMap listeners = element.getNode()
                 .getFeature(ElementListenerMap.class);
         for (String expression : listeners.getExpressions(type)) {
@@ -204,13 +247,12 @@ public final class ClientDomEvent {
             if (!expression.startsWith(JsonConstants.SYNCHRONIZE_PROPERTY_TOKEN)
                     && !expression.startsWith(
                             JsonConstants.MAP_STATE_NODE_EVENT_DATA)) {
-                event.evaluate(expression);
+                evaluate(expression);
             }
         }
         for (SnippetEntry snippet : listeners.getSnippetEntries(type)) {
-            event.run(snippet);
+            run(snippet);
         }
-        return event;
     }
 
     /**
@@ -232,11 +274,19 @@ public final class ClientDomEvent {
 
     /**
      * Sends the event to the server, running the listeners whose filter
-     * matched.
+     * matched, on the target element first and then on the ancestors the event
+     * reached. An element that a listener detached before its turn is skipped,
+     * as the server ignores an event for a detached element.
      */
     public void fire() {
-        element.getNode().getFeature(ElementListenerMap.class)
-                .fireEvent(new DomEvent(element, type, eventData));
+        for (Dispatch dispatch : dispatches) {
+            Element element = dispatch.element();
+            if (dispatch.attached() && !element.getNode().isAttached()) {
+                continue;
+            }
+            element.getNode().getFeature(ElementListenerMap.class).fireEvent(
+                    new DomEvent(element, type, dispatch.eventData()));
+        }
     }
 
     private void evaluate(String expression) {
@@ -327,6 +377,16 @@ public final class ClientDomEvent {
     }
 
     /**
+     * Gets whether the event is being dispatched on its target, rather than on
+     * an ancestor it bubbled to.
+     *
+     * @return {@code true} if the element now dispatched on is the target
+     */
+    boolean isAtTarget() {
+        return dispatches.size() == 1;
+    }
+
+    /**
      * Prevents the default action of the event, as
      * {@code event.preventDefault()} does.
      */
@@ -334,17 +394,26 @@ public final class ClientDomEvent {
         defaultPrevented = true;
     }
 
+    /**
+     * Stops the event from bubbling to the next ancestor, as
+     * {@code event.stopPropagation()} does. The other expressions of the
+     * element the event is dispatched on are still evaluated.
+     */
+    void stopPropagation() {
+        propagationStopped = true;
+    }
+
     private void putEventData(String expression, Object value) {
         if (value instanceof Boolean bool) {
-            eventData.put(expression, bool);
+            current.eventData().put(expression, bool);
         } else if (value instanceof Double number) {
             if (number == Math.rint(number) && !Double.isInfinite(number)) {
-                eventData.put(expression, number.longValue());
+                current.eventData().put(expression, number.longValue());
             } else {
-                eventData.put(expression, number);
+                current.eventData().put(expression, number);
             }
         } else if (value instanceof String string) {
-            eventData.put(expression, string);
+            current.eventData().put(expression, string);
         }
         // undefined is left out, as JSON.stringify does
     }
@@ -352,9 +421,7 @@ public final class ClientDomEvent {
     private Object invoke(String method, String expression) {
         switch (method) {
         case "preventDefault" -> defaultPrevented = true;
-        case "stopPropagation" -> {
-            // Only the target element is simulated, there is nothing to stop
-        }
+        case "stopPropagation" -> stopPropagation();
         default -> throw unsupported(expression);
         }
         return null;
@@ -366,6 +433,20 @@ public final class ClientDomEvent {
         }
         Object value = properties.get(property);
         return value instanceof Number number ? number.doubleValue() : value;
+    }
+
+    /**
+     * The event as dispatched on one element.
+     *
+     * @param element
+     *            the element the event reached
+     * @param attached
+     *            whether the element was attached when the event reached it
+     * @param eventData
+     *            the event data evaluated for the listeners of the element
+     */
+    private record Dispatch(Element element, boolean attached,
+            ObjectNode eventData) {
     }
 
     private static UnsupportedExpressionException unsupported(

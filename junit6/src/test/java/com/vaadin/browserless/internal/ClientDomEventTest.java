@@ -141,14 +141,52 @@ class ClientDomEventTest {
     }
 
     @Test
-    void dispatch_stopPropagation_doesNotPreventDefault() {
+    void dispatch_bubblesThroughAncestorsAndShadowRoot() {
+        Element host = new Element("div");
+        Element parent = new Element("span");
+        host.attachShadow().appendChild(parent);
+        parent.appendChild(element);
+        List<String> runs = new ArrayList<>();
+        element.addEventListener("click",
+                event -> runs.add("target "
+                        + event.getEventData().get("event.button").asInt()))
+                .addEventData("event.button");
+        element.addEventListener("click", event -> runs.add("target self"))
+                .setFilterExpression(DomEventFilter.isTargetSelf());
+        parent.addEventListener("click", event -> runs
+                .add("parent " + event.getEventData().has("event.button")));
+        parent.addEventListener("click", event -> runs.add("parent self"))
+                .setFilterExpression(DomEventFilter.isTargetSelf());
+        host.addEventListener("click",
+                event -> runs.add("host "
+                        + event.getEventData().get("event.defaultPrevented")))
+                .addEventData("event.defaultPrevented");
+        parent.addEventListener("click", event -> {
+        }).preventDefault();
+
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+        event.fire();
+
+        assertEquals(
+                List.of("target 0", "target self", "parent false", "host true"),
+                runs);
+        assertTrue(event.isDefaultPrevented());
+    }
+
+    @Test
+    void dispatch_stopPropagation_stopsBubblingButNotDefault() {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add);
         element.addEventListener("click", fired::add).stopPropagation();
+        element.addEventListener("click", fired::add);
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
         event.fire();
 
         assertFalse(event.isDefaultPrevented());
-        assertEquals(1, fired.size());
+        assertEquals(List.of(element, element),
+                fired.stream().map(DomEvent::getSource).toList());
     }
 
     @Test

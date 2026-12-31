@@ -56,16 +56,16 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * node and click on the desired item.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, an item
-     * without a path is expanded or collapsed, and an item with a path
-     * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path leaves the application, navigates
-     * outside the router, recorded as an external navigation. An item with a
-     * target other than {@code _self}, such as one that opens in a new browser
-     * tab, opens its path in that window and leaves the current view as it is.
-     * The item is followed as it was when clicked, even if a click listener
-     * changes its path, target or router-ignore setting, or disables, hides or
-     * removes it.
+     * the item. The event bubbles, so the click listeners of the item run, then
+     * those of its ancestors. Then, as in the browser, an item without a path
+     * is expanded or collapsed, and an item with a path navigates there unless
+     * one of them prevents the default action. A router-ignored item, or one
+     * whose path leaves the application, navigates outside the router, recorded
+     * as an external navigation. An item with a target other than
+     * {@code _self}, such as one that opens in a new browser tab, opens its
+     * path in that window and leaves the current view as it is. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, target or router-ignore setting, or disables, hides or removes it.
      *
      * <pre>
      * {@code
@@ -111,16 +111,16 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * collapsed nodes cannot be clicked and an exception is thrown.
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
-     * the item, so its click listeners run. Then, as in the browser, an item
-     * without a path is expanded or collapsed, and an item with a path
-     * navigates there unless a click listener prevents the default action. A
-     * router-ignored item, or one whose path leaves the application, navigates
-     * outside the router, recorded as an external navigation. An item with a
-     * target other than {@code _self}, such as one that opens in a new browser
-     * tab, opens its path in that window and leaves the current view as it is.
-     * The item is followed as it was when clicked, even if a click listener
-     * changes its path, target or router-ignore setting, or disables, hides or
-     * removes it.
+     * the item. The event bubbles, so the click listeners of the item run, then
+     * those of its ancestors. Then, as in the browser, an item without a path
+     * is expanded or collapsed, and an item with a path navigates there unless
+     * one of them prevents the default action. A router-ignored item, or one
+     * whose path leaves the application, navigates outside the router, recorded
+     * as an external navigation. An item with a target other than
+     * {@code _self}, such as one that opens in a new browser tab, opens its
+     * path in that window and leaves the current view as it is. The item is
+     * followed as it was when clicked, even if a click listener changes its
+     * path, target or router-ignore setting, or disables, hides or removes it.
      *
      * <pre>
      * {@code

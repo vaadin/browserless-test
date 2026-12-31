@@ -113,8 +113,9 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
     /**
      * Click the router-link like a user would in the browser.
      * <p>
-     * The click fires a DOM {@code click} event on the link first. If a
-     * listener of the event prevents the default action, the link is not
+     * The click fires a DOM {@code click} event on the link first. The event
+     * bubbles, so the click listeners of the link run, then those of its
+     * ancestors. If one of them prevents the default action, the link is not
      * followed and the current view stays. A link with a target other than
      * {@code _self} opens its href in that window, and the current view stays:
      * {@code _blank} or a named window is recorded as an opened window,
