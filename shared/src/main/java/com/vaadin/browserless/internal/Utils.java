@@ -233,10 +233,11 @@ public final class Utils {
      * above the root is dropped. Empty segments are kept, and a percent-encoded
      * dot counts as a dot. Other characters that are not allowed in a URI, such
      * as a space, are percent-encoded. A {@code %} that does not start an
-     * escape is kept as is, so navigating to the location fails as the server
-     * fails to decode it. A link that is still not a valid URI is returned with
-     * only the dropped characters and backslashes changed if it is relative,
-     * and leaves the application if it has a scheme or starts with {@code //}.
+     * escape is kept as is. In the query string, it makes navigating to the
+     * location fail, as the server fails to decode it. A link that is still not
+     * a valid URI is returned with only the dropped characters and backslashes
+     * changed if it is relative, and leaves the application if it has a scheme
+     * or starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
