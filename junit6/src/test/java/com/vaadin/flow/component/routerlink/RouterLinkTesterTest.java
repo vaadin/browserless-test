@@ -252,6 +252,8 @@ class RouterLinkTesterTest extends BrowserlessTest {
         Assertions.assertSame(routerLinkView, getCurrentView());
         Assertions.assertEquals(RouterLinkStaticTargetView.ROUTE,
                 getExternalNavigationURL());
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                test(routerLinkView.staticRouterLink).navigate());
     }
 
     @Test
@@ -268,6 +270,8 @@ class RouterLinkTesterTest extends BrowserlessTest {
         Assertions.assertSame(routerLinkView, getCurrentView());
         Assertions.assertNull(getExternalNavigationURL());
         Assertions.assertEquals(Map.of(), getOpenedWindows());
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                test(link).navigate());
     }
 
     @Test

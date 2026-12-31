@@ -235,11 +235,11 @@ public final class Utils {
      * link it handles. Other characters that are not allowed in a URI, such as
      * a space, are percent-encoded. A {@code [} or {@code ]} outside the host
      * is kept as is, and so is a {@code %} that does not start an escape. In
-     * the query string, a lone {@code %} it makes navigating to the location
-     * fail, as the server fails to decode it. A link that is still not a valid
-     * URI is returned with only the dropped characters and backslashes changed
-     * if it is relative, and leaves the application if it has a scheme or
-     * starts with {@code //}.
+     * the query string, a lone {@code %} makes navigating to the location fail,
+     * as the server cannot decode it. A link that is still not a valid URI is
+     * returned with only the dropped characters and backslashes changed if it
+     * is relative, and leaves the application if it has a scheme or starts with
+     * {@code //}.
      *
      * @param url
      *            the link to resolve, not null.

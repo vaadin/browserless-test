@@ -91,7 +91,7 @@ class UtilsTest {
             "'http://[bad\\docs?a=%',", "'docs\\a b[?a=%', 'docs/a%20b[?a=%'",
             "'../docs/a[1]', 'docs/a[1]'",
             "'http://localhost:8080/x/../a[1]?b=[]#[c]', 'a[1]?b=[]#[c]'",
-            "'http://[::1]:8080/docs',", "'docs#a#b', 'docs#a#b'",
+            "'//localhost:8080/a[1]', 'a[1]'", "'docs#a#b', 'docs#a#b'",
             "' docs\t/a\n', 'docs/a'" })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {

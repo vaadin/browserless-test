@@ -123,17 +123,16 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * cannot be run without a browser is assumed not to prevent the default
      * action or stop the propagation, and a warning is logged. A link without a
      * route has no href, so it is not followed either. A link with the
-     * {@code download} attribute and an in-app href downloads it in the
-     * browser, so the current view stays and no navigation is recorded. A link
-     * with a target other than {@code _self} opens its href in that window, and
-     * the current view stays: {@code _blank} or a named window is recorded as
-     * an opened window, {@code _parent} or {@code _top} as an external
-     * navigation of the current window. A link with the {@code router-ignore}
-     * attribute is loaded as a full page, recorded as an external navigation of
-     * the current window, and the current view stays. Otherwise the click
-     * navigates to the link's route, as {@link #navigate()} does. The link is
-     * followed as it was when clicked, even if a click listener changes, hides
-     * or removes it.
+     * {@code download} attribute is downloaded in the browser, so the current
+     * view stays and no navigation is recorded. A link with a target other than
+     * {@code _self} opens its href in that window, and the current view stays:
+     * {@code _blank} or a named window is recorded as an opened window,
+     * {@code _parent} or {@code _top} as an external navigation of the current
+     * window. A link with the {@code router-ignore} attribute is loaded as a
+     * full page, recorded as an external navigation of the current window, and
+     * the current view stays. Otherwise the click navigates to the link's
+     * route, as {@link #navigate()} does. The link is followed as it was when
+     * clicked, even if a click listener changes, hides or removes it.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
@@ -163,9 +162,9 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
         if (click.isDefaultPrevented() || !hasHref) {
             return;
         }
-        // The browser ignores the download attribute of a cross-origin link
-        // and follows it instead
-        if (download && Utils.toApplicationLocation(href).isPresent()) {
+        // A RouterLink always links to a route of the application, so the
+        // browser downloads it rather than following it
+        if (download) {
             return;
         }
         if (!Utils.handleExternalNavigation(href, target, routerIgnore)) {
