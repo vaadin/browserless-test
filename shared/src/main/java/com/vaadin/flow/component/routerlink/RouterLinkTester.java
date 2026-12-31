@@ -16,7 +16,6 @@
 package com.vaadin.flow.component.routerlink;
 
 import java.net.URI;
-import java.util.Map;
 import java.util.Optional;
 
 import com.vaadin.browserless.ComponentTester;
@@ -40,13 +39,6 @@ import com.vaadin.flow.router.RouterLink;
  */
 @Tests(RouterLink.class)
 public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
-
-    // The native event properties of a plain left click, matching the data
-    // Clickable.click() sends
-    private static final Map<String, Object> LEFT_CLICK = Map.of("button", 0,
-            "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
-            "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
-            false);
 
     /**
      * Wrap given component for testing.
@@ -114,15 +106,7 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      */
     public HasElement navigate() {
         ensureComponentIsUsable();
-        String path = getPath();
-        if (getRoute().isEmpty()) {
-            throw new IllegalStateException(
-                    "Application route not found for path " + path);
-        }
-
-        UI.getCurrent().navigate(path, getQueryParameters());
-        return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
-                .get(0);
+        return navigateTo(getHref());
     }
 
     /**
@@ -133,31 +117,47 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * followed and the current view stays. A link with a target other than
      * {@code _self}, such as {@code _blank}, opens its href in that window,
      * recorded as an external navigation, and the current view stays. Otherwise
-     * the click navigates to the link's route, as {@link #navigate()} does.
+     * the click navigates to the link's route, as {@link #navigate()} does. The
+     * link is followed as it was when clicked, even if a click listener
+     * changes, hides or removes it.
      * <p>
      * For cases where you need to access the navigated view, use
      * {@link #navigate()} instead as it returns the target view.
      *
      * @throws IllegalStateException
-     *             if the router-link is not usable, or if the router has to
-     *             handle the link but its href is not a route of the
-     *             application
+     *             if the router-link is not usable, if a click listener has an
+     *             expression that may prevent the default action and cannot be
+     *             evaluated without a browser, or if the router has to handle
+     *             the link but its href is not a route of the application
      */
     @Override
     public void click() {
         ensureComponentIsUsable();
-        // The browser dispatches the click to the link's listeners before the
-        // router link handler sees it, so whether a listener prevented the
-        // default action is settled before any listener runs on the server.
+        // The browser follows the link as it is at click time. The click
+        // listeners run on the server only afterwards, and whether one
+        // prevented the default action is settled before they run.
+        String href = getHref();
+        String target = getComponent().getTarget();
         ClientDomEvent click = ClientDomEvent
-                .dispatch(getComponent().getElement(), "click", LEFT_CLICK);
+                .dispatchClick(getComponent().getElement());
         click.fire();
-        if (click.isDefaultPrevented()) {
-            return;
+        if (!click.isDefaultPrevented()
+                && !Utils.handleExternalNavigation(href, target, false)) {
+            navigateTo(href);
         }
-        if (!Utils.handleExternalNavigation(getHref(),
-                getComponent().getTarget(), false)) {
-            navigate();
+    }
+
+    private static HasElement navigateTo(String href) {
+        URI uri = URI.create(href);
+        String path = uri.getPath();
+        if (RouteConfiguration.forSessionScope().getRoute(path).isEmpty()) {
+            throw new IllegalStateException(
+                    "Application route not found for path " + path);
         }
+
+        UI.getCurrent().navigate(path,
+                QueryParameters.fromString(uri.getRawQuery()));
+        return UI.getCurrent().getInternals().getActiveRouterTargetsChain()
+                .get(0);
     }
 }

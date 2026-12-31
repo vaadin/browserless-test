@@ -213,8 +213,11 @@ class RouterLinkTesterTest extends BrowserlessTest {
     void click_clickListener_listenerRunsAndPreventDefaultStopsNavigation(
             boolean preventDefault) {
         AtomicInteger clicks = new AtomicInteger();
+        // The filter matches only a plain left click
         var registration = routerLinkView.staticRouterLink.getElement()
-                .addEventListener("click", event -> clicks.incrementAndGet());
+                .addEventListener("click", event -> clicks.incrementAndGet())
+                .setFilter("event.button === 0 && event.detail === 1"
+                        + " && !event.ctrlKey");
         if (preventDefault) {
             registration.preventDefault();
         }
@@ -228,6 +231,20 @@ class RouterLinkTesterTest extends BrowserlessTest {
             Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
                     getCurrentView());
         }
+    }
+
+    @Test
+    void click_listenerHidesLink_followsLinkAsClicked() {
+        RouterLink link = routerLinkView.staticRouterLink;
+        link.getElement().addEventListener("click", event -> {
+            link.setVisible(false);
+            link.setRoute(RouterLinkUrlParameterTargetView.class);
+        });
+
+        test(link).click();
+
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                getCurrentView());
     }
 
     private void assertNavigationSucceeded(RouterLinkTester<RouterLink> tester,

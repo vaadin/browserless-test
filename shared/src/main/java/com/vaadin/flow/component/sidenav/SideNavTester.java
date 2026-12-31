@@ -16,7 +16,6 @@
 package com.vaadin.flow.component.sidenav;
 
 import java.util.List;
-import java.util.Map;
 
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.browserless.Tests;
@@ -33,13 +32,6 @@ import com.vaadin.flow.component.UI;
  */
 @Tests(SideNav.class)
 public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
-
-    // The native event properties of a plain left click, matching the data
-    // Clickable.click() sends
-    private static final Map<String, Object> LEFT_CLICK = Map.of("button", 0,
-            "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
-            "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
-            false);
 
     /**
      * Wrap given component for testing.
@@ -259,8 +251,8 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
         // the router link handler sees it, so whether a listener prevented
         // the default action is settled at click time, before any listener
         // runs on the server.
-        ClientDomEvent click = ClientDomEvent.dispatch(navItem.getElement(),
-                "click", LEFT_CLICK);
+        ClientDomEvent click = ClientDomEvent
+                .dispatchClick(navItem.getElement());
         click.fire();
         String path = navItem.getPath();
         if (path == null) {
