@@ -165,6 +165,31 @@ class SideNavTesterTest extends BrowserlessTest {
         Assertions.assertNull(getExternalNavigationURL());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "disable", "hide", "remove", "path", "target",
+            "routerIgnore" })
+    void clickItem_listenerChangesItem_followsLinkAsClicked(String change) {
+        SideNavItem item = new SideNavItem("Changing",
+                "sidenav-target/clicked");
+        item.getElement().addEventListener("click", event -> {
+            switch (change) {
+            case "disable" -> item.setEnabled(false);
+            case "hide" -> item.setVisible(false);
+            case "remove" -> item.removeFromParent();
+            case "path" -> item.setPath("sidenav-target/changed");
+            case "target" -> item.setOpenInNewBrowserTab(true);
+            case "routerIgnore" -> item.setRouterIgnore(true);
+            default -> throw new IllegalArgumentException(change);
+            }
+        });
+        view.sideNav.addItem(item);
+
+        sideNav_.clickItem("Changing");
+
+        assertNavigatedToTargetViewWithParam("clicked");
+        Assertions.assertNull(getExternalNavigationURL());
+    }
+
     @Test
     void clickItem_routerIgnore_navigatesOutsideRouter() {
         SideNavItem item = new SideNavItem("Outside", "sidenav-target/out");
