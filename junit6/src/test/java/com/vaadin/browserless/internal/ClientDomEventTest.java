@@ -420,9 +420,15 @@ class ClientDomEventTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "isTargetMatching", "isOutsideEditableField" })
+    @CsvSource({ "isTargetMatching,false", "isOutsideEditableField,false",
+            "isTargetMatching,true" })
     void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows(
-            String method) {
+            String method, boolean hasParent) {
+        Element parent = new Element("div");
+        if (hasParent) {
+            parent.appendChild(element);
+        }
+        parent.addEventListener("click", fired::add);
         DomEventFilter filter = "isTargetMatching".equals(method)
                 ? DomEventFilter.isTargetMatching("div")
                 : DomEventFilter.isOutsideEditableField();
@@ -430,7 +436,14 @@ class ClientDomEventTest {
                 .setFilterExpression(filter);
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        event.fire();
+        if (hasParent) {
+            // Whether the filter stopped the propagation cannot be known
+            IllegalStateException e = assertThrows(IllegalStateException.class,
+                    event::fire);
+            assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+        } else {
+            event.fire();
+        }
 
         assertTrue(fired.isEmpty());
         IllegalStateException e = assertThrows(IllegalStateException.class,
