@@ -78,7 +78,17 @@ class UtilsTest {
             "'#top', ''", "'/#top', ''", "'http://localhost:8080/#top', ''",
             "'docs?a=b c', 'docs?a=b%20c'",
             "'http://localhost:8080/a b', 'a%20b'",
-            "'docs?a=100%', 'docs?a=100%25'", "'http://[bad/docs',",
+            "'docs?a=100%', 'docs?a=100%'", "'http://[bad/docs',",
+            "../docs, docs", "/a/./../../docs, docs",
+            "http://localhost:8080/../docs, docs", "a//b/%2E%2e/docs, a/docs",
+            "a//../b, a/b", "'docs/a/..', 'docs/'",
+            "'http://localhost:8080/a//b/.', 'a/b/'", "'docs\\a', docs/a",
+            "'\\\\vaadin.com/docs',", "'docs?a=\\b', 'docs?a=%5Cb'",
+            "'http://localhost:8080/docs\\a', docs/a",
+            "'docs#a\\b', 'docs#a%5Cb'",
+            "'http://localhost:8080/docs?a=100%', 'docs?a=100%'",
+            "'/x/../docs/100%?a=%#%', 'docs/100%?a=%#%'",
+            "'http://[bad\\docs?a=%',", "'docs\\a b[?a=%', 'docs/a b[?a=%'",
             "'docs#a#b', 'docs#a#b'", "' docs\t/a\n', 'docs/a'" })
     void toApplicationLocation_resolvesAgainstApplicationOrigin(String url,
             String expectedLocation) {

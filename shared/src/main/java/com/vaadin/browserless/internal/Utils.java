@@ -26,9 +26,13 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.vaadin.browserless.mocks.MockHttpSession;
@@ -64,15 +68,28 @@ public final class Utils {
     private static final Pattern URL_STRIPPED_CHARACTERS = Pattern
             .compile("^[\\x00-\\x20]+|[\\x00-\\x20]+$|[\\t\\n\\r]");
 
-    // Characters the browser percent-encodes in a link but URI rejects, and
-    // a % that does not start an escape
+    // Characters the browser percent-encodes in a link but URI rejects
     private static final Pattern ILLEGAL_URI_CHARACTER = Pattern
-            .compile("[\\x00-\\x20\"<>\\\\^`{|}\\x7F]|%(?![0-9a-fA-F]{2})");
+            .compile("[\\x00-\\x20\"<>\\\\^`{|}\\x7F]");
+
+    // A % that does not start an escape, which the browser keeps as is
+    private static final Pattern LONE_PERCENT = Pattern
+            .compile("%(?![0-9a-fA-F]{2})");
+
+    // A URL scheme the browser parses as a special one, in which a backslash
+    // before the query is read as a slash
+    private static final Pattern SPECIAL_SCHEME = Pattern
+            .compile("(?i)(?:https?|wss?|ftp|file):");
+
+    private static final Pattern URL_SCHEME = Pattern
+            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:");
+
+    private static final Pattern QUERY_OR_FRAGMENT = Pattern.compile("[?#]");
 
     // A URL with a scheme (https:, mailto:) or a protocol-relative one
     // (//host/path)
     private static final Pattern ABSOLUTE_URL = Pattern
-            .compile("[a-zA-Z][a-zA-Z0-9+.-]*:|//");
+            .compile(URL_SCHEME.pattern() + "|//");
 
     private static final Class<?> POLYMER_TEMPLATE_CLASS = findClass(
             "com.vaadin.flow.component.polymertemplate.PolymerTemplate");
@@ -206,11 +223,22 @@ public final class Utils {
      * name and server port both count as that origin. A link to another origin,
      * such as {@code https://example.com/view} or {@code //example.com/view}, a
      * link with another scheme, such as {@code mailto:...}, and a link outside
-     * the context path leave it. As in the browser, leading and trailing spaces
-     * and any tab or newline are dropped first, and other characters that are
-     * not allowed in a URI, such as a space, are percent-encoded. A link that
-     * is still not a valid URI is returned as is if it is relative, and leaves
-     * the application if it has a scheme or starts with {@code //}.
+     * the context path leave it.
+     * <p>
+     * As in the browser, leading and trailing spaces and any tab or newline are
+     * dropped first. A backslash before the query or fragment is read as a
+     * slash in a link that is relative or has an {@code http:}, {@code https:},
+     * {@code ws:}, {@code wss:}, {@code ftp:} or {@code file:} scheme.
+     * {@code .} and {@code ..} segments are resolved, and a {@code ..} segment
+     * above the root is dropped, and a percent-encoded dot counts as a dot.
+     * Empty segments are then dropped, as the client-side router does for a
+     * link it handles. Other characters that are not allowed in a URI, such as
+     * a space, are percent-encoded. A {@code %} that does not start an escape
+     * is kept as is. In the query string, it makes navigating to the location
+     * fail, as the server fails to decode it. A link that is still not a valid
+     * URI is returned with only the dropped characters and backslashes changed
+     * if it is relative, and leaves the application if it has a scheme or
+     * starts with {@code //}.
      *
      * @param url
      *            the link to resolve, not null.
@@ -223,15 +251,25 @@ public final class Utils {
         VaadinServletRequest request = (VaadinServletRequest) getCurrentRequest();
         URI requestUrl = URI.create(request.getRequestURL().toString());
         String basePath = request.getContextPath() + "/";
-        URI target;
+        String rewritten = rewriteLikeBrowser(url);
+        // URI rejects a lone %, so a character the link does not contain
+        // stands in for it while the link is resolved
+        char lonePercent = findUnusedCharacter(rewritten);
+        URI link;
         try {
-            target = requestUrl.resolve(basePath)
-                    .resolve(new URI(encodeIllegalCharacters(url)));
+            String parsable = LONE_PERCENT.matcher(rewritten)
+                    .replaceAll(String.valueOf(lonePercent));
+            link = new URI(encodeIllegalCharacters(parsable));
         } catch (URISyntaxException e) {
-            return ABSOLUTE_URL.matcher(url).lookingAt() ? Optional.empty()
-                    : Optional.of(url);
+            return ABSOLUTE_URL.matcher(rewritten).lookingAt()
+                    ? Optional.empty()
+                    : Optional.of(rewritten);
         }
-        String path = target.getRawPath();
+        URI target = requestUrl.resolve(basePath).resolve(link);
+        // URI keeps a ".." above the root, and drops empty segments before it
+        // resolves dot segments, so "a//../b" would become "b" instead of the
+        // browser's "a/b": the path is resolved separately
+        String path = resolvePath(basePath, link);
         // The mocked request reports its origin both as the request URL and
         // as scheme, server name and port, which differ: either one is the
         // application's own origin
@@ -255,7 +293,7 @@ public final class Utils {
         if (target.getRawFragment() != null && !location.isEmpty()) {
             location += "#" + target.getRawFragment();
         }
-        return Optional.of(location);
+        return Optional.of(location.replace(lonePercent, '%'));
     }
 
     /**
@@ -296,11 +334,76 @@ public final class Utils {
         return false;
     }
 
-    private static String encodeIllegalCharacters(String url) {
+    private static String rewriteLikeBrowser(String url) {
         // As the browser's URL parser, drop leading and trailing spaces and
-        // control characters, and any tab or newline, before encoding
+        // control characters, and any tab or newline, and read a backslash
+        // before the query of a special or relative URL as a slash
         String stripped = URL_STRIPPED_CHARACTERS.matcher(url).replaceAll("");
-        return ILLEGAL_URI_CHARACTER.matcher(stripped).replaceAll(
+        if (SPECIAL_SCHEME.matcher(stripped).lookingAt()
+                || !URL_SCHEME.matcher(stripped).lookingAt()) {
+            Matcher queryOrFragment = QUERY_OR_FRAGMENT.matcher(stripped);
+            int end = queryOrFragment.find() ? queryOrFragment.start()
+                    : stripped.length();
+            return stripped.substring(0, end).replace('\\', '/')
+                    + stripped.substring(end);
+        }
+        return stripped;
+    }
+
+    private static String resolvePath(String basePath, URI link) {
+        if (link.isOpaque()) {
+            return null;
+        }
+        String path = link.getRawPath();
+        if (link.getScheme() != null || link.getRawAuthority() != null) {
+            path = path.isEmpty() ? "/" : path;
+        } else if (path.isEmpty()) {
+            path = basePath;
+        } else if (!path.startsWith("/")) {
+            path = basePath + path;
+        }
+        return removeDotSegments(path);
+    }
+
+    // Resolves "." and ".." segments of an absolute path as the browser
+    // does, with a ".." above the root dropped and a percent-encoded dot
+    // counted as a dot. Then drops empty segments, as the client-side router
+    // does for a link it handles
+    private static String removeDotSegments(String path) {
+        String[] segments = path.split("/", -1);
+        Deque<String> output = new ArrayDeque<>();
+        for (int i = 1; i < segments.length; i++) {
+            String segment = segments[i].toLowerCase(Locale.ROOT).replace("%2e",
+                    ".");
+            boolean last = i == segments.length - 1;
+            if (segment.equals("..")) {
+                output.pollLast();
+                if (last) {
+                    output.add("");
+                }
+            } else if (segment.equals(".")) {
+                if (last) {
+                    output.add("");
+                }
+            } else {
+                output.add(segments[i]);
+            }
+        }
+        return ("/" + String.join("/", output)).replaceAll("/{2,}", "/");
+    }
+
+    private static char findUnusedCharacter(String string) {
+        // A private-use character, which URI accepts in a path, query or
+        // fragment as is
+        char candidate = '\uE000';
+        while (string.indexOf(candidate) != -1) {
+            candidate++;
+        }
+        return candidate;
+    }
+
+    private static String encodeIllegalCharacters(String url) {
+        return ILLEGAL_URI_CHARACTER.matcher(url).replaceAll(
                 match -> "%%%02X".formatted((int) match.group().charAt(0)));
     }
 
