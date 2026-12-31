@@ -208,6 +208,20 @@ class RouterLinkTesterTest extends BrowserlessTest {
         Assertions.assertNull(page.getLastExternalNavigationURL());
     }
 
+    @Test
+    void navigate_targetBlank_stillRoutes() {
+        routerLinkView.staticRouterLink.setTarget("_blank");
+
+        var targetView = test(routerLinkView.staticRouterLink).navigate();
+
+        Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
+                targetView);
+        Assertions.assertSame(targetView, getCurrentView());
+        MockPage page = (MockPage) UI.getCurrent().getPage();
+        Assertions.assertEquals(Map.of(), page.getOpenedWindows());
+        Assertions.assertNull(page.getLastExternalNavigationURL());
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void click_clickListener_listenerRunsAndPreventDefaultStopsNavigation(
