@@ -76,9 +76,9 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
-     * those of its ancestors. The client-side click listeners of the item, such
-     * as a copy to the clipboard, run too. Then, as in the browser, the item
-     * navigates to its path unless one of them prevents the default action. A
+     * those of its ancestors. Then, as in the browser, the item navigates to
+     * its path unless one of them prevents the default action. The client-side
+     * click listeners of the item, such as a copy to the clipboard, run too. A
      * listener on an ancestor that cannot be run without a browser is assumed
      * not to prevent the default action or stop the propagation, and a warning
      * is logged. The item is followed as it was when clicked, even if a click
@@ -110,9 +110,9 @@ public class BreadcrumbsTester<T extends Breadcrumbs>
      * <p>
      * The click is fired as a DOM {@code click} event with the left button on
      * the item. The event bubbles, so the click listeners of the item run, then
-     * those of its ancestors. The client-side click listeners of the item, such
-     * as a copy to the clipboard, run too. Then, as in the browser, the item
-     * navigates to its path unless one of them prevents the default action. A
+     * those of its ancestors. Then, as in the browser, the item navigates to
+     * its path unless one of them prevents the default action. The client-side
+     * click listeners of the item, such as a copy to the clipboard, run too. A
      * listener on an ancestor that cannot be run without a browser is assumed
      * not to prevent the default action or stop the propagation, and a warning
      * is logged. The item is followed as it was when clicked, even if a click

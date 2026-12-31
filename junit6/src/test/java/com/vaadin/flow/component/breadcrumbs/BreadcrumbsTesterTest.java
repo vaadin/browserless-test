@@ -213,6 +213,19 @@ class BreadcrumbsTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void clickItem_currentItemWithoutPath_runsCopyTrigger() {
+        Clipboard
+                .onClick(view.breadcrumbs.getChildren()
+                        .reduce((first, second) -> second).orElseThrow())
+                .writeText("Hello");
+
+        test(view.breadcrumbs).clickItem("Current");
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertEquals("breadcrumbs", currentPath());
+    }
+
+    @Test
     void clickItem_unknownLabel_throws() {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> test(view.breadcrumbs).clickItem("Nope"));

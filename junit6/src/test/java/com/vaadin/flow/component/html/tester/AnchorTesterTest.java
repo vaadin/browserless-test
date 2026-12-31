@@ -77,6 +77,22 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @Test
+    void anchorClick_resource_runsCopyTriggerAndKeepsView() {
+        AnchorView view = navigate(AnchorView.class);
+        Anchor anchor = new Anchor(
+                (DownloadHandler) event -> event.getOutputStream()
+                        .write("Hello world".getBytes(StandardCharsets.UTF_8)),
+                "Home");
+        UI.getCurrent().add(anchor);
+        Clipboard.onClick(anchor).writeText("Hello");
+
+        test(anchor).click();
+
+        Assertions.assertEquals("Hello", SimulatedClipboard.get().getText());
+        Assertions.assertSame(view, getCurrentView());
+    }
+
+    @Test
     void anchorClick_navigatesCorrectlyWithParameters() {
         Anchor anchor = new Anchor("anchor?name=value", "Home");
         UI.getCurrent().add(anchor);

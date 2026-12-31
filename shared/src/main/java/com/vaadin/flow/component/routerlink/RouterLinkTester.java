@@ -116,9 +116,9 @@ public class RouterLinkTester<T extends RouterLink> extends ComponentTester<T> {
      * <p>
      * The click fires a DOM {@code click} event on the link first. The event
      * bubbles, so the click listeners of the link run, then those of its
-     * ancestors. The client-side click listeners of the link, such as a copy to
-     * the clipboard, run too. If one of them prevents the default action, the
-     * link is not followed and the current view stays. A listener on an
+     * ancestors. If one of them prevents the default action, the link is not
+     * followed and the current view stays. The client-side click listeners of
+     * the link, such as a copy to the clipboard, run too. A listener on an
      * ancestor that cannot be run without a browser is assumed not to prevent
      * the default action or stop the propagation, and a warning is logged. A
      * link with a target other than {@code _self} opens its href in that
