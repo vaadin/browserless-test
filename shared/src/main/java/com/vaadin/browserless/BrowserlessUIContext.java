@@ -641,8 +641,9 @@ public class BrowserlessUIContext
 
     /**
      * Returns the URL from the last external navigation triggered by
-     * {@link com.vaadin.flow.component.page.Page#setLocation(String)} or
-     * {@link com.vaadin.flow.component.page.Page#open(String)}.
+     * {@link com.vaadin.flow.component.page.Page#setLocation(String)},
+     * {@link com.vaadin.flow.component.page.Page#open(String, String)} or
+     * {@link com.vaadin.flow.component.page.Page#openUnsafe(String, String)}.
      * <p>
      * This captures URLs where the window name is {@code _self},
      * {@code _parent}, {@code _top}, empty, or {@code null} (all of which
@@ -680,10 +681,11 @@ public class BrowserlessUIContext
 
     /**
      * Returns a map of all windows opened via
-     * {@link com.vaadin.flow.component.page.Page#open(String)} or
-     * {@link com.vaadin.flow.component.page.Page#open(String, String)},
-     * excluding navigations that target the current window ({@code _self},
-     * {@code _parent}, {@code _top}, empty, or {@code null}).
+     * {@link com.vaadin.flow.component.page.Page#open(String, String)} or
+     * {@link com.vaadin.flow.component.page.Page#openUnsafe(String, String)}
+     * and their single-argument overloads, excluding navigations that target
+     * the current window ({@code _self}, {@code _parent}, {@code _top}, empty,
+     * or {@code null}).
      * <p>
      * The map keys are window names, and values are lists of URLs opened under
      * that name. For {@code _blank}, the list contains all URLs (each call

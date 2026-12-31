@@ -174,7 +174,8 @@ the framework's contract with its users:
 
 - **`isFromClient()`** — the whole point of the tester layer; see
   [Testers](testers.md).
-- **External navigation** — `Page.setLocation()` and `Page.open()` are captured
+- **External navigation** — `Page.setLocation()`, `Page.open()` and
+  `Page.openUnsafe()` are captured
   on the window's mock `Page` and asserted with `getExternalNavigationURL()` /
   `getOpenedWindows()` instead of leaving the test.
 - **Shortcuts** — `Shortcuts` fires the key events a shortcut listens for,
