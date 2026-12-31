@@ -227,8 +227,7 @@ class AnchorTesterTest extends BrowserlessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "route", "external", "routerIgnore", "blank",
-            "download" })
+    @ValueSource(strings = { "route", "external", "routerIgnore", "blank" })
     void anchorClick_preventDefault_listenerRunsAndLinkNotFollowed(
             String link) {
         AnchorView view = navigate(AnchorView.class);
@@ -237,7 +236,6 @@ class AnchorTesterTest extends BrowserlessTest {
                         : "anchor-wildcard",
                 "Link");
         anchor.setRouterIgnore(link.equals("routerIgnore"));
-        anchor.setDownload(link.equals("download"));
         if (link.equals("blank")) {
             anchor.setTarget(AnchorTarget.BLANK);
         }

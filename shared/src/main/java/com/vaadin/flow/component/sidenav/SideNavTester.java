@@ -64,7 +64,8 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
      * The item is followed as it was when clicked, even if a click listener
-     * changes its path, or disables, hides or removes it.
+     * changes its path, target or router-ignore setting, or disables, hides or
+     * removes it.
      *
      * <pre>
      * {@code
@@ -118,7 +119,8 @@ public class SideNavTester<T extends SideNav> extends ComponentTester<T> {
      * target other than {@code _self}, such as one that opens in a new browser
      * tab, opens its path in that window and leaves the current view as it is.
      * The item is followed as it was when clicked, even if a click listener
-     * changes its path, or disables, hides or removes it.
+     * changes its path, target or router-ignore setting, or disables, hides or
+     * removes it.
      *
      * <pre>
      * {@code
