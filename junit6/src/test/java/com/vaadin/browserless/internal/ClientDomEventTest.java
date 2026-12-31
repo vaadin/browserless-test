@@ -424,11 +424,11 @@ class ClientDomEventTest {
             "isTargetMatching,true" })
     void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows(
             String method, boolean hasParent) {
-        Element parent = new Element("div");
         if (hasParent) {
+            Element parent = new Element("div");
             parent.appendChild(element);
+            parent.addEventListener("click", fired::add);
         }
-        parent.addEventListener("click", fired::add);
         DomEventFilter filter = "isTargetMatching".equals(method)
                 ? DomEventFilter.isTargetMatching("div")
                 : DomEventFilter.isOutsideEditableField();
