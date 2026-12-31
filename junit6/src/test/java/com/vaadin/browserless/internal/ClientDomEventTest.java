@@ -278,11 +278,10 @@ class ClientDomEventTest {
         // called, and the preventDefault() of its registration another one
         assertEquals(source.equals("expression") ? 1 : 2, warnings.size(),
                 warnings.toString());
-        assertWarning(warnings.get(warnings.size() - 1), filter, "'click'",
-                "<span>", "assumed not to prevent the default action");
+        assertAnyWarning(warnings, filter, "'click'", "<span>",
+                "assumed not to prevent the default action");
         if (source.equals("builtInFilter")) {
-            assertWarning(warnings.get(0), filter,
-                    "the listener is not called");
+            assertAnyWarning(warnings, filter, "the listener is not called");
         }
     }
 
@@ -559,7 +558,7 @@ class ClientDomEventTest {
         } else {
             assertFalse(event[0].isDefaultPrevented());
             assertEquals(2, warnings.size(), warnings.toString());
-            assertWarning(warnings.get(1), method + "()", "'click'", "<div>",
+            assertAnyWarning(warnings, method + "()", "'click'", "<div>",
                     "assumed not to stop the propagation");
         }
     }
@@ -571,6 +570,16 @@ class ClientDomEventTest {
             return capture.events().stream().map(CapturedEvent::message)
                     .toList();
         }
+    }
+
+    private static void assertAnyWarning(List<String> warnings,
+            String... parts) {
+        // The entries of an element are not evaluated in a fixed order
+        assertTrue(
+                warnings.stream()
+                        .anyMatch(warning -> Arrays.stream(parts)
+                                .allMatch(warning::contains)),
+                warnings.toString());
     }
 
     private static void assertWarning(String warning, String... parts) {
