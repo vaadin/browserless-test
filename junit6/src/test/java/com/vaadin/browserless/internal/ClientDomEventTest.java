@@ -422,33 +422,54 @@ class ClientDomEventTest {
     @ParameterizedTest
     @CsvSource({ "isTargetMatching,false", "isOutsideEditableField,false",
             "isTargetMatching,true" })
-    void dispatch_unsimulatedBuiltInFilter_notNotifiedAndIsDefaultPreventedThrows(
-            String method, boolean hasParent) {
+    void dispatch_unsimulatedBuiltInFilter_notNotifiedButBubbles(String method,
+            boolean hasParent) {
+        Element parent = new Element("div");
         if (hasParent) {
-            Element parent = new Element("div");
             parent.appendChild(element);
             parent.addEventListener("click", fired::add);
         }
-        DomEventFilter filter = "isTargetMatching".equals(method)
-                ? DomEventFilter.isTargetMatching("div")
-                : DomEventFilter.isOutsideEditableField();
         element.addEventListener("click", fired::add)
-                .setFilterExpression(filter);
+                .setFilterExpression(filter(method));
 
         ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
-        if (hasParent) {
-            // Whether the filter stopped the propagation cannot be known
-            IllegalStateException e = assertThrows(IllegalStateException.class,
-                    event::fire);
-            assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+        event.fire();
+
+        assertEquals(hasParent ? List.of(parent) : List.of(),
+                fired.stream().map(DomEvent::getSource).toList());
+        assertFalse(event.isDefaultPrevented());
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "isTargetMatching,preventDefault",
+            "isOutsideEditableField,preventDefault",
+            "isTargetMatching,stopPropagation" })
+    void dispatch_unsimulatedBuiltInFilterWithSideEffect_throws(String method,
+            String sideEffect) {
+        Element parent = new Element("div");
+        parent.appendChild(element);
+        parent.addEventListener("click", fired::add);
+        var registration = element.addEventListener("click", fired::add)
+                .setFilterExpression(filter(method));
+        if (sideEffect.equals("preventDefault")) {
+            registration.preventDefault();
         } else {
-            event.fire();
+            registration.stopPropagation();
         }
 
-        assertTrue(fired.isEmpty());
+        ClientDomEvent event = ClientDomEvent.dispatch(element, "click", EVENT);
+
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 event::isDefaultPrevented);
         assertTrue(e.getMessage().contains(method + "()"), e.getMessage());
+        assertThrows(IllegalStateException.class, event::fire);
+        assertTrue(fired.isEmpty());
+    }
+
+    private static DomEventFilter filter(String method) {
+        return "isTargetMatching".equals(method)
+                ? DomEventFilter.isTargetMatching("div")
+                : DomEventFilter.isOutsideEditableField();
     }
 
     @Test

@@ -82,10 +82,14 @@ import com.vaadin.flow.shared.JsonConstants;
  * declared function, registered by its {@code @JsDefinition} interface. Event
  * data declared by a function without a simulation is left out, like an
  * unsupported expression. A filter declared by a function without a simulation
- * does not match, and as its body cannot be inspected, whether it prevented the
- * default action cannot be known: {@link #isDefaultPrevented()} fails. Whether
- * it stopped the propagation cannot be known either, which fails
- * {@link #fire()} too when the element has ancestors.
+ * does not match, so its listener is not called. As the body of such a function
+ * cannot be inspected, whether it prevented the default action cannot be known:
+ * {@link #isDefaultPrevented()} fails. Whether it stopped the propagation
+ * cannot be known either, which fails {@link #fire()} too when the element has
+ * ancestors. Flow's own built-in filters that are not simulated, such as
+ * {@code DomEventFilter.isTargetMatching(String)}, are the exception: they only
+ * tell whether the listener is called, so unless the registration adds
+ * {@code preventDefault()} or {@code stopPropagation()}, they change neither.
  * <p>
  * For internal use only.
  * 
@@ -111,10 +115,6 @@ public final class ClientDomEvent {
             "metaKey");
 
     /**
-     * The properties of the event object of a plain left click, matching the
-     * data {@code Clickable.click()} sends.
-     */
-    /**
      * The event types that bubble and cross shadow roots in the browser.
      */
     private static final Set<String> BUBBLING_TYPES = Set.of("click",
@@ -122,6 +122,10 @@ public final class ClientDomEvent {
             "pointerdown", "pointerup", "keydown", "keyup", "keypress", "input",
             "beforeinput");
 
+    /**
+     * The properties of the event object of a plain left click, matching the
+     * data {@code Clickable.click()} sends.
+     */
     private static final Map<String, Object> LEFT_CLICK = Map.of("button", 0,
             "detail", 1, "screenX", 0, "screenY", 0, "clientX", 0, "clientY", 0,
             "ctrlKey", false, "shiftKey", false, "altKey", false, "metaKey",
@@ -370,7 +374,11 @@ public final class ClientDomEvent {
         Object value;
         if (simulation != null && simulation.run(call)) {
             value = simulation.value();
-        } else if (snippet.filter()) {
+        } else if (snippet.filter() && snippet.sideEffect() == null
+                && call.definitionType() == BuiltInDomEventJs.class) {
+            // Flow's own filters only tell whether the listener is called
+            return;
+        } else if (snippet.filter() || snippet.sideEffect() != null) {
             // The declared body may prevent the default action, also through
             // a helper of the bundle, so whether it does cannot be known. A
             // side effect of the filter, from preventDefault() on the
