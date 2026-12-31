@@ -27,8 +27,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
-import com.vaadin.browserless.internal.MockPage;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.NotFoundException;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -201,11 +199,10 @@ class RouterLinkTesterTest extends BrowserlessTest {
         test(routerLinkView.staticRouterLink).click();
 
         Assertions.assertSame(routerLinkView, getCurrentView());
-        MockPage page = (MockPage) UI.getCurrent().getPage();
         Assertions.assertEquals(
                 Map.of("_blank", List.of(RouterLinkStaticTargetView.ROUTE)),
-                page.getOpenedWindows());
-        Assertions.assertNull(page.getLastExternalNavigationURL());
+                getOpenedWindows());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @Test
@@ -217,9 +214,8 @@ class RouterLinkTesterTest extends BrowserlessTest {
         Assertions.assertInstanceOf(RouterLinkStaticTargetView.class,
                 targetView);
         Assertions.assertSame(targetView, getCurrentView());
-        MockPage page = (MockPage) UI.getCurrent().getPage();
-        Assertions.assertEquals(Map.of(), page.getOpenedWindows());
-        Assertions.assertNull(page.getLastExternalNavigationURL());
+        Assertions.assertEquals(Map.of(), getOpenedWindows());
+        Assertions.assertNull(getExternalNavigationURL());
     }
 
     @ParameterizedTest
