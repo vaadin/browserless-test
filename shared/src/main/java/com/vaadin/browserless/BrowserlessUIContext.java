@@ -21,7 +21,6 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-import com.vaadin.browserless.internal.MockPage;
 import com.vaadin.browserless.internal.MockVaadin;
 import com.vaadin.browserless.locator.Locators;
 import com.vaadin.flow.component.Component;
@@ -655,10 +654,7 @@ public class BrowserlessUIContext
      */
     public String getExternalNavigationURL() {
         activate();
-        if (ui.getPage() instanceof MockPage mockPage) {
-            return mockPage.getLastExternalNavigationURL();
-        }
-        return null;
+        return BrowserlessDSL.getExternalNavigationURL(ui);
     }
 
     /**
@@ -673,10 +669,7 @@ public class BrowserlessUIContext
      */
     public String getExternalNavigationURL(String windowName) {
         activate();
-        if (ui.getPage() instanceof MockPage mockPage) {
-            return mockPage.getExternalNavigationURL(windowName);
-        }
-        return null;
+        return BrowserlessDSL.getExternalNavigationURL(ui, windowName);
     }
 
     /**
@@ -689,17 +682,13 @@ public class BrowserlessUIContext
      * <p>
      * The map keys are window names, and values are lists of URLs opened under
      * that name. For {@code _blank}, the list contains all URLs (each call
-     * opens a new window). For named windows, the list typically contains a
-     * single entry (the last URL).
+     * opens a new window). For named windows, the list contains the last URL.
      *
-     * @return an unmodifiable map of window names to URL lists
+     * @return the URLs opened in other windows, by window name, not null
      */
     public Map<String, List<String>> getOpenedWindows() {
         activate();
-        if (ui.getPage() instanceof MockPage mockPage) {
-            return mockPage.getOpenedWindows();
-        }
-        return Map.of();
+        return BrowserlessDSL.getOpenedWindows(ui);
     }
 
     @Override
